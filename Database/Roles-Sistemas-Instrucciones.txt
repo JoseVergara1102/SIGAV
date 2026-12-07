@@ -1,0 +1,27 @@
+Aplicar: dotnet run -- --subdividir-roles-sistemas
+También se aplica al actualizar Activo Fijo.
+
+Coordinador de Sistemas: software, licencias, gestión de información,
+supervisión y delegación de órdenes técnicas.
+Auxiliar de Sistemas: equipos, soporte técnico, programación y ejecución de
+mantenimientos. No recibe permisos de software, licencias, gestión de
+información, backups, configuración ni delegación a otros usuarios.
+
+En Configuración > Usuarios asignar el perfil correspondiente a cada cuenta.
+Las cuentas actuales de Sistemas se conservan hasta identificar quién ocupa
+cada cargo. Los cambios de permisos se administran en Configuración > Permisos.
+Los auxiliares internos deben ser colaboradores activos vinculados a su cuenta.
+En el detalle de una orden, el coordinador puede delegarla a un auxiliar;
+el técnico recibe los avisos y registra recepción, avances y resultado.
+Una orden iniciada debe reprogramarse antes de cambiar de responsable.
+
+Mejoras de seguimiento:
+- El auxiliar abre por defecto sus órdenes asignadas y las externas que programó.
+- El coordinador consulta pendientes, vencidas y pendientes de recibir por responsable.
+- Los filtros por responsable, estado y seguimiento se conservan al paginar.
+- Las instrucciones más recientes se destacan en el detalle de la orden.
+- El auxiliar no puede ejecutar ni reprogramar órdenes ajenas, incluso por URL directa.
+- Al generar preventivos o crear una orden desde una incidencia, el auxiliar queda
+  vinculado automáticamente como responsable; debe tener un colaborador activo.
+- Repetir una asignación al mismo auxiliar conserva su recepción confirmada.
+- Una nueva delegación genera otro aviso aunque el anterior se hubiera leído.

@@ -1,0 +1,5 @@
+@model List<ThEvaluacion>
+@{ViewData["Title"]="Evaluación y clima laboral";}
+<div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO · DESARROLLO</div><h1>Evaluación y clima laboral</h1><p>Preguntas configurables, participantes asignados y resultados consolidados.</p></div>@if(await Nav.PuedeAsync("th.evaluaciones",AccionPermiso.Crear)){<a class="btn btn-primary" asp-action="Registrar">Crear proceso</a>}</div><partial name="_Mensajes" />
+<div class="surface-card p-0"><div class="table-responsive"><table class="table"><thead><tr><th>Proceso</th><th>Tipo</th><th>Período</th><th>Estado</th><th></th></tr></thead><tbody>@foreach(var e in Model){<tr><td><strong>@e.Titulo</strong></td><td>@(e.Tipo==TipoEvaluacion.ClimaLaboral?"Clima laboral":"Desempeño")</td><td>@e.Inicio.ToString("dd/MM/yyyy") – @e.Fin.ToString("dd/MM/yyyy")</td><td>@e.Estado</td><td><a class="btn btn-sm btn-outline-secondary" asp-action="Detalle" asp-route-id="@e.Id">Gestionar</a><acciones-th tipo="ThEvaluacion" id="@e.Id"/></td></tr>}</tbody></table></div></div>
+

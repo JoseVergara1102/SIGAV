@@ -1,0 +1,5 @@
+@model AfMantenimiento
+@{var instruccion=(ViewBag.HistorialOrden as List<AfMovimiento>)?.FirstOrDefault(m=>m.Motivo.StartsWith("Delegación de MT-",StringComparison.Ordinal));}
+@if(instruccion!=null){
+<section class="af-card mb-3"><h2>Últimas instrucciones del coordinador</h2><p style="white-space:pre-wrap">@instruccion.Motivo</p><p class="af-table-note">@RelojTh.Fecha(instruccion.Fecha) · @(instruccion.Usuario.nombre??instruccion.Usuario.usuario)</p></section>
+}

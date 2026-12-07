@@ -1,0 +1,41 @@
+PLAN DE DESARROLLO Y TRABAJO DE LA COORDINACIÓN DE SISTEMAS
+
+Actualizar de forma aditiva:
+  dotnet run -- --actualizar-plan-coordinador
+También se incluye en la actualización de Control de Sistemas y de Activo Fijo.
+
+Acceso:
+  Activo Fijo > Sistemas > Documentación de módulo >
+  Mi plan de desarrollo y trabajo en la clínica.
+Permiso: af.sistemas.plan. Se concede a Administrador, Coordinador de Sistemas
+y al antiguo rol Sistemas; el auxiliar no lo recibe automáticamente.
+Se requiere también acceso a Gestión de la Información para ejecutar el plan.
+
+Contenido:
+- 20 líneas de desarrollo y 90 actividades al activar un año completo.
+- Diagnóstico, servicios críticos, roles, mantenimiento, soporte, custodia,
+  software, licencias, copias, restauración, accesos, formación, renovación,
+  proveedores, informes, cierre anterior y evaluación anual.
+- Rutinas diarias y semanales, y una ruta de los primeros 90 días.
+- Objetivo, indicador, meta propuesta, responsable, apoyo, producto esperado,
+  recursos y fechas de inicio y límite.
+- Durante el último trimestre se propone inicialmente el año siguiente.
+
+Uso:
+1. Seleccionar año y revisar la propuesta. No se crean actividades por consultar.
+2. Definir responsable y pulsar Crear actividades del plan anual.
+3. Ajustar alcance, metas, recursos, responsables y cronograma a la clínica.
+4. Abrir Seguimiento y evidencias para ejecutar la actividad en Gestión de la
+   Información. Sus validaciones y exigencia de evidencia de cierre se conservan.
+5. Usar las herramientas relacionadas para el trabajo operativo y las órdenes
+   de mantenimiento para la delegación real al auxiliar.
+6. Consultar estados, vencidas, cumplimiento y la impresión anual completa.
+
+Activar de nuevo solo agrega códigos faltantes; no reemplaza avances,
+responsables, decisiones ni actividades anuladas. Las metas son propuestas;
+no constituyen logros, una aprobación de presupuesto ni cumplimiento normativo.
+Las actividades se vinculan a un año y no se trasladan a otro desde el formulario
+general de Gestión de la Información. Los ajustes se conservan en el historial.
+
+Prueba:
+  dotnet run --project Tests/ActivoFijo -- --plan-coordinador

@@ -1,0 +1,26 @@
+Copias de seguridad: orígenes configurables y control diario
+
+Instalar --actualizar-sp-sistema antes de ejecutar la nueva aplicación.
+El script ActualizarControlDiarioBackups.sql conserva los registros anteriores,
+crea sus orígenes y agrega campos sin inventar resultados de pruebas.
+Los controles anteriores se identifican como registros históricos; pueden
+existir varias copias antiguas del mismo origen y fecha. Los controles diarios
+nuevos admiten un registro por origen y día, protegido también por índice único.
+
+En Configurar orígenes se registran servidores, aplicaciones, bases de datos u
+otros conjuntos de información. Se pueden definir rutas habituales y desactivar
+orígenes sin perder sus controles anteriores.
+
+El operador selecciona origen y fecha, indica si se realizó la copia y si existe,
+y documenta por separado verificación de estado, prueba/restauración, presencia
+en NAS, presencia en nube y eliminación de NAS, equipo y servidor local.
+Registrar una verificación no equivale a probar una restauración.
+Las comprobaciones no se ejecutan automáticamente contra los servidores.
+La aplicación conserva las afirmaciones del responsable, fechas y resultados.
+
+Los SP usp_AfOrigenBackup_Guardar y usp_AfBackupNas_RegistrarControl validan
+permisos, coherencia de estados, fechas, duplicados y versión de concurrencia.
+Las altas y cambios quedan en NavAuditoria, incluyendo antes/después.
+
+Los listados del proyecto presentan páginas de 15. Las búsquedas del servidor,
+las exportaciones y los reportes conservan su alcance completo.

@@ -1,0 +1,32 @@
+@model CalRegistro
+@{var modulo=CatalogoCalidad.Modulos[Model.Tipo]; ViewData["Title"]=Model.Id==0?"Nuevo registro":"Editar registro";
+var descripcion=Model.Tipo switch {"documentos"=>"Objeto y alcance del documento","procesos"=>"Objetivo, alcance, entradas y salidas","indicadores"=>"Definición, fuente y período de medición","auditorias"=>"Alcance, criterios y programa de auditoría","mejoramiento"=>"Hallazgo y acción de mejora propuesta","riesgos"=>"Descripción del riesgo, causas y consecuencias",_=>"Descripción y alcance del registro"};}
+<div class="page-heading"><div><div class="eyebrow">CALIDAD · @modulo.Nombre</div><h1>@ViewData["Title"]</h1><p>Completa la información y conserva el seguimiento de cada compromiso.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a></div>
+<form method="post" class="surface-card cal-form">
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<input type="hidden" asp-for="Id"/><input type="hidden" asp-for="Tipo"/><input type="hidden" name="Version" value="@Convert.ToBase64String(Model.Version)"/>
+<h2>Identificación y responsabilidad</h2><div class="cal-fields">
+<div><label asp-for="Codigo">Código *</label><input asp-for="Codigo" class="form-control" required maxlength="40"/><span asp-validation-for="Codigo" class="text-danger"></span></div>
+<div><label asp-for="Titulo">Título *</label><input asp-for="Titulo" class="form-control" required maxlength="180"/></div>
+<div><label asp-for="Proceso">Proceso / servicio *</label><input asp-for="Proceso" class="form-control" required maxlength="120"/></div>
+<div><label asp-for="Responsable">Responsable *</label><input asp-for="Responsable" class="form-control" required maxlength="120"/></div>
+<div><label asp-for="Fecha">Fecha inicial / período *</label><input asp-for="Fecha" type="date" class="form-control" required/></div>
+<div><label asp-for="Vencimiento">Fecha límite / próxima revisión</label><input asp-for="Vencimiento" type="date" class="form-control"/></div>
+<div><label asp-for="Prioridad">Prioridad</label><select asp-for="Prioridad" class="form-select">@foreach(var p in CatalogoCalidad.Prioridades){<option>@p</option>}</select></div>
+@if(Model.Tipo=="documentos"){<div><label asp-for="Revision">Versión documental *</label><input asp-for="Revision" class="form-control" required maxlength="30"/></div>}
+</div>
+<partial name="~/Areas/Calidad/Views/Gestion/_Campos.cshtml" model="Model" />
+<h2>Contenido y evaluación</h2><label asp-for="Descripcion">@descripcion *</label><textarea asp-for="Descripcion" class="form-control" rows="5" required maxlength="4000"></textarea>
+@if(Model.Tipo=="indicadores"){
+<div class="cal-fields mt-3"><div><label asp-for="Numerador">Numerador *</label><input asp-for="Numerador" type="number" step="0.0001" min="0" max="1000000000" class="form-control" required/></div><div><label asp-for="Denominador">Denominador *</label><input asp-for="Denominador" type="number" step="0.0001" min="0.0001" max="1000000000" class="form-control" required/></div><div><label asp-for="Meta">Meta porcentual *</label><input asp-for="Meta" type="number" step="0.0001" min="0" max="100" class="form-control" required/></div><div><label asp-for="MetaMinima">Sentido de la meta</label><select asp-for="MetaMinima" class="form-select"><option value="true">Mayor o igual a la meta</option><option value="false">Menor o igual a la meta</option></select></div></div><p class="text-muted mt-2">Resultado = numerador / denominador × 100. Registra una medición por período.</p>
+}
+@if(Model.Tipo=="riesgos"){
+<div class="cal-fields mt-3"><div><label asp-for="Probabilidad">Probabilidad (1 a 5) *</label><input asp-for="Probabilidad" type="number" min="1" max="5" class="form-control" required/></div><div><label asp-for="Impacto">Impacto (1 a 5) *</label><input asp-for="Impacto" type="number" min="1" max="5" class="form-control" required/></div></div><p class="text-muted mt-2">Valoración inicial = probabilidad × impacto, en una escala de 1 a 25.</p>
+}
+<label asp-for="Analisis" class="mt-3">@(Model.Tipo=="auditorias"?"Hallazgos y conclusiones":Model.Tipo is "seguridad" or "pqrsf"?"Análisis de causas y factores contribuyentes":"Análisis y evaluación")</label><textarea asp-for="Analisis" class="form-control" rows="4" maxlength="4000"></textarea>
+<label asp-for="Control" class="mt-3">@(Model.Tipo=="mejoramiento"?"Acciones ejecutadas y verificación de eficacia":"Acciones, controles y evidencia de verificación")</label><textarea asp-for="Control" class="form-control" rows="4" maxlength="2000"></textarea>
+<label asp-for="Enlace" class="mt-3">Enlace al documento o evidencia</label><input asp-for="Enlace" class="form-control" type="url" maxlength="500" placeholder="https://"/>
+@if(Model.Tipo is "seguridad" or "pqrsf"){<p class="text-muted mt-2">Usa una referencia interna del caso y evita incluir datos personales del paciente en la descripción.</p>}
+<div class="cal-form-actions"><button class="btn btn-primary">Guardar registro</button><a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a></div>
+</form>
+@section Scripts{<partial name="_ValidationScriptsPartial"/>}

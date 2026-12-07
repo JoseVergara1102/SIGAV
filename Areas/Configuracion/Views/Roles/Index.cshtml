@@ -1,0 +1,10 @@
+@inject Sigav.Services.NavegacionService Nav
+@model IReadOnlyList<Sigav.Models.Rol>
+@{ ViewData["Title"] = "Roles"; }
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3">Roles</h1>@if(await Nav.PuedeAsync("cfg.roles",Sigav.Models.Navegacion.AccionPermiso.Crear)){ <a class="btn btn-primary" asp-action="Registrar">Registrar rol</a> }</div>
+<partial name="_Mensajes" />
+<div class="surface-card p-0"><div class="table-responsive"><table class="table table-striped"><thead><tr><th>ID</th><th>Rol</th><th>Estado</th><th>Accesos</th></tr></thead><tbody>
+@foreach (var r in Model) { <tr><td>@r.idRol</td><td>@r.nombre</td><td>@(r.estado ? "Activo" : "Inactivo")</td><td>@if(await Nav.PuedeAsync("cfg.permisos")){<a asp-controller="Permisos" asp-action="Index" asp-route-rolId="@r.idRol" class="btn btn-sm btn-outline-secondary">Módulos y permisos</a>}@if(await Nav.PuedeAsync("cfg.ticketroles")){<a asp-controller="AccesosTickets" asp-action="Index" asp-route-rolId="@r.idRol" class="btn btn-sm btn-outline-primary ms-1">Accesos de tickets</a>}@if(User.IsInRole("Administrador")){<a asp-action="Editar" asp-route-id="@r.idRol" class="btn btn-sm btn-outline-primary ms-1">Editar / desactivar</a><a asp-action="Eliminar" asp-route-id="@r.idRol" class="btn btn-sm btn-outline-danger ms-1">Eliminar</a>}</td></tr> }
+</tbody></table></div></div>
+
+

@@ -1,0 +1,5 @@
+@model List<ThRutaInduccion>
+@{ViewData["Title"]="Rutas de inducción";}
+<div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO · APRENDIZAJE</div><h1>Rutas de inducción</h1><p>Contenido virtual, verificaciones y seguimiento del avance individual.</p></div>@if(await Nav.PuedeAsync("th.induccion",AccionPermiso.Crear)){<a class="btn btn-primary" asp-action="Registrar">Crear ruta</a>}</div><partial name="_Mensajes" />
+<div class="module-grid">@foreach(var r in Model){<article class="module-card"><span class="module-card-icon"><partial name="_Icon" model='@("list-tree")' /></span><h2>@r.Titulo</h2><acciones-th tipo="ThRutaInduccion" id="@r.Id"/><p>@r.Descripcion</p><span class="badge @(r.Activa?"badge-active":"badge-muted")">@(r.Activa?"Publicada":"Borrador")</span><a class="module-open" asp-action="Detalle" asp-route-id="@r.Id">Gestionar ruta <partial name="_Icon" model='@("arrow-up-right")' /></a></article>}</div>
+

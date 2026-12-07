@@ -1,0 +1,29 @@
+@using Sigav.Areas.Tickets.Models
+@model AccesoRolVista
+@{ViewData["Title"]="Accesos de tickets por rol";var e=Model.Entrada;}
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · SEGURIDAD DE LA MESA DE SERVICIO</div><h1>Accesos de tickets por rol</h1><p>Define qué áreas puede consultar y administrar cada equipo.</p></div><a asp-controller="MesaServicio" asp-action="Index" class="btn btn-outline-secondary">Áreas y acuerdos de servicio</a></div>
+<partial name="_Mensajes"/>
+<section class="surface-card mb-3"><form method="get" class="ops-fields"><div><label for="rolId">Rol que deseas configurar</label><select id="rolId" name="rolId" class="form-select">@foreach(var r in Model.Roles){<option value="@r.idRol" selected="@(r.idRol==e.RolId)">@r.nombre @(r.estado?"":"· Inactivo")</option>}</select></div><button class="btn btn-outline-primary">Consultar rol</button></form><p class="ops-help mt-3">Estos permisos se aplican a <strong>@Model.UsuariosAfectados usuarios</strong>. Los cambios entran en vigor en su siguiente solicitud, incluso si ya iniciaron sesión.</p></section>
+@if(Model.RevisarMigracion){<div class="alert alert-warning" role="alert"><strong>Revisión de accesos anteriores pendiente.</strong> Se conservaron únicamente áreas compartidas por todos los usuarios activos del rol. Si los funcionarios atendían áreas diferentes, crea roles separados para evitar compartir casos confidenciales. Áreas anteriores: @string.Join(", ",Model.AlcancesAnteriores).</div>}
+<form asp-action="Guardar" method="post" data-ticket-access>
+<input name="RolId" type="hidden" value="@e.RolId"/><input name="Version" type="hidden" value="@Convert.ToBase64String(e.Version)"/>
+<fieldset disabled="@(!Model.Edita)">
+<section class="surface-card mb-3"><label class="ops-check"><input type="checkbox" name="AdministradorGlobal" value="true" checked="@e.AdministradorGlobal"/> Administrador global de la ticketera</label><p class="ops-help mt-2">Autoriza todas las áreas actuales y futuras, asignaciones, transferencias, notas internas e indicadores. Para restringir el rol por área, desactiva esta opción y utiliza la matriz.</p></section>
+<div class="ticket-access-grid">
+@for(var i=0;i<e.Areas.Count;i++){
+var a=e.Areas[i];var area=Model.Areas.Single(x=>x.Id==a.AreaId);
+<section class="surface-card" data-access-row><div class="d-flex justify-content-between gap-2"><h2>@area.Nombre</h2><span class="ops-status">@(area.Activa?area.Codigo:"Inactiva")</span></div><input type="hidden" name="Areas[@i].AreaId" value="@a.AreaId"/>
+<label for="perfil_@a.AreaId">Perfil en esta área</label><select id="perfil_@a.AreaId" name="Areas[@i].Perfil" class="form-select" data-access-profile>@foreach(var perfil in PerfilesTicket.Todos){<option selected="@(perfil==a.Perfil)">@perfil</option>}</select>
+<div class="ticket-access-options mt-3">
+<label class="ops-check"><input type="checkbox" name="Areas[@i].PuedeCrear" value="true" checked="@a.PuedeCrear" data-access-flag="crear"/> Crear solicitudes propias</label>
+<label class="ops-check"><input type="checkbox" name="Areas[@i].PuedeAsignar" value="true" checked="@a.PuedeAsignar" data-access-flag="asignar"/> Asignar y reclasificar casos</label>
+<label class="ops-check"><input type="checkbox" name="Areas[@i].PuedeTransferir" value="true" checked="@a.PuedeTransferir" data-access-flag="transferir"/> Transferir entre áreas autorizadas</label>
+<label class="ops-check"><input type="checkbox" name="Areas[@i].VerInternos" value="true" checked="@a.VerInternos" data-access-flag="internos"/> Ver y registrar notas y archivos internos</label>
+<label class="ops-check"><input type="checkbox" name="Areas[@i].VerIndicadores" value="true" checked="@a.VerIndicadores" data-access-flag="indicadores"/> Consultar indicadores del área</label>
+<label class="ops-check"><input type="checkbox" name="Areas[@i].Exportar" value="true" checked="@a.Exportar" data-access-flag="exportar"/> Exportar indicadores del área</label>
+<label class="ops-check"><input type="checkbox" name="Areas[@i].Cancelar" value="true" checked="@a.Cancelar" data-access-flag="cancelar"/> Cancelar casos del equipo</label>
+</div></section>}
+</div>
+<section class="surface-card mt-3"><h2>Alcance de cada perfil</h2><p><strong>Solicitante:</strong> consulta y responde sus propios casos. <strong>Consulta de área:</strong> lee los casos del área. <strong>Agente:</strong> toma casos disponibles y atiende los que tiene asignados. <strong>Administrador de área:</strong> gestiona todos los casos del área; la asignación se autoriza por separado.</p><p class="ops-help">La transferencia exige permiso en origen y destino. La disponibilidad individual solo suspende nuevas asignaciones; no concede acceso. Al guardar se sincronizan los permisos del módulo Tickets; los demás módulos conservan sus permisos.</p>@if(Model.Edita){<button class="btn btn-primary" data-confirm="¿Aplicar estos accesos a todos los usuarios del rol?">Guardar accesos del rol</button>}</section>
+</fieldset></form>
+<script src="~/js/tickets-accesos.js" asp-append-version="true" defer></script>

@@ -1,0 +1,6 @@
+@model Sigav.Models.Navegacion.Institucion
+<header class="report-header">
+ <div class="report-logo">@if(!string.IsNullOrEmpty(Model.Logo)){<img src="@Url.Content(Model.Logo)" alt="Logo de @Model.Nombre" />}else{<span>Logo<br />sin registrar</span>}</div>
+ <div class="report-institution"><h1>@Model.Nombre</h1><p><strong>NIT:</strong> @(Model.Nit??"Sin registrar") <span>·</span> <strong>Código del prestador:</strong> @(Model.CodigoPrestador??"Sin registrar")</p><p><strong>Dirección:</strong> @Model.Direccion</p><p><strong>Teléfono:</strong> @Model.Telefono <span>·</span> <strong>Página web:</strong> @Model.Web</p><p><strong>Correo:</strong> @Model.Email</p>@if(!string.IsNullOrWhiteSpace(Model.Lema)){<small>@Model.Lema</small>}</div>
+</header>
+

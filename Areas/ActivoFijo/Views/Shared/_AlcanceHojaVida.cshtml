@@ -1,0 +1,4 @@
+@model EquipoDetalle
+<p><strong>@Model.EtiquetaPeriodo</strong>@if(Model.Anio.HasValue){<span> · Del 01/01/@Model.Anio al 31/12/@Model.Anio</span>}</p>
+<p class="af-table-note">La ficha técnica, el custodio y la ubicación muestran los datos actuales del equipo. El historial corresponde al período consultado; los registros de otros años se conservan.</p>
+@if(Model.Anio.HasValue){<p class="af-table-note">Se incluyen mantenimientos con programación, inicio, cierre o movimientos en el año; incidencias con apertura o resolución en el año; salidas y licencias que abarcan el período. Los costos de mantenimiento corresponden a órdenes finalizadas en el año, hasta la fecha actual.</p>}

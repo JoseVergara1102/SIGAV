@@ -1,0 +1,10 @@
+﻿@inject Sigav.Services.NavegacionService Nav
+@model IReadOnlyList<Sigav.Models.TipoIdentificacion>
+@{ ViewData["Title"] = "Tipos de identificación"; }
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3">Tipos de identificación</h1>@if(await Nav.PuedeAsync("cfg.tipos",Sigav.Models.Navegacion.AccionPermiso.Crear)){ <a class="btn btn-primary" asp-action="Registrar">Registrar tipo</a> }</div>
+<partial name="_Mensajes" />
+<div class="surface-card p-0"><div class="table-responsive"><table class="table table-striped"><thead><tr><th>ID</th><th>Código</th><th>Nombre</th><th>Estado</th></tr></thead><tbody>
+@foreach (var t in Model) { <tr><td>@t.idTipoIdentificacion</td><td>@t.codigo</td><td>@t.nombre</td><td>@(t.estado ? "Activo" : "Inactivo")</td></tr> }
+</tbody></table></div></div>
+
+

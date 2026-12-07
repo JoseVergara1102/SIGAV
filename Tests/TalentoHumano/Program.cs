@@ -1,0 +1,6 @@
+using Microsoft.Extensions.Hosting;
+await using var prueba=await EscenarioTh.Crear(args);
+if(args.Contains("--servir")){Console.WriteLine("Pruebas visuales TH: http://127.0.0.1:5196");await prueba.App.WaitForShutdownAsync();return;}
+if(args.Contains("--administracion")){await prueba.Administracion();Console.WriteLine("RESULTADO: administración de Talento Humano aprobada.");return;}
+await prueba.Basicos();await prueba.GestionLaboral();await prueba.Firmas();await prueba.ColaboradoresMasivos();await prueba.Excel();await prueba.Desarrollo();
+Console.WriteLine("RESULTADO: Talento Humano, privacidad, Excel, alertas y cabeceras aprobados.");

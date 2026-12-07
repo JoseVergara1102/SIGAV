@@ -1,0 +1,50 @@
+CUENTAS DE COLABORADORES, ESTADO DE USUARIOS Y BUSCADORES
+
+Actualizar una instalación existente:
+  dotnet run -c Release -- --actualizar-cuentas-buscadores
+La actualización es aditiva e idempotente. No crea cuentas por sí sola.
+También se incluye en la inicialización general y --actualizar-tickets.
+
+Talento Humano > Colaboradores:
+- Generar usuario: crea y asocia una cuenta a una ficha sin cuenta.
+- Generación masiva: revisa todas las fichas pendientes y procesa grupos de diez,
+  mostrando cuentas creadas, omitidas y conflictos. Permite pausar y reintentar.
+- Requiere permisos Crear y Editar del módulo Colaboradores.
+- Usuario y contraseña inicial: identificación exacta, conservando ceros iniciales.
+- Rol fijo: Usuario. Firma vacía; se carga manualmente después.
+- Colaborador inactivo: cuenta creada inhabilitada.
+- Las cuentas existentes no se sobrescriben ni se restablecen sus contraseñas.
+- Una colisión de usuario o identificación requiere revisión y vinculación manual.
+
+Primer ingreso:
+- El usuario debe cambiar la contraseña antes de entrar a cualquier módulo o perfil.
+- La nueva clave debe cumplir la longitud configurada y ser diferente de la actual,
+  del usuario y de su identificación.
+- Al guardar se cierra la sesión y se debe ingresar con la nueva contraseña.
+- La contraseña solo se almacena como hash BCrypt; no se incluye en auditoría.
+
+Configuración > Usuarios:
+- Búsqueda por usuario, nombre e identificación y filtro por estado, con paginación.
+- Habilitar / Inhabilitar, con permiso Editar y rol Administrador.
+- La inhabilitación conserva el historial y bloquea sesiones existentes.
+- Se conserva la protección de la cuenta propia y el límite de administradores.
+
+Configuración > Parámetros generales:
+- Habilitar generación individual y masiva de cuentas.
+- Longitud mínima para nuevas contraseñas al cambiarlas.
+- Resultados por página de buscadores: 10 por defecto.
+- Umbral para convertir selectores extensos en búsquedas: 10 opciones por defecto.
+- Horizonte para generar órdenes preventivas de mantenimiento.
+- Se conservan los parámetros de sesión, adjuntos, reapertura y mesa de servicio.
+
+Buscadores:
+- Colaboradores, equipos y relaciones administrativas cargan datos sin texto inicial.
+- Las listas extensas se convierten en un buscador con paginación, filtro sin tildes,
+  selección única o múltiple y sincronización con el formulario original.
+- Los filtros conservan las autorizaciones de cada módulo y especialidad.
+- El tamaño de página se aplica en los endpoints y en la interfaz.
+
+Verificación:
+  dotnet run --project Tests/ActivoFijo/ActivoFijoTests.csproj -c Release -- --cuentas
+  dotnet run --project Tests/AdministracionUsuarios/AdministracionUsuariosTests.csproj -c Release
+  dotnet run --project Tests/TalentoHumano/TalentoHumanoTests.csproj -c Release

@@ -1,0 +1,6 @@
+@model EntornoVista
+@{ViewData["Title"]="Activo fijo";}
+<section class="af-hero"><span class="af-eyebrow">Gestión institucional</span><h1>Activo fijo</h1><p>Control del patrimonio de la clínica por especialidad: identificación, custodia y conservación.</p></section>
+@await Component.InvokeAsync("ResumenGestion",new{ambito="activos"})
+<div class="af-grid">
+@foreach(var a in new[]{("af.sistemas","Sistemas","Sistemas","Index","Inventario tecnológico, hojas de vida, soporte y licencias."),("af.mantenimiento","Mantenimiento","Mantenimiento","Index","Infraestructura, instalaciones y equipos generales: mantenimiento, rondas y trazabilidad."),("af.biomedica","Biomédica","Biomedica","Index","Equipos biomédicos: hojas de vida, metrología, seguridad y tecnovigilancia.")}){if(await Nav.PuedeAsync(a.Item1)){<article class="af-card"><h2>@a.Item2</h2><p>@a.Item5</p><a class="btn btn-primary" asp-controller="@a.Item3" asp-action="@a.Item4">Abrir área</a></article>}}</div>

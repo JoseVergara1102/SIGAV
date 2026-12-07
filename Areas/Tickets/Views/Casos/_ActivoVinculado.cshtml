@@ -1,0 +1,9 @@
+@model int
+@inject Sigav.Services.ActivoFijo.ControlSistemasService ControlActivos
+@if(await Nav.PuedeAsync("af.sistemas.inventario")){
+ var v=await ControlActivos.VinculoParaTicket(Model);
+ <section class="surface-card mb-3"><h2>Activo fijo relacionado</h2>
+ @if(v!=null){<p><a asp-area="ActivoFijo" asp-controller="Equipos" asp-action="Detalle" asp-route-id="@v.EquipoId">@v.Equipo.Codigo · @v.Equipo.Nombre</a></p>@if(v.OrdenId.HasValue&&await Nav.PuedeAsync("af.sistemas.mantenimientos")){<p><a asp-area="ActivoFijo" asp-controller="Mantenimientos" asp-action="Detalle" asp-route-id="@v.OrdenId">MT-@v.OrdenId.Value.ToString("D6") · @v.Orden?.Estado</a></p>}}
+ @if(await Nav.PuedeAsync("af.sistemas.mantenimientos",AccionPermiso.Crear)){<a asp-area="ActivoFijo" asp-controller="ControlSistemas" asp-action="Ticket" asp-route-ticketId="@Model">@(v==null?"Vincular equipo y orden":"Gestionar relación con el equipo")</a>}
+ </section>
+}

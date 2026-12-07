@@ -1,0 +1,70 @@
+CONTROL Y SEGUIMIENTO DE SISTEMAS
+
+Instalación aditiva e idempotente:
+  dotnet run -- --actualizar-control-sistemas
+La actualización general de Activo Fijo también aplica este bloque.
+El instalador genera ActualizarControlSistemas.sql desde el modelo y actualiza
+los contratos de procedimientos almacenados, dentro de una transacción.
+
+Acceso: Activo Fijo > Sistemas > Control y seguimiento de Sistemas.
+Los permisos se administran por rol. Los nuevos permisos de aprobación, cierre,
+renovación y software se conceden al Administrador, Coordinador de Sistemas y
+al antiguo rol Sistemas. El auxiliar recibe solo el acceso al control técnico.
+No se reclasifican cuentas reales automáticamente.
+
+Mantenimiento:
+- Abrir Evidencias y revisión desde el detalle de la orden.
+- El técnico asignado adjunta Antes, Después o Informe en el archivo privado.
+- El auxiliar requiere evidencia de Después o Informe al finalizar.
+- La finalización técnica crea una entrega pendiente. El coordinador la aprueba
+  o devuelve indicando el motivo; la propia cuenta no aprueba su entrega.
+- El auxiliar corrige y reenvía un informe devuelto. Se conservan sus versiones.
+- Las evidencias de entregas pendientes o aprobadas no admiten anulación.
+- Los archivos se verifican mediante SHA-256 al descargar y aprobar.
+
+Cierre anual:
+- Abrir Cierres, entregas, tickets y software verificado desde la hoja de vida.
+- Solo se cierran años terminados. Deben resolverse órdenes anteriores y
+  revisiones pendientes. Los registros históricos previos a este flujo se
+  conservan sin inventar aprobaciones retroactivas.
+- El cierre almacena una copia HTML del informe, estilos y logo local, junto
+  con observaciones, cuenta, fecha y SHA-256. No se reemplaza ni edita desde
+  la aplicación. El documento se verifica al abrir y se imprime con el navegador.
+- La consulta anual corriente sigue disponible además de la copia aprobada.
+
+Custodia:
+- Asignación, devolución y traslado crean aceptación cuando el custodio tiene
+  cuenta activa vinculada a su colaborador. Si no la tiene, el movimiento y
+  su acta se conservan; no se inventa una aceptación.
+- El destinatario recibe un aviso y responde conformidad u observaciones.
+- Se conserva el equipo, serie, accesorios y situación anterior/posterior.
+- La aceptación es una confirmación autenticada, no una firma certificada.
+
+Tickets:
+- Desde un ticket autorizado, usar Vincular equipo y orden.
+- Puede vincularse una orden del mismo equipo o crearse una correctiva.
+- Los permisos de Tickets siguen siendo necesarios y se configuran aparte.
+- La relación no cierra automáticamente el ticket ni sustituye su conversación.
+
+Renovación y software:
+- Registrar propuestas por equipo y año con prioridad, justificación y presupuesto.
+- Otra cuenta autorizada aprueba o rechaza; no se generan compras ni bajas.
+- Registrar versiones comprobadas, antivirus, fecha de firmas, parches y acciones.
+- Las verificaciones son manuales y conservan historial con fecha y responsable.
+
+Indicadores:
+- Mantenimientos finalizados y puntualidad por fechas de programación/cierre.
+- Horas desde programación/delegación hasta recepción, solo con marcas comprobables.
+- Horas desde inicio registrado hasta primera entrega, con cantidad de muestras.
+- Pendientes de revisión, aprobaciones y devoluciones históricas.
+
+Lectura móvil:
+- Usar Leer etiqueta del equipo. Se reutilizan las etiquetas Code 39 existentes.
+- La cámara requiere HTTPS y un navegador con BarcodeDetector y soporte Code 39.
+- Siempre se permite escribir el código o utilizar un lector conectado.
+- El acceso a la hoja de vida conserva los permisos del usuario.
+
+Pruebas:
+  dotnet run --project Tests/ActivoFijo -- --control-sistemas
+  dotnet run --project Tests/ActivoFijo -- --hojas-vida-anuales
+  dotnet run --project Tests/ActivoFijo -- --notificaciones-mantenimiento

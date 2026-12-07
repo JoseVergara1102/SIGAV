@@ -1,0 +1,12 @@
+﻿@model Sigav.Models.TipoIdentificacion
+@{ ViewData["Title"] = "Registrar tipo de identificación"; }
+<h1 class="h3">Registrar tipo de identificación</h1>
+<partial name="_Mensajes" />
+<form asp-action="Registrar" method="post" class="col-md-6">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <div class="mb-3"><label asp-for="codigo" class="form-label"></label><input asp-for="codigo" class="form-control" /><span asp-validation-for="codigo" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="nombre" class="form-label"></label><input asp-for="nombre" class="form-control" /><span asp-validation-for="nombre" class="text-danger"></span></div>
+    <div class="form-check mb-3"><input asp-for="estado" class="form-check-input" /><label asp-for="estado" class="form-check-label"></label></div>
+    <button class="btn btn-primary" type="submit">Guardar tipo</button> <a class="btn btn-outline-secondary" asp-action="Index">Volver</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

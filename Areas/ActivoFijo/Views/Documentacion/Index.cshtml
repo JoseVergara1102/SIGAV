@@ -1,0 +1,19 @@
+@model DocumentacionModulo
+@{ViewData["Title"]="Documentación de módulo";}
+<section class="af-hero"><span class="af-eyebrow">Activo fijo / Sistemas / Guía de operación</span><h1>Documentación de módulo</h1><p>Consulta qué hace cada módulo, cómo realizar sus procesos y qué resultado debes verificar.</p></section>
+@if(await Nav.PuedeAsync("af.sistemas.plan")){<section class="af-card mb-3"><span class="af-eyebrow">Planeación de la coordinación</span><h2>Mi plan de desarrollo y trabajo en la clínica</h2><p>Consulta el plan anual del coordinador: objetivos, metas, cronograma, responsabilidades del auxiliar, recursos, evidencias e indicadores. Activa y adapta las actividades para llevar su seguimiento.</p><a asp-controller="PlanCoordinador" asp-action="Index" class="btn btn-primary">Abrir plan de trabajo del coordinador</a></section>}
+<section class="af-card mb-3 doc-controls"><form method="get" class="af-fields"><div class="wide"><label asp-for="Q" class="form-label">Buscar módulo, proceso o palabra clave</label><input asp-for="Q" type="search" class="form-control" maxlength="120" placeholder="Ej.: monitor, antivirus, traslado, costos, copia de seguridad"/></div><div class="af-actions"><button class="btn btn-primary">Buscar en la documentación</button><a asp-action="Index" class="btn btn-outline-secondary">Ver toda la guía</a><button type="button" class="btn btn-outline-secondary" data-doc-collapse>Contraer temas</button><button type="button" class="btn btn-outline-primary" data-doc-print>Imprimir / guardar PDF</button></div></form></section>
+<p class="doc-summary">@Model.Temas.Count de @Model.Total temas · Guía funcional de Sistemas · Versión 3 · Un tema abierto a la vez</p>
+<div class="doc-layout"><nav class="af-card doc-index" aria-label="Índice de documentación"><h2>Índice de procesos</h2>@foreach(var tema in Model.Temas){<a href="#@tema.Id">@tema.Titulo</a>}</nav>
+<div class="doc-content">
+@if(Model.Temas.Count==0){<section class="af-card"><h2>No hay temas para esa búsqueda</h2><p>Prueba con otra palabra o vuelve a consultar toda la guía.</p></section>}
+@foreach(var tema in Model.Temas){
+<details class="af-card doc-topic" id="@tema.Id" name="guia-sistemas" open="@(!string.IsNullOrEmpty(Model.Q)&&tema.Id==Model.Temas.FirstOrDefault()?.Id)"><summary><span>@tema.Titulo</span></summary><div class="doc-topic-body">
+<p>@tema.Descripcion</p><h3>Antes de comenzar</h3><p>@tema.Detalle.Preparacion</p><h3>Cómo interpretar los campos y conceptos</h3><p>@tema.Detalle.Datos</p><h3>Cómo realizar el proceso</h3><ol>@foreach(var paso in tema.Pasos){<li>@paso</li>}</ol>
+<div class="doc-example"><h3>Ejemplo práctico</h3><p>@tema.Detalle.Ejemplo</p></div><h3>Cómo comprobar que quedó bien</h3><p>@tema.Detalle.Verificacion</p><h3>Errores frecuentes y cómo evitarlos</h3><p>@tema.Detalle.Errores</p><div class="doc-result"><h3>Resultado esperado</h3><p>@tema.Resultado</p></div>
+<h3>Qué debes tener en cuenta</h3><p>@tema.Nota</p>
+@if(!string.IsNullOrEmpty(tema.Modulo)&&await Nav.PuedeAsync(tema.Modulo)){<a asp-controller="@tema.Controlador" asp-action="Index" class="btn btn-sm btn-outline-primary doc-module-link">Abrir módulo relacionado →</a>}
+</div></details>}
+</div></div>
+<footer class="af-card mt-3"><strong>Documentación y actualización</strong><p class="mb-0">Esta guía cubre las funciones implementadas del área de Sistemas. Los permisos determinan qué pantallas y acciones puedes utilizar. La impresión incluye los temas de la búsqueda actual; selecciona Ver toda la guía para imprimir el manual completo. Las nuevas funciones requieren actualizar esta documentación junto con su implementación.</p></footer>
+@section Scripts{<script src="~/js/documentacion-sistemas.js" asp-append-version="true"></script>}

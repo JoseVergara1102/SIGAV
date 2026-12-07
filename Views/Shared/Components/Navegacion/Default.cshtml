@@ -1,0 +1,44 @@
+﻿@model Sigav.Models.Navegacion.EntornoVista
+@{var raiz=Model.RaizSeleccionada;var seleccion=raiz?.Modulo;}
+<aside class="sidebar" id="sidebar" aria-label="Navegación institucional" data-module="@seleccion?.Codigo">
+    <nav class="module-rail" aria-label="Módulos principales">
+        <a class="rail-brand" asp-area="" asp-controller="Home" asp-action="Index" title="@Model.Institucion.Nombre" aria-label="@Model.Institucion.Sigla · Inicio">
+            @if(!string.IsNullOrEmpty(Model.Institucion.Logo)){<img src="@Model.Institucion.Logo" alt="@Model.Institucion.Sigla"/>}else{<partial name="_Icon" model="@("heart-pulse")"/>}
+        </a>
+        <div class="module-rail-scroll">
+            @foreach(var nodo in Model.Menu){var m=nodo.Modulo;var activo=m.Codigo==Model.CodigoModuloSeleccionado;var destino=nodo.Destino;var contador=Model.Pendientes(nodo);
+                @if(destino!=null){<a class="rail-link @(activo?"is-selected":"")" data-module="@m.Codigo" href="@Url.RouteUrl(new{area=destino.Area??"",controller=destino.Controlador,action=destino.Accion})" title="@m.Nombre" aria-label="@m.Nombre" aria-current="@(activo?"location":null)"><partial name="_Icon" model="m.Icono"/><span class="visually-hidden">@m.Nombre</span>@if(contador>0){<span class="rail-badge" aria-label="@contador actividades pendientes">@(contador>99?"99+":contador.ToString())</span>}</a>}
+                else{<span class="rail-link is-disabled" title="@m.Nombre · Sin funciones disponibles" aria-label="@m.Nombre · Sin funciones disponibles" aria-disabled="true"><partial name="_Icon" model="m.Icono"/></span>}
+            }
+        </div>
+        <div class="module-rail-tools">
+            <button type="button" class="rail-link" data-command-open title="Buscar en SIGAV (Ctrl+K)" aria-label="Buscar en todos los módulos"><partial name="_Icon" model="@("search")"/></button>
+            <button type="button" class="rail-link panel-toggle" data-panel-toggle title="Contraer o expandir funcionalidades" aria-label="Contraer o expandir funcionalidades" aria-controls="sidebarPanel" aria-expanded="true"><partial name="_Icon" model="@("panel-left-close")"/></button>
+            <span class="rail-signature" aria-hidden="true">SIGAV</span>
+        </div>
+    </nav>
+    <section class="sidebar-panel" id="sidebarPanel" aria-label="Funciones de @(seleccion?.Nombre??"navegación")">
+        <header class="sidebar-panel-heading"><h2 title="@seleccion?.Nombre">@(seleccion?.Nombre??"Navegación")</h2><button type="button" class="panel-toggle" data-panel-toggle aria-label="Contraer funcionalidades" aria-controls="sidebarPanel" aria-expanded="true" title="Contraer panel"><partial name="_Icon" model="@("panel-left-close")"/></button><button class="sidebar-close" type="button" aria-label="Cerrar navegación"><partial name="_Icon" model="@("x")"/></button></header>
+        <div class="sidebar-search"><span class="search-symbol"><partial name="_Icon" model="@("search")"/></span><input id="moduleSearch" type="search" placeholder="Buscar una función…" aria-label="Buscar funciones de @seleccion?.Nombre" autocomplete="off" aria-controls="institutionalMenu"/><kbd>/</kbd></div>
+        <div class="sidebar-tabs" role="tablist" aria-label="Accesos de @seleccion?.Nombre"><button type="button" id="navTabFunctions" role="tab" aria-selected="true" aria-controls="navPaneFunctions" data-nav-tab="functions">Funciones</button><button type="button" id="navTabFavorites" role="tab" aria-selected="false" aria-controls="navPaneFavorites" data-nav-tab="favorites" tabindex="-1">Favoritos</button><button type="button" id="navTabRecent" role="tab" aria-selected="false" aria-controls="navPaneRecent" data-nav-tab="recent" tabindex="-1">Recientes</button></div>
+        <div class="sidebar-scroll">
+            <div class="sidebar-tab-panel" id="navPaneFunctions" role="tabpanel" aria-labelledby="navTabFunctions" data-nav-pane="functions">
+                <div class="sidebar-tree-tools"><span>@(raiz?.Descendientes.Count(n=>n.PuedeAbrir)??0) funciones</span><button class="sidebar-collapse-all" type="button" title="Contraer categorías" aria-label="Contraer categorías"><partial name="_Icon" model="@("list-tree")"/></button></div>
+                <nav aria-label="Funciones de @seleccion?.Nombre"><ul class="nav-tree" id="institutionalMenu"><partial name="_MenuNodos" model="Model.MenuLateral"/></ul></nav>
+                @if(raiz?.PuedeAbrir==true&&raiz.Hijos.Count>0){<a class="sidebar-shortcut" href="@Url.RouteUrl(new{area=seleccion?.Area??"",controller=seleccion?.Controlador,action=seleccion?.Accion})">Vista general de @seleccion?.Nombre</a>}
+                @if(Model.MenuLateral.Count==0){<p class="sidebar-empty">No hay funciones disponibles para este módulo.</p>}
+                <p id="noModules" class="sidebar-empty" role="status" hidden>No hay funciones que coincidan con tu búsqueda.</p>
+            </div>
+            <div class="sidebar-tab-panel" id="navPaneFavorites" role="tabpanel" aria-labelledby="navTabFavorites" data-nav-pane="favorites" hidden>
+                <nav aria-label="Favoritos de @seleccion?.Nombre">@foreach(var favorito in Model.FavoritosDelModulo){<a class="sidebar-shortcut" data-label="@favorito.Nombre" href="@Url.RouteUrl(new{area=favorito.Area??"",controller=favorito.Controlador,action=favorito.Accion})"><partial name="_Icon" model="favorito.Icono"/><span>@favorito.Nombre</span></a>}</nav>
+                <p class="sidebar-empty" data-shortcuts-empty>Marca una estrella en las funciones de este módulo para guardar un favorito.</p>
+            </div>
+            <div class="sidebar-tab-panel" id="navPaneRecent" role="tabpanel" aria-labelledby="navTabRecent" data-nav-pane="recent" hidden><div class="sidebar-tree-tools"><span>Últimos accesos al módulo</span><button id="navClearRecents" type="button" title="Limpiar recientes de este módulo" aria-label="Limpiar recientes de este módulo"><partial name="_Icon" model="@("x")"/></button></div><nav id="navRecentLinks" aria-label="Accesos recientes de @seleccion?.Nombre"></nav><p class="sidebar-empty" data-shortcuts-empty>Los accesos recientes aparecerán aquí cuando navegues por este módulo.</p></div>
+            @if(Model.Error!=null){<p class="sidebar-empty" role="alert">@Model.Error</p>}
+        </div>
+        <footer class="sidebar-panel-footer"><button type="button" data-command-open><partial name="_Icon" model="@("search")"/><span>Buscar en todo SIGAV</span><kbd>Ctrl K</kbd></button>@if(!Model.ContadoresDisponibles){<small role="status">Contadores temporalmente no disponibles.</small>}@if(Model.Avisos.Count>0){<span class="sidebar-notices" title="Avisos institucionales disponibles en la barra superior"><partial name="_Icon" model="@("bell")"/>@Model.Avisos.Count avisos institucionales</span>}</footer>
+    </section>
+</aside>
+<button class="sidebar-overlay" type="button" aria-label="Cerrar navegación" tabindex="-1"></button>
+<div id="navStatus" class="visually-hidden" role="status" aria-live="polite"></div>
+<partial name="_NavegacionDirectorio" model="Model"/>

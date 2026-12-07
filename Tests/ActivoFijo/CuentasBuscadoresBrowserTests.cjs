@@ -1,0 +1,35 @@
+﻿const fs=require('node:fs');
+const path=require('node:path');
+const base=process.argv[2]||'http://127.0.0.1:5198';
+const user=process.argv[3];
+const output=path.resolve('artifacts/cuentas-buscadores');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ fs.mkdirSync(output,{recursive:true});
+ const targets=await(await fetch('http://127.0.0.1:9246/json/list')).json();
+ const ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+ let id=0;const pending=new Map();const errors=[];
+ ws.onmessage=({data})=>{const msg=JSON.parse(data);if(msg.id){const p=pending.get(msg.id);if(p){pending.delete(msg.id);msg.error?p.reject(new Error(msg.error.message)):p.resolve(msg.result);}}if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.text);};
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));});
+ const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value;};
+ const check=(value,message)=>{if(!value)throw new Error(message);console.log('OK: '+message);};
+ async function until(expression){for(let i=0;i<100;i++){if(await evaluate(expression))return;await sleep(100);}throw new Error('Tiempo agotado: '+expression);}
+ async function go(route){await send('Page.navigate',{url:base+route});await until('document.readyState==="complete" && location.pathname==='+JSON.stringify(new URL(route,base).pathname));await sleep(100);}
+ async function viewport(width){await send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<500});await sleep(200);}
+ async function screenshot(name){const r=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,name+'.png'),Buffer.from(r.data,'base64'));}
+ await send('Page.enable');await send('Runtime.enable');await send('Network.clearBrowserCookies');await viewport(1440);
+ await go('/Cuenta/Login');await evaluate('document.querySelector("input[name=usuario]").value='+JSON.stringify(user)+';document.querySelector("input[name=pass]").value="123";document.querySelector(".login-form-panel form").requestSubmit();true');await until('location.pathname==="/" && document.readyState==="complete"');
+ await go('/Configuracion/Parametros');check(await evaluate('!!document.getElementById("ResultadosBusqueda") && !!document.getElementById("GenerarUsuariosMasivo")'),'Nuevos parámetros disponibles');await screenshot('parametros');
+ await go('/TalentoHumano/Empleados');check(await evaluate('document.body.textContent.includes("Generación masiva de usuarios")'),'Colaboradores presenta acceso a generación masiva');
+ await go('/TalentoHumano/Empleados/GenerarUsuarios');check(await evaluate('!!document.getElementById("generarUsuariosLote")'),'Pantalla masiva presenta avance y resultados');await screenshot('generacion-masiva');
+ await go('/ActivoFijo/Equipos/Registrar');
+ await evaluate('document.querySelector("[data-colaborador-abrir]").click()');await until('document.querySelectorAll("#buscarColaboradorResultados .colaborador-resultado").length>0');check(await evaluate('document.querySelectorAll("#buscarColaboradorResultados .colaborador-resultado").length===10'),'Modal de colaboradores carga diez registros al abrir');await until('bootstrap.Modal.getInstance(document.getElementById("buscarColaboradorModal"))._isTransitioning===false');await evaluate('document.querySelector("#buscarColaboradorModal [data-bs-dismiss]").click()');await until('getComputedStyle(document.getElementById("buscarColaboradorModal")).display==="none"');
+ await go('/ActivoFijo/Mantenimientos/Registrar');await evaluate('document.querySelector("[data-af-open]").click()');await until('document.querySelectorAll("#afEquipoResultados button").length>0');check(await evaluate('document.querySelectorAll("#afEquipoResultados button").length<=10'),'Modal de equipos carga registros iniciales con límite de diez');await until('bootstrap.Modal.getInstance(document.getElementById("afEquipoModal"))._isTransitioning===false');await evaluate('document.querySelector("#afEquipoModal [data-bs-dismiss]").click()');await until('getComputedStyle(document.getElementById("afEquipoModal")).display==="none"');
+ await evaluate(`(()=>{const f=document.createElement('form');f.id='test-select-form';const label=document.createElement('label');label.htmlFor='test-select';label.textContent='Catálogo de prueba';const s=document.createElement('select');s.id='test-select';s.name='RegistroPrueba';s.required=true;for(let n=1;n<=25;n++){const o=document.createElement('option');o.value=String(n);o.textContent='Opción '+n;s.append(o);}s.addEventListener('change',()=>{s.dataset.cambios=String(Number(s.dataset.cambios||0)+1)});f.append(label,s);document.getElementById('mainContent').prepend(f);return true})()`);await until('!!document.querySelector("#test-select-form .search-select-button")');
+ await evaluate('document.querySelector("#test-select-form .search-select-button").click()');await until('bootstrap.Modal.getInstance(document.getElementById("buscarOpcionesModal"))._isShown && bootstrap.Modal.getInstance(document.getElementById("buscarOpcionesModal"))._isTransitioning===false');check(await evaluate('document.querySelectorAll("#buscarOpcionesResultados button").length===10'),'Selector extenso muestra diez opciones iniciales');await screenshot('busqueda-opciones');
+ await evaluate('document.getElementById("buscarOpcionesSiguiente").click()');check(await evaluate('document.querySelectorAll("#buscarOpcionesResultados button").length===10 && document.getElementById("buscarOpcionesPagina").textContent.includes("2")'),'Selector permite navegar a la siguiente página');
+ await evaluate('document.getElementById("buscarOpcionesTexto").value="Opcion 23";document.getElementById("buscarOpcionesTexto").dispatchEvent(new Event("input"))');await until('document.querySelectorAll("#buscarOpcionesResultados button").length===1');await evaluate('document.querySelector("#buscarOpcionesResultados button").click()');await sleep(300);check(await evaluate('document.getElementById("test-select").value==="23" && document.getElementById("test-select").dataset.cambios==="1"'),'Buscar sin tildes conserva el valor y dispara el cambio original');
+ await viewport(390);await evaluate('document.querySelector("#test-select-form .search-select-button").click()');await sleep(300);check(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Buscador adaptable a móvil');await screenshot('busqueda-movil');await evaluate('document.querySelector("#buscarOpcionesModal [data-bs-dismiss]").click()');await sleep(300);
+ check(errors.length===0,'Sin errores JavaScript en generación y buscadores');ws.close();console.log('RESULTADO: configuración, generación y buscadores aprobados en navegador.');
+})().catch(e=>{console.error(e);process.exit(1);});

@@ -1,0 +1,18 @@
+@model Sigav.Models.UsuarioRegistro
+@{ ViewData["Title"] = "Registrar usuario"; }
+<h1 class="h3">Registrar usuario</h1>
+<p class="text-muted">La fecha de registro se asigna automáticamente con la hora de Colombia.</p>
+<partial name="_Mensajes" /><p class="form-text">Administradores activos: @ViewBag.AdministradoresActivos / 5. Los administradores desactivados no cuentan para el límite.</p>
+<form asp-action="Registrar" method="post" enctype="multipart/form-data" class="row g-3">
+    <div asp-validation-summary="All" class="text-danger col-12" role="alert"></div>
+    <div class="col-md-6"><label asp-for="usuario" class="form-label"></label><input asp-for="usuario" class="form-control" autocomplete="off" /><span asp-validation-for="usuario" class="text-danger"></span></div>
+    <div class="col-md-6"><label asp-for="nombre" class="form-label"></label><input asp-for="nombre" class="form-control" /><span asp-validation-for="nombre" class="text-danger"></span></div>
+    <div class="col-md-6"><label asp-for="idTipoIdentificacion" class="form-label"></label><select asp-for="idTipoIdentificacion" asp-items="ViewBag.Tipos" class="form-select"><option value="">Seleccionar tipo</option></select><span asp-validation-for="idTipoIdentificacion" class="text-danger"></span></div>
+    <div class="col-md-6"><label asp-for="numeroIdentificacion" class="form-label"></label><input asp-for="numeroIdentificacion" class="form-control" /><span asp-validation-for="numeroIdentificacion" class="text-danger"></span></div>
+    <div class="col-md-6"><label asp-for="idRol" class="form-label"></label><select asp-for="idRol" asp-items="ViewBag.Roles" class="form-select"><option value="">Seleccionar rol</option></select><span asp-validation-for="idRol" class="text-danger"></span></div>
+    <div class="col-md-6"><label asp-for="pass" class="form-label"></label><input asp-for="pass" class="form-control" autocomplete="new-password" /><span asp-validation-for="pass" class="text-danger"></span></div>
+    <div class="col-12"><label asp-for="Firma" class="form-label">Firma del usuario</label><input asp-for="Firma" type="file" accept="image/png,image/jpeg" class="form-control" /><span asp-validation-for="Firma" class="text-danger"></span><div class="form-text">PNG o JPG, hasta 1 MB. Se recomienda una imagen recortada, con fondo blanco o transparente. Se usará al emitir certificados y cartas con esta cuenta.</div>@if(ViewBag.FirmaActual is string firma){<div class="user-signature-preview"><span>Firma registrada</span><img src="@firma" alt="Firma registrada del usuario" /></div>}</div>
+    <div class="col-12 form-check ms-2"><input asp-for="estado" class="form-check-input" /><label asp-for="estado" class="form-check-label"></label></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Guardar usuario</button> <a class="btn btn-outline-secondary" asp-action="Index">Volver</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

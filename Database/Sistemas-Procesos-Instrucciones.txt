@@ -1,0 +1,28 @@
+Activo Fijo: procedimientos almacenados, mantenimientos y catálogo NAS
+
+Instalación sobre una base ya inicializada:
+  dotnet run -- --actualizar-sp-activo-fijo
+El instalador ejecuta ActualizarSistemasProcesos.sql y ProcedimientosActivoFijo.sql dentro de una transacción.
+Para una instalación completa se mantiene --actualizar-activo-fijo.
+Instalar los SQL antes de poner en servicio esta versión del aplicativo.
+
+ProcedimientosActivoFijo.sql contiene los contratos de INSERT/UPDATE/DELETE de todas las entidades de Activo Fijo, incluidas importaciones y gestión de información.
+EF conserva el seguimiento de relaciones, transacciones, auditoría y rowversion, pero ejecuta SP para escribir.
+Las consultas de pantallas y reportes siguen siendo consultas EF. Las validaciones de formularios y algunas reglas de los servicios existentes se conservan en C#.
+Los procesos de reprogramación/reasignación, eliminación administrativa y registro/edición de copias NAS tienen sus reglas, autorización y auditoría en SP de negocio en ActualizarSistemasProcesos.sql.
+Se pueden modificar esos procedimientos en SQL Server sin recompilar, conservando nombres, parámetros y columnas de resultado.
+
+No regenerar ni reinstalar los contratos sobre ajustes del DBA sin comparar los cambios.
+--generar-sp-activo-fijo es una herramienta de desarrollo: sobrescribe ProcedimientosActivoFijo.sql a partir del modelo, sin conectar a SQL Server.
+
+Eliminar un mantenimiento es una baja lógica, exclusiva del Administrador con permiso Eliminar; conserva la orden, sus referencias y el movimiento de hoja de vida.
+La eliminación administrativa de una orden finalizada conserva íntegros su cierre y consumos; retira la orden de las consultas operativas.
+Una orden en curso con repuestos consumidos requiere completar su cierre técnico antes de retirarla o reprogramarla.
+Una reprogramación exige el motivo de no ejecución y una fecha desde hoy o cambio de técnico.
+Si la intervención estaba en curso, el equipo queda fuera de servicio hasta una nueva intervención; se reinician las comprobaciones y se conserva el estado anterior en el movimiento.
+
+Copias NAS es un catálogo manual: origen, NAS, ruta, fecha, tipo, tamaño, retención, verificación y disponibilidad.
+No accede al NAS ni ejecuta o comprueba físicamente archivos; la fecha de verificación la registra el operador.
+El historial de modificaciones queda en la auditoría institucional.
+
+Actualización: el control diario de respaldos sustituye el catálogo inicial NAS. Ver Backups-Diarios-Instrucciones.txt. Todos los listados presentan páginas de 15.

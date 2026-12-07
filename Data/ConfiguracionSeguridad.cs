@@ -1,0 +1,66 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+namespace Sigav.Data;
+public static class ConfiguracionSeguridad
+{
+    public static IServiceCollection AddSeguridadSigav(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddControllersWithViews(o => {
+            o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+            o.ModelBinderProviders.Insert(0,new Sigav.Services.TalentoHumano.DecimalFormularioBinderProvider());
+            o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+            o.Filters.Add<Sigav.Security.PermisoFiltro>();
+            o.Filters.Add<Sigav.Services.Calidad.CalidadExceptionFilter>();
+            o.Filters.Add<Sigav.Services.Tickets.TicketExceptionFilter>();
+        });
+        services.AddHttpContextAccessor();
+        services.AddScoped<Sigav.Services.ActivoFijo.ContextoAf>();
+        services.Configure<Microsoft.AspNetCore.Mvc.Razor.RazorViewEngineOptions>(o=>o.ViewLocationExpanders.Add(new Sigav.Services.ActivoFijo.VistasEspecialidadAf()));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.Replace(services,ServiceDescriptor.Singleton<Microsoft.AspNetCore.Mvc.Routing.IUrlHelperFactory,Sigav.Services.ActivoFijo.UrlEspecialidadAfFactory>());
+        services.AddScoped<Sigav.Services.ActivoFijo.ActivoFijoService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.ControlSistemasService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.HojaVidaService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.PlanCoordinadorService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.GestionInformacionService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.AdministracionActivoService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.AdministracionThService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.ArchivoActivoService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.ImportacionActivoService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.PanelSistemasService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.RevisionTecnologicaService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.CostosActivosService>();
+        services.AddScoped<Sigav.Services.NavegacionService>();
+        services.AddScoped<Sigav.Services.NotificacionesService>();
+        services.AddScoped<Sigav.Services.ConfiguracionBusqueda>();
+        services.AddScoped<Sigav.Services.Tickets.TicketsService>();
+        services.AddScoped<Sigav.Services.NavegacionActividadService>();
+        services.AddScoped<Sigav.Services.Calidad.ConsultaCalidad>();
+        services.AddScoped<Sigav.Security.PermisoFiltro>();
+        services.AddScoped<Sigav.Services.TalentoHumano.TalentoHumanoService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.GeneracionUsuariosService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.GestionLaboralService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.BusquedaColaboradoresService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.PdfInstitucionalService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.PdfInstitucionalFilter>();
+        services.AddScoped<Sigav.Services.TalentoHumano.ArchivoThService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.ExcelThService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.ImportacionAusenciasService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.ImportacionColaboradoresService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.PortalThService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.ThExceptionFilter>();
+        services.AddDbContext<SigavSeguridadContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavSeguridadContext")));
+        services.AddScoped<SesionEventos>();
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
+        {
+            o.LoginPath = "/Cuenta/Login"; o.AccessDeniedPath = "/Cuenta/AccesoDenegado";
+            o.Cookie.Name = "Sigav.Sesion"; o.Cookie.HttpOnly = true;
+            o.Cookie.SameSite = SameSiteMode.Lax; o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            o.ExpireTimeSpan = TimeSpan.FromMinutes(30); o.SlidingExpiration = true;
+            o.EventsType = typeof(SesionEventos);
+        });
+        services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        return services;
+    }
+}

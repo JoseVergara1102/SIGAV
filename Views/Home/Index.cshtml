@@ -1,0 +1,43 @@
+@model Sigav.Models.Navegacion.DashboardModelo
+@using Sigav.Models.Navegacion
+@{
+    ViewData["Title"]="Panel principal";
+    IEnumerable<Modulo> Hojas(NodoMenu n)=>new[]{n.Modulo}.Concat(n.Hijos.SelectMany(Hojas));
+    var modulos=Model.Entorno.Menu.Where(n=>n.Modulo.Codigo!="inicio").ToList();
+    var accesos=Model.Entorno.Disponibles.Where(m=>!m.Codigo.StartsWith("inicio.")).ToList();
+    var rapidos=Model.Entorno.Favoritos.Concat(accesos).DistinctBy(m=>m.Id).Take(6).ToList();
+    var hoy=DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5));
+}
+
+<div class="executive-dashboard">
+<header class="dashboard-hero">
+    <div class="dashboard-hero-copy"><span class="dashboard-overline">INICIO / PANEL PRINCIPAL</span><h1>Bienvenido, @(Model.NombreUsuario??User.Identity?.Name)</h1><p>Tu institución, conectada.<br />La información y los procesos que necesitas para avanzar.</p><div class="dashboard-hero-tags"><span><partial name="_Icon" model='@("building-2")' /> @Model.Entorno.Institucion.Nombre</span></div></div>
+    <div class="dashboard-hero-side"><span class="dashboard-date"><partial name="_Icon" model='@("clock")' /> @hoy.ToString("dd MMMM yyyy",System.Globalization.CultureInfo.GetCultureInfo("es-CO"))</span><div class="dashboard-hero-number">@modulos.Count.ToString("00")<span>áreas en tu espacio de trabajo</span></div><span class="dashboard-live"><i></i> Información actualizada al consultar</span></div>
+</header>
+@await Component.InvokeAsync("ResumenGestion",new{ambito="general"})
+
+<partial name="_Mensajes" />
+<div class="dashboard-workspace">
+<div class="dashboard-main-column">
+<section class="dashboard-section"><div class="dashboard-section-heading"><div><span class="dashboard-overline">GESTIÓN INSTITUCIONAL</span><h2>Tu espacio de trabajo</h2><p>Selecciona un área para continuar con tus procesos.</p></div><span class="dashboard-count">@modulos.Count áreas</span></div>
+<div class="dashboard-modules">
+@foreach(var nodo in modulos)
+{
+    var hojas=Hojas(nodo).Where(m=>Model.Entorno.Disponibles.Any(a=>a.Id==m.Id)).ToList();var enlace=hojas.FirstOrDefault();
+    <article class="dashboard-module"><div class="dashboard-module-top"><span class="dashboard-symbol"><partial name="_Icon" model="nodo.Modulo.Icono" /></span><span class="dashboard-status @(enlace==null?"is-neutral":"")">@(enlace==null?"En preparación":"Disponible")</span></div><h3>@nodo.Modulo.Nombre</h3><p>@(nodo.Modulo.Descripcion??"Gestiona la información y los procesos de esta área institucional.")</p><div class="dashboard-module-footer"><span>@hojas.Count accesos</span>@if(enlace!=null){<a href="@Url.Action(enlace.Accion,enlace.Controlador,new{area=enlace.Area??""})" aria-label="Abrir @nodo.Modulo.Nombre">Abrir área <partial name="_Icon" model='@("arrow-up-right")' /></a>}else{<span>Sin procesos disponibles</span>}</div></article>
+}
+@if(modulos.Count==0){<div class="dashboard-empty"><partial name="_Icon" model='@("shield-check")' /><h3>Tu espacio está listo</h3><p>Las áreas aparecerán cuando se asignen a tu rol.</p></div>}
+</div></section>
+<section class="dashboard-panel"><div class="dashboard-section-heading"><div><span class="dashboard-overline">TRAZABILIDAD</span><h2>Tu actividad reciente</h2></div><span class="dashboard-symbol tone-neutral"><partial name="_Icon" model='@("history")' /></span></div><ol class="dashboard-timeline">
+@foreach(var a in Model.Actividad){<li><span class="dashboard-timeline-dot"></span><div><strong>@a.Titulo</strong><p>@a.Evento <span>· @a.Usuario</span></p></div><time datetime="@a.Fecha.ToString("o")">@a.Fecha.ToString("dd MMM · HH:mm",System.Globalization.CultureInfo.GetCultureInfo("es-CO"))</time></li>}
+</ol>@if(Model.Actividad.Count==0){<div class="dashboard-empty compact"><p>La actividad de tus procesos aparecerá aquí.</p></div>}</section>
+</div>
+<aside class="dashboard-side-column">
+<section class="dashboard-panel"><div class="dashboard-section-heading"><div><span class="dashboard-overline">A UN CLIC</span><h2>Accesos rápidos</h2></div><partial name="_Icon" model='@("star")' /></div><p class="dashboard-caption">Tus favoritos aparecen primero.</p><div class="dashboard-shortcuts">
+@foreach(var m in rapidos){var fav=Model.Entorno.Favoritos.Any(f=>f.Id==m.Id);<div class="dashboard-shortcut"><a href="@Url.Action(m.Accion,m.Controlador,new{area=m.Area??""})"><span class="dashboard-shortcut-icon"><partial name="_Icon" model="m.Icono" /></span><span>@Model.Entorno.Etiqueta(m)</span></a><form asp-area="" asp-controller="Preferencias" asp-action="Favorito" method="post"><input type="hidden" name="moduloId" value="@m.Id" /><input type="hidden" name="returnUrl" value="@Context.Request.Path" /><button class="icon-button favorite-button @(fav?"is-favorite":"")" aria-label="@(fav?"Quitar de favoritos":"Agregar a favoritos"): @m.Nombre" title="@(fav?"Quitar de favoritos":"Agregar a favoritos")"><partial name="_Icon" model='@("star")' /></button></form></div>}
+@if(rapidos.Count==0){<p class="dashboard-caption">Aún no tienes accesos asignados.</p>}
+</div></section>
+<section class="dashboard-panel"><div class="dashboard-section-heading"><div><span class="dashboard-overline">COMUNICACIÓN</span><h2>Avisos institucionales</h2></div><span class="dashboard-symbol tone-amber"><partial name="_Icon" model='@("bell")' /></span></div><partial name="_Notificaciones" model="Model.Entorno.Avisos" /></section>
+</aside>
+</div>
+</div>

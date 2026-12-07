@@ -1,0 +1,14 @@
+@model EquipoDetalle
+<section class="af-card af-section" aria-label="Consulta de hoja de vida por año">
+<h2>Consultar hoja de vida por año</h2>
+<form asp-action="Detalle" asp-route-id="@Model.Equipo.Id" method="get" class="af-fields">
+<div><label for="periodoHojaVida" class="form-label">Período de la hoja de vida</label>
+<select id="periodoHojaVida" name="periodo" class="form-select" data-native-select>
+<option value="todos" selected="@(!Model.Anio.HasValue)">Todos los años · Hoja de vida completa</option>
+@foreach(var anio in Model.AniosDisponibles){<option value="@anio" selected="@(Model.Anio==anio)">Año @anio</option>}
+</select></div>
+<div class="align-self-end"><button class="btn btn-primary">Consultar período</button>
+@if(Model.Anio.HasValue){<a asp-action="Detalle" asp-route-id="@Model.Equipo.Id" asp-route-periodo="todos" class="btn btn-outline-primary">Ver hoja de vida completa</a>}</div>
+</form>
+<div class="mt-3"><partial name="_AlcanceHojaVida" model="Model"/></div>
+</section>

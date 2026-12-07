@@ -1,0 +1,2 @@
+﻿@model Sigav.Models.Navegacion.EntornoVista
+<nav aria-label="Ruta de navegación" class="breadcrumb-bar"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index"><partial name="_Icon" model="@("house")" /><span class="visually-hidden">Inicio</span></a></li>@foreach(var m in Model.Breadcrumbs){<li class="breadcrumb-item @(m==Model.Breadcrumbs.Last() ? "active" : "")">@m.Nombre</li>}</ol><span class="workspace-label">Administración institucional</span></nav>

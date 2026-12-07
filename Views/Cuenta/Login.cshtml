@@ -1,0 +1,23 @@
+@model Sigav.Models.LoginModelo
+@{ViewData["Title"]="Iniciar sesión";var institucion=ViewData["InstitucionLogin"] as Sigav.Models.Navegacion.Institucion;var nombre=institucion?.Nombre??"SigavCCV";}
+<div class="login-frame institutional-login">
+    <section class="login-brand-panel">
+        <div class="login-company-heading"><span class="login-company-overline">PORTAL INSTITUCIONAL</span><span class="login-company-platform">SigavCCV</span></div>
+        <div class="login-company-identity">
+            <div class="login-company-logo">@if(!string.IsNullOrWhiteSpace(institucion?.Logo)){<img src="@Url.Content(institucion.Logo)" alt="Logo de @nombre" fetchpriority="high" />}else{<span class="login-company-monogram">@(institucion?.Sigla??"CCV")</span>}</div>
+            <h1>@nombre</h1>
+            @if(!string.IsNullOrWhiteSpace(institucion?.Lema)){<p class="login-company-motto">@institucion.Lema</p>}
+            <div class="login-company-rule"></div>
+            <p class="login-company-description">Personas, procesos y recursos.<br />Todo conectado en un mismo espacio.</p>
+        </div>
+        <div class="login-company-security"><partial name="_Icon" model='@("shield-check")' /><div><strong>Tu espacio de trabajo institucional</strong><span>Acceso exclusivo para usuarios autorizados</span></div></div>
+    </section>
+    <section class="login-form-panel"><span class="subtle-badge">BIENVENIDO A TU INSTITUCIÓN</span><h2>Iniciar sesión</h2><p>Ingresa tus credenciales para acceder a tu espacio de trabajo.</p><partial name="_Mensajes" />
+    <form asp-area="" asp-controller="Cuenta" asp-action="Login" method="post">
+        <input asp-for="ReturnUrl" type="hidden" /><div asp-validation-summary="All" class="text-danger mb-3" role="alert"></div>
+        <div class="mb-4"><label asp-for="usuario" class="form-label"></label><input asp-for="usuario" class="form-control" autocomplete="username" autofocus placeholder="Tu nombre de usuario" /><span asp-validation-for="usuario" class="text-danger"></span></div>
+        <div class="mb-4"><label asp-for="pass" class="form-label"></label><input asp-for="pass" class="form-control" autocomplete="current-password" placeholder="Tu contraseña" /><span asp-validation-for="pass" class="text-danger"></span></div>
+        <button class="btn btn-primary w-100" type="submit">Ingresar a mi espacio <partial name="_Icon" model="@("arrow-up-right")" /></button>
+    </form><div class="login-help"><partial name="_Icon" model="@("circle-help")" /><span>Si necesitas ayuda con tu cuenta, contacta al administrador del sistema.</span></div><small class="login-copyright">@nombre<br />SigavCCV · @DateTime.Now.Year</small></section>
+</div>
+@section Scripts{<partial name="_ValidationScriptsPartial" />}

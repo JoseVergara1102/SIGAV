@@ -1,0 +1,6 @@
+@model Sigav.Areas.TalentoHumano.Models.ReporteInstitucional
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>@Model.Titulo · @Model.Institucion.Nombre</title><link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" /></head>
+<body class="@(Model.Columnas.Count>6?"landscape":"")"><div class="report-tools"><span>Vista de impresión</span><button type="button" data-print>Imprimir / Guardar como PDF</button><a href="javascript:history.back()">Volver</a></div><article class="report-sheet"><partial name="~/Views/Shared/Reportes/_Cabecera.cshtml" model="Model.Institucion" />@RenderBody()<footer class="report-footer">@Model.Institucion.Nombre · Generado por @Model.Usuario · @Reloj(Model.Fecha)</footer></article><script src="~/js/reportes.js" asp-append-version="true"></script></body></html>
+@functions{string Reloj(DateTimeOffset fecha)=>fecha.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm");}
+

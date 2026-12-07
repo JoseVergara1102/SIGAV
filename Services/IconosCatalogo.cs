@@ -1,0 +1,5 @@
+﻿namespace Sigav.Services;
+public static class IconosCatalogo
+{
+    public static readonly string[] Nombres = ["house","layout-dashboard","chart-no-axes-combined","settings","users","shield-check","key-round","contact-round","panels-top-left","list-tree","sliders-horizontal","building-2","history","users-round","badge-check","package","folder","bell","search","menu","chevron-right","chevron-left","chevron-down","log-out","sun","moon","star","plus","pencil","check","clock","arrow-up-right","circle-help","lock-keyhole","heart-pulse","panel-left-close","x","circle-check","triangle-alert"];
+}

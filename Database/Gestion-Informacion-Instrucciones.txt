@@ -1,0 +1,55 @@
+GESTIÓN DE LA INFORMACIÓN / ACTIVO FIJO / SISTEMAS
+
+Acceso: Activo Fijo > Sistemas > Gestión de la Información.
+Ruta: /ActivoFijo/GestionInformacion
+
+Instalación aditiva e idempotente:
+  dotnet run -c Release -- --actualizar-gestion-informacion
+También se incluye en --actualizar-activo-fijo y en la inicialización general.
+No se crean actividades ni evidencias ficticias en la operación normal.
+El menú y los permisos iniciales se conceden a Administrador y Sistemas.
+Los permisos de consultar, crear, editar, aprobar, anular, exportar e imprimir
+se administran con el mecanismo institucional existente. No se habilita eliminar.
+
+Procedimientos basados en la caracterización suministrada por la clínica:
+GI-01 Planeación: meta, recursos, aprobación y evaluación.
+GI-02 Respaldos: origen, destino, retención, fecha real, resultado y restauración.
+GI-03 Inducción / reinducción: modalidad, instructor, asistencia, evaluación y GH-F-10.
+GI-04 Hardware / software: referencia de ticket, orden o compra, análisis y pruebas.
+GI-05 Plataformas / usuarios: operación, plataforma, referencia RRHH, autorización y acta.
+GI-06 Innovación: línea base, inversión, aprobación, piloto, impacto y retorno.
+GI-07 Seguridad: activos y controles (incluido CCTV), riesgo, medidas y eficacia.
+GI-08 Mejora: origen, causas, acción, entrega / radicado y eficacia.
+
+Cada procedimiento tiene caracterización, pasos, entradas, productos y controles.
+El plan de trabajo muestra actividades por fecha límite, responsable y estado.
+El calendario de procedimientos permite programar desde una fecha al filtrar proceso.
+Los vencidos se pueden consultar sin limitar el año o mes.
+El calendario de mantenimiento conserva su propia programación y órdenes de equipos.
+
+Flujo: programar > iniciar > actualizar formulario / seguimiento > adjuntar evidencia
+> finalizar. El cierre exige ejecución iniciada, formulario completo, evidencia y resultado.
+Cada actualización conserva el formulario en el historial, con usuario y fecha.
+Los registros finalizados o anulados no admiten modificaciones ni nuevas evidencias.
+El control de versión impide sobrescribir cambios de otra sesión.
+Los soportes se almacenan en el archivo privado existente, con SHA-256.
+
+Informe mensual: cumplimiento de actividades por fecha límite y ejecuciones por fecha real.
+Los porcentajes muestran el estado al consultar, incluidos cierres posteriores al mes.
+Los anulados no forman parte del denominador. Los fallos de copia se distinguen de éxitos.
+Mantenimiento e incidencias se incluyen únicamente si el usuario tiene acceso a esas fuentes.
+La oportunidad de respuesta se obtiene de Tickets / Sistemas con su alcance autorizado,
+si el usuario tiene acceso a la bandeja. No se suman tickets e incidencias como si fueran
+una sola fuente. Disponible en vista institucional imprimible y Excel.
+
+Límites funcionales:
+- Se documentan respaldos y pruebas; esta función no ejecuta copias en servidores o NAS.
+- Altas y bajas requieren referencia de notificación RRHH; la función documenta el cambio,
+  pero no aprovisiona cuentas ni envía correos automáticamente.
+- La próxima fecha es una referencia de continuidad; no crea recurrencias automáticas.
+- Las normas suministradas son referencias de la caracterización; su vigencia y aplicabilidad
+  deben mantenerse con Calidad y el responsable jurídico. No se certifica cumplimiento legal.
+- Actas y reportes internos no constituyen radicación o envío a un ente de control.
+
+Verificación integral (utiliza registros temporales y los elimina al finalizar):
+  dotnet run --project Tests/ActivoFijo/ActivoFijoTests.csproj -c Release -- --gestion

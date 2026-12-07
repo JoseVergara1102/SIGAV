@@ -1,0 +1,10 @@
+@model CalRegistro
+<h2>Ficha de @CatalogoCalidad.Modulos[Model.Tipo].Nombre.ToLowerInvariant()</h2>
+<div class="cal-fields">@foreach(var campo in FichasCalidad.Campos[Model.Tipo]){
+var valor=Model.Campos.GetValueOrDefault(campo.Clave)??"";var nombre="Campos["+campo.Clave+"]";var campoId="cal_"+campo.Clave;
+<div class="@(campo.Tipo=="textarea"?"cal-field-wide":"")"><label for="@campoId">@campo.Nombre @(campo.Obligatorio?"*":"")</label>
+@if(campo.Tipo=="select"){<select id="@campoId" name="@nombre" class="form-select" required="@campo.Obligatorio"><option value="">Seleccionar…</option>@foreach(var opcion in campo.Opciones!){<option selected="@(valor==opcion)">@opcion</option>}</select>}
+else if(campo.Tipo=="textarea"){<textarea id="@campoId" name="@nombre" rows="3" maxlength="@campo.Maximo" required="@campo.Obligatorio" class="form-control">@valor</textarea>}
+else{<input id="@campoId" name="@nombre" value="@valor" type="@(campo.Tipo is "integer" or "score"?"number":campo.Tipo)" min="@(campo.Tipo is "integer" or "score"?"0":null)" max="@(campo.Tipo=="score"?"5":campo.Tipo=="integer"?"1000000":null)" step="@(campo.Tipo is "integer" or "score"?"1":null)" maxlength="@campo.Maximo" required="@campo.Obligatorio" class="form-control"/>}
+@Html.ValidationMessage(nombre,null,new{@class="text-danger"})</div>
+}</div>

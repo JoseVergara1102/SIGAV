@@ -1,0 +1,5 @@
+@{ViewData["Title"]="Leer etiqueta del equipo";}
+<section class="af-hero"><h1>Leer etiqueta del equipo</h1><p>Escanea el código de barras de la etiqueta institucional o escribe el código del activo.</p></section>
+@if(ViewData["Error"]!=null){<p class="alert alert-warning">@ViewData["Error"]</p>}
+<section class="af-card" data-lector-activo><form method="get" asp-action="Escanear"><label for="codigoActivo">Código del activo</label><input id="codigoActivo" name="codigo" class="form-control mb-3" required maxlength="30" autocomplete="off"/><button class="btn btn-primary">Abrir hoja de vida</button><button type="button" class="btn btn-outline-primary" data-iniciar-lector>Usar cámara</button><button type="button" class="btn btn-outline-secondary" data-detener-lector hidden>Detener cámara</button></form><p role="status" data-estado-lector>También puedes utilizar un lector de códigos conectado al dispositivo.</p><video data-video-lector playsinline muted hidden style="width:100%;max-height:420px"></video></section>
+<script src="~/js/lector-activo.js" asp-append-version="true"></script>

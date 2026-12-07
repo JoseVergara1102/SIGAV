@@ -1,0 +1,39 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using Sigav.Areas.TalentoHumano.Models;
+using Sigav.Data;
+using Sigav.Models.Navegacion;
+using Sigav.Security;
+using Sigav.Services;
+using Sigav.Services.TalentoHumano;
+namespace Sigav.Areas.TalentoHumano.Controllers;
+[Modulo("th.certificados")]
+public class CertificadosController(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,GestionLaboralService gestion,ILogger<CertificadosController> logger):ThController(db,nav,th,logger)
+{
+ private async Task Firmante(CertificadoEntrada x)
+ {
+  var firma=await gestion.FirmanteSesion();x.Firmante=firma.Nombre;
+  x.CargoFirmante=firma.Cargo??"";
+  if(firma.CargoId.HasValue)x.CargoFirmanteId=firma.CargoId;
+  ViewBag.CargoFijo=firma.CargoId.HasValue;
+  ViewBag.CargosFirmante=new SelectList(await Db.ThCargos.AsNoTracking().Where(c=>c.Activo).OrderBy(c=>c.Nombre).ToListAsync(),"Id","Nombre");
+  ViewBag.FirmaFirmante=FirmasUsuario.DataUrl(firma.FirmaImagen,firma.FirmaTipo);
+  ModelState.Remove(nameof(x.Firmante));ModelState.Remove(nameof(x.CargoFirmante));
+ }
+ [HttpGet]public async Task<IActionResult> Index(int? empleadoId){ViewBag.EmpleadoId=empleadoId;ViewBag.Solicitudes=await Db.ThSolicitudes.AsNoTracking().Include(s=>s.Empleado).Where(s=>s.Estado=="Pendiente").OrderBy(s=>s.Fecha).Take(100).ToListAsync();return View(await Db.ThCertificados.AsNoTracking().Include(c=>c.Empleado).Where(c=>empleadoId==null||c.EmpleadoId==empleadoId).OrderByDescending(c=>c.Fecha).Take(500).ToListAsync());}
+ [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(int? empleadoId,string tipo="Certificado laboral",int? solicitudId=null)
+ {
+  
+  if(solicitudId.HasValue){var s=await Db.ThSolicitudes.AsNoTracking().SingleOrDefaultAsync(s=>s.Id==solicitudId&&s.Estado=="Pendiente");if(s==null)return NotFound();empleadoId=s.EmpleadoId;tipo=TiposCertificado.Todos.Contains(s.Tipo)?s.Tipo:"Otro certificado o carta";}
+  try{var x=empleadoId.HasValue?await gestion.Borrador(empleadoId.Value,tipo,solicitudId):new CertificadoEntrada{Tipo=tipo};await Firmante(x);return View(x);}catch(ReglaThException ex){Error(ex);var x=new CertificadoEntrada();await Firmante(x);return View(x);}
+ }
+ [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(CertificadoEntrada x)
+ {
+  // Emitir es una aprobación institucional, además del registro del documento.
+  if(!await Nav.PuedeAsync("th.certificados",AccionPermiso.Aprobar))return Forbid();
+  if(ModelState.IsValid)try{var c=await gestion.Emitir(x);TempData["Mensaje"]=$"Documento {c.Numero} emitido y disponible en el portal del colaborador.";return RedirectToAction(nameof(Index));}catch(Exception ex)when(Controlado(ex)){Error(ex);}await Firmante(x);return View(x);
+ }
+ [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult> Imprimir(int id){var c=await Db.ThCertificados.AsNoTracking().SingleOrDefaultAsync(c=>c.Id==id&&!c.Anulado);if(c==null)return NotFound();return View("~/Areas/TalentoHumano/Views/Certificados/Imprimir.cshtml",GestionLaboralService.Impresion(c));}
+ [HttpPost,Permiso(AccionPermiso.Anular)]public Task<IActionResult> Anular(int id,string version)=>Ejecutar(async()=>{var c=await Db.ThCertificados.SingleOrDefaultAsync(c=>c.Id==id&&!c.Anulado)??throw new ReglaThException("Documento no encontrado o ya anulado.");Th.Version(c,version);c.Anulado=true;await Db.SaveChangesAsync();},"Documento anulado. Ya no está disponible para impresión.");
+}

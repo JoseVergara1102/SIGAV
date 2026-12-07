@@ -1,0 +1,98 @@
+﻿MÓDULO DE CALIDAD — OPERACIÓN Y DESPLIEGUE
+
+Alcance: los veinte apartados aparecen en el nombre y orden solicitado:
+Dashboard de calidad; Gestión de procesos; Gestión documental; Habilitación de
+servicios; Acreditación en salud; Seguridad del paciente; PAMEC; Auditorías;
+Indicadores de gestión; Gestión de riesgos; Planes de mejoramiento; PQRSF;
+Humanización y experiencia del paciente; Gestión normativa; Guías y protocolos
+clínicos; Vigilancia y control sanitario; Capacitaciones y socializaciones;
+Comités institucionales; Informes y reportes; Configuración de calidad.
+
+INSTALACIÓN Y ACTUALIZACIÓN
+1. Compilar/publicar la aplicación para el entorno de destino.
+2. Respaldar la base de datos y App_Data/Calidad/Evidencias de manera coordinada.
+3. En una ventana de actualización, ejecutar desde la raíz de la aplicación:
+   dotnet SigavCCV.dll --actualizar-calidad
+   En desarrollo: dotnet run --project SigavCCV.csproj -- --actualizar-calidad
+4. Reiniciar la aplicación y comprobar /Calidad/Panel con una cuenta autorizada.
+
+ActualizarCalidad.sql es repetible y transaccional. Conserva registros, códigos y
+permisos existentes. Amplía el catálogo y mueve los apartados antiguos al orden
+nuevo; oculta los tres agrupadores anteriores sin eliminarlos. No inicializa ni
+cambia cuentas. Solo agrega permisos administrativos faltantes. En instalaciones
+nuevas, inicializar primero seguridad y navegación.
+
+FICHAS Y FLUJOS
+Los 17 procesos operativos tienen datos específicos validados en servidor.
+Habilitación: sede, servicio, estándar, cumplimiento y brechas.
+Acreditación: grupo, estándar, calificación interna, fortalezas y oportunidades.
+PAMEC: ciclo, etapa, calidad esperada, observada y aprendizaje.
+PQRSF: clase, canal, referencia interna, fecha y texto de respuesta.
+Normativa: referencia, emisor, fecha, aplicabilidad y obligaciones.
+Guías: especialidad, versión, fuente, adopción y socialización.
+Vigilancia: autoridad, acta, concepto y requerimientos.
+Capacitaciones: facilitador, población, convocados, asistentes y evaluación.
+Comités: comité, acta, secretario, quórum y decisiones.
+Los demás procesos incluyen caracterización, clasificación documental, fuentes y
+frecuencia de indicadores, causas de riesgos y criterios de eficacia.
+Las matrices de requisitos y normas son contenido institucional ingresado por los
+responsables; no se incluyen catálogos regulatorios actualizados ni certificación
+legal de cumplimiento. La valoración de riesgos es una matriz inicial de 1 a 25.
+
+Los registros siguen Borrador, En gestión y En revisión. El cierre exige permiso
+Aprobar, revisión previa, ficha completa, análisis, acciones y nota de decisión.
+PQRSF requiere respuesta y fecha; comités requiere quórum. La anulación exige
+permiso Anular y justificación. Los registros finalizados se conservan sin edición.
+Cada edición conserva una versión anterior completa, consultable desde su ficha.
+El historial registra cambios, decisiones, compromisos y evidencias. Rowversion
+impide sobrescrituras y protege también las actividades y adjuntos frente al cierre
+simultáneo del registro. No hay eliminación de registros ni de sus evidencias.
+
+COMPROMISOS Y EVIDENCIAS
+Cada registro admite actividades con responsable, fecha y resultado de cumplimiento.
+La configuración determina si deben completarse todas antes del cierre (sí por
+defecto). El dashboard identifica compromisos vencidos y registros próximos a vencer.
+Se adjuntan PDF, PNG y JPEG con límites configurables de 1 a 20 MB por archivo,
+50 archivos y 100 MB por registro. Se validan extensión, tamaño y firma inicial.
+Esto no sustituye un análisis antimalware del contenido; no se integra un motor
+antivirus en esta entrega. No se aceptan ejecutables, HTML ni archivos comprimidos.
+Los archivos usan nombres aleatorios fuera de wwwroot, en App_Data/Calidad/Evidencias.
+Cada descarga valida sesión y permiso sobre el submódulo y devuelve attachment,
+application/octet-stream, nosniff y no-store. Se conserva SHA-256 para verificar
+integridad. No almacenar datos de pacientes en las descripciones; usar referencias.
+El usuario del servicio necesita lectura/escritura en la carpeta de evidencias.
+Al desplegar, conservar App_Data. Su contenido está excluido de publicación.
+
+CONFIGURACIÓN Y REPORTES
+Configuración de calidad controla días de alerta, plazo interno predeterminado de
+PQRSF en días calendario y límites de evidencias. El plazo es un valor interno
+editable por caso; no calcula días hábiles, festivos ni términos legales por trámite.
+Los permisos de consultar/crear/editar/aprobar/anular/exportar se administran en
+Configuración institucional > Permisos. Se revisan en cada solicitud, incluidos
+adjuntos, versiones anteriores, dashboard y reportes. Una consulta no habilita editar.
+Informes y reportes filtra fechas y submódulos autorizados. Exportación CSV requiere
+Exportar, neutraliza fórmulas y escribe por flujo para evitar reunir todo el reporte
+en memoria. Los errores de datos devuelven una referencia sin exponer detalles internos.
+Fechas operativas y vencimientos usan UTC-5; los eventos se almacenan con offset.
+
+NAVEGACIÓN
+El menú ofrece favoritos persistidos por usuario, recientes locales filtrados por
+sus permisos actuales, buscador global con Ctrl+K o Cmd+K, flechas, Enter y Escape,
+búsqueda sin tildes, vista compacta y navegación móvil. La vista tarjetas/lista del
+dashboard se conserva por usuario; incluye filtro de procesos. Favoritos y destinos
+se obtienen de los permisos del servidor. El navegador solo conserva IDs de recientes.
+
+VERIFICACIÓN REPRODUCIBLE
+- dotnet build SigavCCV.csproj --no-restore
+- dotnet run --project Tests/Calidad/CalidadTests.csproj -- .
+  Usa la base configurada, registros CALTEST y un rol/usuario temporal. Elimina estos
+  datos y archivos al finalizar, conservando la auditoría de las pruebas.
+- node Tests/Calidad/verificar-ui.cjs URL_APLICACION URL_CDP CARPETA_CAPTURAS
+  Requiere Chromium y una sesión CDP aislada. Comprueba nombres, orden, fichas,
+  buscador global, favoritos, recientes, teclado, compacto, móvil y errores JS.
+  Las capturas de esta entrega están en artifacts/calidad-v2.
+- Regresión del menú: artifacts/sidebar/verificar-menu.cjs.
+
+Las pruebas locales no equivalen a una certificación de producción. La puesta en
+servicio requiere validar roles institucionales, datos normativos, restauración de
+respaldos, límites del servidor HTTP y aceptación funcional en el entorno de destino.

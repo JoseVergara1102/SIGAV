@@ -1,0 +1,7 @@
+@model CatalogoEntrada
+@{ViewData["Title"]="Editar catálogo";}
+<section class="af-hero"><span class="af-eyebrow">@AfUi.Nombre / Catálogos</span><h1>Editar @Model.Tipo</h1><p>Los cambios se reflejan en las referencias actuales de los equipos. Las actas conservan la información de sus movimientos.</p></section><partial name="_Avisos"/>
+<form method="post" class="af-form af-card af-fields"><input asp-for="Id" type="hidden"/><input asp-for="Tipo" type="hidden"/><input asp-for="Version" type="hidden"/><div><label asp-for="Nombre" class="form-label">Nombre *</label><input asp-for="Nombre" class="form-control" maxlength="100" required/></div>
+@if(Model.Tipo=="Ubicacion"){<div><label asp-for="DependenciaId" class="form-label">Dependencia *</label><select asp-for="DependenciaId" asp-items="ViewBag.Dependencias" class="form-select" required></select></div>}
+@if(Model.Tipo=="Proveedor"){foreach(var p in new[]{("Nit","NIT"),("Contacto","Contacto"),("Telefono","Teléfono"),("Email","Correo"),("Direccion","Dirección")}){<div><label class="form-label" for="@p.Item1">@p.Item2</label>@Html.TextBox(p.Item1,null,new{@class="form-control"})</div>}}
+<div class="wide af-actions"><button class="btn btn-primary">Guardar cambios</button><a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a></div></form>

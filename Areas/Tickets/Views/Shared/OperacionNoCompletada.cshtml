@@ -1,0 +1,4 @@
+@model Sigav.Services.Tickets.TicketExceptionFilter.ErrorOperacion
+@{ViewData["Title"]="Revisar operación";}
+<div class="page-heading"><div><div class="eyebrow">SIGAV · @Model.Codigo</div><h1>No pudimos completar esta operación</h1><p>@Model.Mensaje</p></div></div>
+<section class="surface-card"><p>Si otro usuario actualizó la información, abre nuevamente el registro para revisar su estado antes de continuar.</p><div class="d-flex flex-wrap gap-2"><a asp-area="Tickets" asp-controller="Casos" asp-action="Index" class="btn btn-primary">Mis solicitudes</a><a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Ir al inicio</a></div><small class="d-block mt-4 text-muted">Referencia: @Model.Referencia</small></section>

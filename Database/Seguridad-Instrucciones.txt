@@ -1,0 +1,70 @@
+﻿ACTUALIZACION DE NAVEGACION: consulta Database/Navegacion-Instrucciones.txt. El acceso actual se administra mediante permisos por modulo y accion. Las reglas descritas a continuacion corresponden a la configuracion inicial.
+
+SIGAVCCV - SEGURIDAD INICIAL
+
+Base de datos: SigavSeguridad, SQL Server configurado en appsettings.
+Desarrollo usa lpc (memoria compartida): aplicación y SQL Server deben estar en el mismo equipo.
+La configuración de producción debe usar su propia conexión y HTTPS.
+
+TABLAS
+- Usuarios: idCliente IDENTITY PK, usuario único, nombre opcional, idTipoIdentificacion FK,
+  numeroIdentificacion, idRol FK, pass (hash BCrypt), fechaRegistro datetimeoffset, estado bit.
+- Roles: idRol IDENTITY PK, nombre único, estado bit.
+- TiposIdentificacion: idTipoIdentificacion IDENTITY PK, codigo único, nombre único, estado bit.
+- La combinación tipo + número de identificación es única.
+- Estado 1 = activo; 0 = inactivo. Fecha de registro en UTC-05:00 (Colombia).
+
+CUENTA INICIAL
+Usuario: admin
+Contraseña inicial: 123
+Nombre: ADMINISTRADOR
+Documento: CC - Cédula de ciudadanía, 12345
+Rol: Administrador
+Estado: activo
+Fecha: 28/11/2026 (fecha real de creación, hora de Colombia).
+
+EJECUCIÓN
+Desde la carpeta del proyecto:
+  dotnet run --launch-profile http
+Abrir http://localhost:5153
+La página de inicio redirige al login cuando no hay una sesión activa.
+
+RUTAS
+/Cuenta/Login                  Iniciar sesión
+/Cuenta/Salir                  Cerrar sesión (solo POST con token)
+/                             Inicio protegido
+/Usuarios                     Listado de usuarios
+/Usuarios/Registrar           Registro de usuarios
+/Roles                        Listado de roles
+/Roles/Registrar              Registro de roles
+/TiposIdentificacion          Listado de tipos
+/TiposIdentificacion/Registrar Registro de tipos
+
+PERMISOS Y COMPORTAMIENTO
+Solo Administrador puede consultar y registrar usuarios, roles y tipos de identificación.
+Usuario y otros roles pueden iniciar sesión y acceder al inicio.
+Las cuentas y los roles inactivos no pueden iniciar sesión.
+Desactivar una cuenta o su rol en la base invalida su sesión en la siguiente solicitud.
+La sesión usa cookie HttpOnly y vence tras 30 minutos de inactividad.
+Todos los formularios POST requieren un token antifalsificación.
+Los mensajes de éxito aparecen después de guardar; los errores mantienen los datos del
+formulario excepto la contraseña. Los detalles técnicos se registran solo en el servidor.
+Las vistas no incluyen edición ni eliminación de cuentas o catálogos en esta etapa.
+
+RECREAR EN UNA BASE CONFIGURADA
+  dotnet run --launch-profile http -- --inicializar-db
+Crea las tablas ausentes y los datos iniciales en una transacción. Repetirlo no duplica
+catálogos ni cambia la contraseña de un admin existente. No elimina tablas ni datos.
+Database/CrearSeguridad.sql contiene el DDL; el inicializador genera el hash BCrypt
+antes de insertar la cuenta inicial. El SQL por sí solo no crea la cuenta admin.
+
+PRUEBAS (PowerShell, desde la raíz)
+  dotnet run --project Tests/RegistroUsuarios/RegistroTests.csproj --artifacts-path "$env:TEMP/SigavSeguridadDatos" -p:NuGetAudit=false -- .
+  dotnet run --project Tests/InterfazUsuarios/InterfazTests.csproj --artifacts-path "$env:TEMP/SigavSeguridadInterfaz" -p:NuGetAudit=false -- .
+La primera verifica esquema, datos iniciales, restricciones y reversión de inserciones.
+La segunda envía formularios HTTP reales, verifica login, permisos, duplicados, errores,
+estados, antifalsificación y cierre/revocación de sesiones. Elimina sus registros temporales.
+Las pruebas HTTP utilizan claves efímeras exclusivamente en su host de prueba; la
+aplicación conserva la protección de claves predeterminada de ASP.NET Core.
+Puertos de prueba: 5190, 5191 y 5192.
+

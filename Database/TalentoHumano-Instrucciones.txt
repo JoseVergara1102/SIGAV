@@ -1,0 +1,370 @@
+SIGAVCCV - TALENTO HUMANO Y CABECERAS INSTITUCIONALES
+Actualización: 29/11/2026
+
+1. PUESTA EN MARCHA
+La estructura está aplicada a la base de desarrollo configurada.
+Reinicia la aplicación después de detener la instancia anterior:
+  dotnet run --launch-profile http
+Ingresa en http://localhost:5153 con una cuenta autorizada.
+
+En otra instalación con seguridad y navegación existentes:
+  dotnet run --launch-profile http -- --actualizar-talento-humano
+En una base nueva:
+  dotnet run --launch-profile http -- --inicializar-db
+El inicializador básico incorpora también la actualización de Talento Humano.
+Los scripts se ejecutan en una transacción; no eliminan cuentas ni datos existentes.
+
+2. ORDEN RECOMENDADO DE CONFIGURACIÓN
+1) Configuración > Información institucional: razón social, sigla, código del prestador,
+   NIT, dirección, teléfono, web, correo y logo.
+2) Talento Humano > Cargos; Sedes; Dependencias: registrar los datos de la institución.
+3) Configuración > Usuarios: crear las cuentas de quienes utilizarán el portal.
+4) Talento Humano > Colaboradores: registrar la ficha y vincular la cuenta correspondiente.
+   Cuenta y ficha deben tener el mismo tipo y número de identificación.
+5) Registrar contratos, pólizas/cursos y programación de turnos.
+6) Preparar los procesos de evaluación, inducción y elección que vayas a utilizar.
+No se crean colaboradores, contratos o cursos ficticios al instalar el módulo.
+
+3. PERFILES Y ACCESO
+Administrador conserva sus permisos y acceso a la configuración institucional.
+El nuevo rol Talento Humano recibe administración de los procesos del área y acceso al
+inicio. Sus permisos pueden ajustarse desde Configuración > Permisos.
+Usuario recibe acceso al portal del colaborador y a votaciones internas.
+Los roles personalizados requieren asignación explícita de permisos.
+
+La ficha del colaborador tiene una cuenta opcional, única. Una cuenta no se puede
+vincular a dos fichas. Sin ficha activa no se habilitan documentos, turnos, novedades,
+inducción o votación personal. Un evaluador designado puede responder las actividades
+asignadas a su cuenta aunque no tenga una ficha propia vinculada.
+El portal consulta siempre al titular autenticado, sin aceptar un empleado ajeno desde
+la URL o el formulario. Los permisos también se verifican en el servidor.
+
+4. INFORMACIÓN INSTITUCIONAL Y LOGO
+Campos nuevos en NavInstitucion: CodigoPrestador, Nit, Direccion, Telefono, Web, Email.
+El código y el NIT son texto para conservar ceros y el formato digitado.
+La carga de logo admite PNG/JPG de hasta 2 MB. Se guarda con nombre generado en
+wwwroot/images y se puede usar también un SVG local existente mediante su ruta.
+Las rutas externas y recorridos '..' no están permitidos.
+PNG/JPG ofrecen la mayor compatibilidad con versiones de Excel. SVG embebido utiliza
+la extensión SVG de Office moderno (Office 2019 o posterior).
+
+Todos los reportes y plantillas generados usan una cabecera común con logo al lado
+de razón social, NIT, código del prestador, dirección, teléfono, web y correo.
+Los datos se consultan al generar el formato. Si no se han registrado, el formato
+identifica los campos pendientes en vez de inventar información.
+Los archivos originales subidos por colaboradores o candidatos conservan su contenido.
+
+5. COLABORADORES Y CONTRATOS
+Ficha: identificación, nombres, apellidos, nacimiento, ingreso, cargo, dependencia/sede,
+contacto, cuenta del portal y estado. Incluye búsqueda, paginación, edición y auditoría.
+Los catálogos permiten altas y activación/desactivación.
+
+Contratos: número único, colaborador, tipo, fechas, objeto y estado. Los intervalos de
+contratos activos de un colaborador no pueden superponerse. Se permite editar, finalizar
+o anular con trazabilidad. Un contrato fijo requiere fecha final.
+Los contratos con estado activo y fin registrado generan alertas al acercarse o superar
+su vigencia. Finalizar o anular los retira del seguimiento de contratos activos.
+
+6. ALERTAS INTERNAS
+Talento Humano > Centro de alertas reúne:
+- Fin de contratos.
+- Vencimiento de pólizas institucionales o individuales.
+- Vencimiento de cursos normativos por colaborador.
+- Cumpleaños.
+Las alertas también se integran en el centro de notificaciones superior.
+Con permiso de alertas se muestra el seguimiento institucional. En el portal solo se
+muestran alertas del titular; las pólizas institucionales no se exponen al colaborador.
+No se envían correos ni mensajes externos.
+
+Anticipación inicial: contratos 30 días, cumpleaños 7 días; configurable en Alertas.
+Cada póliza/curso tiene su anticipación independiente (0 a 365 días).
+Los registros vencidos permanecen visibles mientras estén activos. Renueva su fecha o
+desactiva la vigencia cuando deje de corresponder, conservando la auditoría.
+Cumpleaños se calcula cada año; para nacidos el 29 de febrero se utiliza el 28 de
+febrero en años no bisiestos. Los plazos se calculan con la hora de Colombia (UTC-05).
+Los avisos se actualizan al navegar o consultar; no requieren una tarea programada.
+
+7. DOCUMENTOS Y SOLICITUDES
+El colaborador puede subir archivos, descargar los suyos y solicitar documentos.
+Talento Humano revisa los archivos y puede aprobarlos, rechazarlos o anularlos.
+Un colaborador ve los documentos aprobados de su ficha y los que él mismo subió,
+con su estado y comentario de revisión. No puede consultar archivos ajenos.
+Para responder una solicitud se selecciona un documento aprobado de la misma persona,
+o se rechaza con una explicación. La respuesta queda visible en el portal.
+
+Tipos admitidos: PDF, PNG, JPG, DOCX y XLSX; hasta 10 MB por archivo.
+Se validan extensión, firma, tamaño y estructura Office. Se rechazan macros, objetos
+Office incrustados y referencias externas activas. Los documentos adjuntos pueden
+contener hipervínculos normales HTTP/HTTPS/mailto. La importación Excel es más estricta
+y rechaza todos los vínculos externos y fórmulas.
+El portal admite hasta 200 documentos activos por colaborador y 20 solicitudes
+pendientes simultáneas.
+
+Los documentos se almacenan fuera de wwwroot, en App_Data/TalentoHumano por defecto,
+con nombres generados, SHA-256 y metadatos en SQL. La descarga requiere autenticación,
+permiso y validación del titular cuando se usa el portal. Se fuerza descarga y no-cache.
+App_Data está excluido de publicación y control de versiones.
+Para producción se puede configurar TalentoHumano:RutaDocumentos con una ruta absoluta
+persistente, con permisos de lectura/escritura para la identidad de la aplicación.
+Respalda tanto SQL Server como esta carpeta para conservar la relación archivo/registro.
+Las anulaciones conservan el archivo físico y su historial.
+
+8. CONSTANCIAS DEL PORTAL
+El titular puede generar una constancia de vinculación con el contrato vigente y el
+cargo registrado, usando la cabecera institucional. Para una constancia firmada puede
+solicitar y recibir el archivo aprobado por Talento Humano.
+Al terminar una inducción se habilita su constancia de finalización, solo para el titular.
+Las constancias generadas reflejan los datos del sistema; no insertan una firma digital
+ni una autorización institucional que no se haya registrado.
+
+9. EVALUACIÓN DE DESEMPEÑO Y CLIMA LABORAL
+Crear proceso: tipo, título, instrucciones, fechas y de 1 a 30 preguntas (una por línea).
+Las preguntas usan puntuación de 1 a 5; se calcula promedio simple.
+Mientras está en borrador se asignan colaboradores:
+- Desempeño: un evaluador designado o la cuenta del colaborador para autoevaluación.
+- Clima: responde cada colaborador con su propia cuenta vinculada.
+Publicar requiere preguntas y participantes; al publicar quedan fijados.
+El evaluador responde desde su portal dentro del período habilitado, una sola vez.
+Se validan todos los identificadores de preguntas y la titularidad de la asignación.
+Se puede cerrar el proceso para impedir más respuestas y consultar/exportar resultados.
+
+Clima presenta resultados agregados y no muestra respuestas individuales en las vistas
+de resultados. La participación está vinculada a una cuenta para evitar duplicados;
+no es una encuesta anónima frente a quien administra la base de datos.
+No se generan decisiones laborales automáticas a partir de las puntuaciones.
+
+10. CUADRO DE TURNOS
+Programación semanal por colaborador y filtro por dependencia.
+Registra inicio, fin, tipo/nombre, descanso en minutos y nota.
+Admite turnos nocturnos con fecha final del día siguiente; rechaza superposiciones.
+El descanso debe ser menor que la duración. El límite técnico por turno es 36 horas.
+Se permite editar y anular con versión de concurrencia e historial.
+El portal muestra la programación del titular para los siguientes 31 días y permite
+imprimir su programación mensual. La administración puede imprimir/exportar la semana.
+La programación no calcula nómina, recargos ni límites laborales normativos.
+
+11. AUSENTISMO E INDICADORES
+Cada novedad tiene colaborador, motivo, inicio/fin, horas registradas y observación.
+Los motivos iniciales son genéricos y se pueden ampliar en el catálogo.
+El titular puede reportar una novedad desde el portal; queda pendiente de aprobación.
+Talento Humano registra/aprueba/anula según sus permisos.
+No se permiten intervalos superpuestos para un colaborador, salvo registros anulados.
+Las horas son positivas, con hasta 2 decimales, y no pueden superar la duración del
+intervalo. Los formularios aceptan punto o coma decimal, sin separadores de miles.
+
+Cálculo mensual:
+- Numerador: horas de novedades aprobadas que corresponden al mes.
+- Denominador: horas netas de turnos no anulados que corresponden al mes.
+- Índice = numerador / denominador × 100.
+Los intervalos que cruzan meses se distribuyen proporcionalmente a su duración en el
+período. El descanso de turnos también se distribuye proporcionalmente.
+Se muestran novedades, colaboradores afectados y horas por motivo.
+Sin programación no se calcula porcentaje. Si supera 100%, se identifica para revisar
+la consistencia de programación y novedades, sin ocultar el dato.
+
+12. CARGA POR EXCEL
+Ausentismo > Cargar Excel > Descargar plantilla.
+La plantilla .xlsx contiene la cabecera institucional y logo embebido.
+Columnas: TipoIdentificacion, NumeroIdentificacion, Inicio, Fin, Motivo, Horas, Observacion.
+Usa el código del tipo (ejemplo CC) y el código del motivo del catálogo.
+Fechas: yyyy-MM-dd HH:mm; también se reconocen fechas numéricas nativas de Excel,
+libros con base 1900/1904 y fechas dd/MM/yyyy HH:mm.
+Mantén identificaciones como texto para conservar ceros iniciales.
+Se procesa la primera hoja; cabecera en las primeras 50 filas.
+
+Límites: .xlsx, 5 MB, hasta 1000 novedades por archivo. No admite .xls, .xlsm, macros,
+fórmulas, referencias externas ni archivos con expansión ZIP excesiva.
+La vista previa identifica colaboradores/motivos inválidos, fechas, horas, longitudes,
+superposiciones en el archivo y conflictos con novedades existentes.
+Si hay errores no se permite confirmar: corrige el archivo completo y vuelve a cargarlo.
+La confirmación vuelve a validar dentro de una transacción y guarda el lote completo
+como pendiente. No hay inserciones parciales. La vista previa dura 15 minutos y solo
+la puede confirmar quien cargó el archivo. El hash impide importar nuevamente un
+archivo ya confirmado. Repetir el botón de confirmación no duplica novedades.
+Se puede aprobar un lote pendiente con el permiso Aprobar.
+
+13. INDUCCIÓN VIRTUAL
+Crear ruta en borrador, agregar hasta 50 pasos de título/contenido y recursos HTTPS.
+Cada paso puede incluir una pregunta y respuesta esperada de verificación.
+Publicar fija el contenido; para cambios posteriores crea una nueva versión de ruta.
+Asignar colaboradores con cuenta activa y fecha sugerida opcional.
+El portal registra lectura y verificación en orden; no permite saltar pasos ni repetir
+avances. La respuesta no distingue mayúsculas ni tildes.
+Se registra finalización cuando todos los pasos están completos. El titular puede
+obtener su constancia y el área puede imprimir/exportar el seguimiento de la ruta.
+
+14. VOTACIÓN INTERNA
+Crear elección, definir objetivo, reglas y fechas. Configurar si se permite autovoto.
+Postular al menos dos colaboradores activos y publicar.
+Las personas con ficha activa votan desde Votación interna durante el período abierto.
+Se valida que el candidato pertenezca a la elección, la elegibilidad y el autovoto.
+Se permite un único voto por colaborador y elección, protegido por transacción y
+restricción única en SQL. No hay interfaz para modificar votos.
+Al cerrar se publican los resultados agregados y se habilitan los reportes.
+No se muestra quién votó por cada candidato ni se guarda esa preferencia en la auditoría
+general. La base conserva la relación necesaria para prevenir votos duplicados; no
+se trata de un voto anónimo frente al administrador de SQL Server.
+Los empates quedan visibles para aplicar el criterio institucional correspondiente.
+
+15. SEGUIMIENTO DE CANDIDATOS
+Crear vacante con cargo, requisitos y fechas; registrar candidatos en vacantes abiertas.
+Se evita duplicar el mismo correo dentro de la vacante. Se puede adjuntar hoja de vida
+privada con los mismos límites y validaciones de archivos.
+Etapas: Postulado → Revisión → Entrevista → Seleccionado → Contratado.
+Antes de contratar se puede descartar. Cada cambio exige comentario, queda auditado y
+requiere la etapa válida. Selección/contratación requieren también permiso Aprobar.
+Cerrar una vacante impide nuevas postulaciones y conserva el seguimiento existente.
+Registrar Contratado en selección no crea automáticamente la ficha o un contrato real;
+los datos de vinculación se registran mediante sus respectivos formularios.
+
+16. REPORTES Y FORMATOS
+HTML / PDF abre una vista de impresión sin menú, con cabecera institucional común.
+Su botón Imprimir / Guardar como PDF utiliza el diálogo del navegador.
+Excel genera un .xlsx real con encabezado, datos institucionales, logo embebido,
+columnas, filtros y filas de cabecera repetidas para impresión.
+No requiere Excel instalado en el servidor, paquetes npm o servicios externos.
+Las exportaciones respetan permisos Imprimir/Exportar de cada módulo.
+Los datos se codifican como texto o números seguros; no se generan fórmulas desde
+contenido aportado por usuarios.
+Reportes: colaboradores, contratos, pólizas/cursos, alertas, turnos, ausentismo,
+evaluaciones/clima, inducción, candidatos y resultados de votación cerrada.
+Los listados administrativos tienen límites visibles y/o paginación para consulta;
+las exportaciones admiten hasta 10000 filas. Refina filtros cuando sea necesario.
+
+17. ESTRUCTURA TÉCNICA
+Areas/TalentoHumano/Models: entidades, entradas y modelos de vistas.
+Areas/TalentoHumano/Controllers: controladores protegidos por código de módulo y acción.
+Areas/TalentoHumano/Views: pantallas del área y parciales reutilizables.
+Services/TalentoHumano:
+ TalentoHumanoService: validaciones, indicadores, alertas, fichas y contratos.
+ PortalThService: acceso del titular, respuestas e inducción.
+ ArchivoThService: validación y almacenamiento privado; carga de logo.
+ ExcelThService: lectura y escritura XLSX mediante Open XML y clases de .NET.
+ ImportacionAusenciasService: vista previa, revalidación y confirmación de lotes.
+ DecimalFormularioBinder: valores decimales de formularios coherentes con HTML.
+Data/SigavSeguridadContext.TalentoHumano.cs: relaciones, índices y restricciones.
+Views/Shared/Reportes: layout, cabecera y tabla institucional compartidos.
+wwwroot/css/reportes.css y wwwroot/js/reportes.js: impresión/PDF.
+wwwroot/css/site.css: estilos del área integrados al diseño existente.
+
+Tablas nuevas: 25 tablas de negocio Th* más ThVersionEsquema de control de actualización.
+Se reutilizan Usuarios, Roles, TiposIdentificacion, Sedes, Dependencias y NavModulos.
+NavInstitucion recibe las seis columnas solicitadas, sin eliminar sus datos existentes.
+La semilla registra rutas y permisos, motivos genéricos y plazos iniciales. El control
+TH-2026-01 evita volver a configurar rutas/permisos ya instalados al repetir el comando.
+No reemplaza posteriores ajustes del administrador.
+La auditoría de la aplicación incluye cambios del área sin registrar respuestas de
+verificación, contenido de archivos ni preferencias individuales de voto.
+Las modificaciones SQL directas y ExecuteUpdate/Delete no pasan por esta auditoría.
+
+18. PRUEBAS Y VALIDACIÓN
+Desde la raíz de la solución, ejecutar secuencialmente:
+ dotnet run --project Tests/TalentoHumano/TalentoHumanoTests.csproj --artifacts-path "$env:TEMP/SigavThTests" -p:NuGetAudit=false -- .
+ dotnet run --project Tests/RegistroUsuarios/RegistroTests.csproj --artifacts-path "$env:TEMP/SigavThDatos" -p:NuGetAudit=false -- .
+ dotnet run --project Tests/InterfazUsuarios/InterfazTests.csproj --artifacts-path "$env:TEMP/SigavThInterfaz" -p:NuGetAudit=false -- .
+ dotnet run --project Tests/Navegacion/NavegacionTests.csproj --artifacts-path "$env:TEMP/SigavThNavegacion" -p:NuGetAudit=false -- .
+
+La prueba TH usa el puerto local 5196 y claves efímeras solo en su host de prueba.
+Crea cuentas, fichas, archivos y procesos con identificadores únicos; restaura la
+configuración institucional y elimina sus datos temporales al terminar. Conserva la
+auditoría de prueba. Si detecta una modificación concurrente de la institución, evita
+sobrescribirla. Ejecutar en desarrollo con una copia controlada de los datos.
+Cubre formularios, permisos, privacidad entre colaboradores, carga de archivos,
+cabeceras, turnos superpuestos, importación atómica/idempotente, evaluaciones, inducción,
+votos duplicados, autovoto y trazabilidad de candidatos.
+
+Para inspección visual con datos existentes:
+ dotnet run --project Tests/TalentoHumano/TalentoHumanoTests.csproj --artifacts-path "$env:TEMP/SigavThTests" -p:NuGetAudit=false -- . --servir
+Host de prueba: http://127.0.0.1:5196. No utilizarlo como servidor de producción.
+Las pruebas del navegador y capturas se guardan bajo artifacts/talento-humano.
+
+Para automatizar la revisión visual con Chromium iniciado con CDP en el puerto 9232:
+ node Tests/TalentoHumano/BrowserTests.cjs
+El script usa exclusivamente el host de pruebas 5196 y el perfil de navegador de prueba.
+Comprueba vistas móviles, tema, campos institucionales y generación real de PDF.
+
+AMPLIACIÓN DE GESTIÓN LABORAL (TH-GESTION-2026-02)
+Instalación: dotnet run -- --actualizar-talento-humano
+La actualización es aditiva e idempotente. Habilita los accesos nuevos al Administrador
+ y al rol Talento Humano. Configuración > Permisos permite asignarlos a otros roles.
+
+Talento Humano > Permisos, incapacidades y novedades:
+Registro por colaborador, motivo, inicio/fin, horas y observación administrativa.
+Incluye permisos remunerados/no remunerados, calamidad familiar, incapacidad,
+licencias, luto y cita médica. Los motivos se amplían desde Catálogos > Motivos.
+Las novedades pendientes requieren aprobación; las aprobadas participan en el
+indicador de ausentismo existente. Las anuladas se conservan en el historial.
+
+Talento Humano > Períodos de vacaciones:
+Registrar período causado, descanso, días hábiles autorizados y reintegro.
+Se impiden descansos superpuestos y reintegros anteriores a la finalización.
+La aprobación habilita la comunicación imprimible y su consulta en el portal.
+Los días se registran según la validación de Talento Humano; no se calcula una
+liquidación ni un saldo legal de vacaciones automáticamente.
+
+Talento Humano > Préstamos y libranzas:
+Registrar entidad, referencia de autorización, total acordado, cuotas, valor
+habitual e inicio de descuentos. Aprobar antes de registrar abonos realizados.
+Solo la última cuota puede ser menor a la cuota habitual. Los abonos no pueden
+superar el saldo, repetirse por referencia activa ni tener fecha futura.
+Anular un abono restablece su valor en el saldo y conserva trazabilidad.
+No se realizan transferencias bancarias ni descuentos automáticos de nómina.
+
+Talento Humano > Certificados y cartas:
+Preparar borrador por colaborador y tipo. Existen formatos laborales, ingresos,
+funciones, vacaciones, tiempo de servicio, capacitación, prácticas, recomendaciones,
+paz y salvo y una opción para otros certificados/cartas con título y texto libre.
+Revisar el contenido y registrar nombre y cargo del firmante autorizado.
+Emitir requiere Crear y Aprobar. Imprimir requiere Imprimir. Anular requiere Anular.
+El borrador no certifica ingresos, formación o recomendaciones no verificadas:
+los textos pendientes deben completarse antes de emitir. La numeración es automática.
+Se conserva una copia del contenido y de los datos institucionales usados al emitir.
+La impresión permite guardar PDF y aplicar la firma física; no se simula firma digital.
+Las solicitudes del portal pueden atenderse emitiendo el certificado vinculado.
+
+Portal del colaborador > Mi gestión laboral:
+Cada persona ve sus períodos de vacaciones, certificados emitidos y préstamos o
+libranzas con los abonos y saldos. No puede acceder a registros de otras personas.
+Los documentos anulados dejan de estar disponibles para impresión.
+FIRMAS DE USUARIO Y PDF INSTITUCIONAL
+Configuración > Usuarios > Registrar / Editar permite cargar imagen de firma PNG/JPG
+hasta 1 MB. Se almacena de forma privada en la base de datos y no se copia en la
+auditoría. Editar sin adjuntar un archivo conserva la firma anterior.
+
+En certificados/cartas el nombre se obtiene del usuario en sesión. Si tiene ficha
+de colaborador con cargo activo, ese cargo se asigna automáticamente. De lo
+contrario se debe elegir un cargo activo del catálogo. Los valores libres de nombre
+y cargo enviados por el cliente no sustituyen la identidad resuelta en el servidor.
+Cada certificado conserva los datos del firmante y la imagen usada al emitirlo.
+Los certificados anteriores mantienen la información con la que fueron emitidos.
+
+El botón Imprimir / Guardar como PDF abre un PDF generado en el servidor sin los
+encabezados y pies agregados por el navegador (fecha, título, URL y numeración).
+El servidor requiere Chrome o Edge. Impresion:ChromiumPath permite indicar su ruta.
+Se incorporan al PDF los estilos, el logo local y la imagen de firma; no necesita
+una sesión del navegador del servidor para acceder a rutas autenticadas.
+Impresion:DesactivarSandbox se admite únicamente en Development para entornos de
+pruebas restringidos. En producción se conserva la protección del navegador.
+La imagen de firma manuscrita no representa una firma criptográfica certificada.
+BUSCADOR MODAL DE COLABORADORES Y CARGA MASIVA
+Los formularios y filtros de colaboradores usan Buscar colaborador. Escribe al
+menos dos caracteres del nombre, apellidos o número de identificación. El servidor
+consulta páginas de 20 resultados según los permisos del módulo, sin cargar toda
+la lista. Las asignaciones múltiples conservan las personas agregadas y admiten
+hasta 200 colaboradores. Las inducciones requieren cuenta vinculada activa.
+Los filtros históricos y certificados permiten consultar colaboradores inactivos.
+
+En Talento Humano > Colaboradores:
+- Descargar plantilla Excel: hojas Datos, Catalogos e Instrucciones.
+- Datos contiene tipo y número de identificación, nombres, apellidos, fechas y contacto.
+- TipoIdentificacion, NumeroIdentificacion, Nombres, Apellidos y FechaIngreso son obligatorios.
+- FechaNacimiento, Email, Telefono, Direccion y Activo son opcionales; Activo vacío equivale a SI.
+- El importador asigna automáticamente la dependencia activa Talento Humano.
+- Cargo, firma y cuenta del portal no hacen parte de la plantilla; se registran luego en la ficha individual.
+- El archivo .xlsx admite hasta 1000 filas, 5 MB y no permite macros ni fórmulas.
+- La revisión presenta errores y duplicados. Al confirmar, todos los registros se revalidan y se guardan en una sola transacción.
+- La vista previa vence a los 15 minutos. No se sobrescriben colaboradores ni se vinculan cuentas durante la carga.
+
+La carga directa de SISMA Nómina usa la misma asignación de dependencia, cargo pendiente y cuenta sin vincular.
+Los lotes quedan separados por tipo (Ausencias / Colaboradores) y solo su creador puede consultarlos o confirmarlos. Se aplican los permisos de Crear colaboradores.
+La actualización de esquema se instala con --actualizar-talento-humano.

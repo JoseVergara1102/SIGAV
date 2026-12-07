@@ -1,0 +1,75 @@
+ACCESOS DE TICKETS POR ROL Y ÁREA — SIGAVCCV
+
+ACTUALIZACIÓN
+Desde la carpeta publicada: dotnet SigavCCV.dll --actualizar-tickets
+El comando ejecuta ActualizarTickets.sql y ActualizarTicketsRoles.sql en una
+transacción serializable. Es repetible; no reasigna usuarios ni elimina casos.
+Publicar conjuntamente código y scripts. La nueva versión requiere las tablas
+TkPoliticaRol y TkRolArea; no ejecutar código anterior después de configurar roles.
+
+ADMINISTRACIÓN
+Configuración > Servicios y comunicación > Accesos de tickets por rol.
+También disponible desde Configuración > Roles > Accesos de tickets.
+Ruta: /Configuracion/AccesosTickets
+El módulo cfg.ticketroles requiere Consultar para abrir y Editar para guardar.
+La instalación concede esta función al rol Administrador. Puede delegarse mediante
+el administrador de permisos existente.
+
+Seleccionar un rol, consultar, elegir un perfil en cada área y guardar.
+Sin acceso: no consulta casos del área, incluidos los que creó anteriormente.
+Solicitante: consulta y responde únicamente sus casos; radicar exige Puede crear.
+Consulta de área: lee casos del equipo, sin atenderlos ni ver notas internas.
+Agente: lee casos del área, toma casos disponibles y atiende los asignados a él.
+Administrador de área: gestiona todos los casos del área, incluidos los asignados
+a otros agentes. Asignar/reclasificar requiere autorizar Puede asignar.
+
+Operaciones separadas: creación propia, asignación/reclasificación, transferencia,
+notas y archivos internos, consulta de indicadores, exportación y cancelación del
+equipo. Transferir exige administración, asignación y transferencia en AMBAS áreas.
+Exportar exige consulta de indicadores y permiso de exportación en la misma área.
+El solicitante puede cancelar sus casos abiertos con el permiso general Anular.
+
+Administrador global es una autorización explícita para todas las áreas actuales
+y futuras. Desactivarlo restablece la matriz; tk.global por sí solo no da acceso.
+Al guardar se sincronizan exclusivamente seis permisos de navegación de Tickets:
+tk, tk.dashboard, tk.mis, tk.bandeja, tk.indicadores y tk.global. Los permisos de
+otros módulos se conservan. Una denegación posterior en permisos generales también
+se aplica; no puede ampliar lo autorizado por la matriz.
+
+Ejemplo: rol Coordinador Sistemas con Administrador de área en Sistemas, asignación
+habilitada, e indicadores con exportación; Solicitante con creación en Talento
+Humano. Podrá administrar Sistemas y abrir solicitudes laborales propias sin
+consultar las solicitudes laborales de otros funcionarios.
+
+AGENTES Y DISPONIBILIDAD
+El selector de agentes se calcula desde roles activos autorizados para atender el
+área; no exige duplicar membresías. Muestra casos abiertos por agente y ordena por
+carga. Mesa de servicio > Disponibilidad individual permite suspender nuevas
+asignaciones para un usuario/área. No concede acceso ni retira atención de casos ya
+asignados. La bandera histórica Coordina deja de autorizar operaciones.
+
+MIGRACIÓN DE MEMBRESÍAS ANTERIORES
+Se preserva la autorización global existente y el acceso de solicitantes existentes.
+Solo se traslada un área de atención al rol si TODOS sus usuarios activos compartían
+una membresía activa en esa área. La administración exige coordinación compartida.
+No se unen áreas de distintos funcionarios porque expondría casos entre equipos.
+Los roles que tenían agentes muestran una advertencia para revisar su matriz.
+Cuando un rol atendía áreas diferentes por usuario, crear roles distintos y asignar
+los usuarios al rol correspondiente antes de habilitar las áreas de atención.
+Los roles nuevos y las áreas nuevas requieren autorización explícita. El rol
+Administrador global incluye áreas nuevas automáticamente.
+
+SEGURIDAD Y CONCURRENCIA
+Los controles se validan en servidor en consultas, respuestas, cambios de estado,
+asignaciones, archivos privados e indicadores. No dependen de ocultar botones.
+Los cambios se aplican en la siguiente petición de las sesiones abiertas.
+La matriz se guarda completa y atómicamente; rechaza áreas faltantes/duplicadas,
+combinaciones incompatibles y versiones obsoletas (HTTP 409). Conserva auditoría.
+Desactivar roles o usuarios conserva los controles de sesión existentes.
+
+VERIFICACIÓN
+Tests/Tickets contiene pruebas HTTP con SQL Server de aislamiento, flujos, adjuntos,
+matriz, revocación en sesión abierta, concurrencia y sincronización de permisos.
+verificar-ui.cjs comprueba formularios reales y escritorio/móvil/claro/oscuro.
+Las pruebas crean y retiran usuarios, roles, casos y archivos temporales; conservan
+la auditoría. No son pruebas de carga ni certificación de infraestructura productiva.

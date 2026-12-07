@@ -1,0 +1,117 @@
+GESTIÓN DE TICKETS Y CONFIGURACIÓN INSTITUCIONAL — SIGAVCCV
+
+INSTALACIÓN
+Publicar la aplicación y ejecutar desde su raíz:
+  dotnet SigavCCV.dll --actualizar-tickets
+En desarrollo:
+  dotnet run --project SigavCCV.csproj -- --actualizar-tickets
+La actualización es transaccional y repetible. Agrega el esquema de tickets,
+parámetros y versiones de concurrencia a sedes, dependencias y avisos. Conserva
+registros, cuentas, clasificación personalizada y permisos ya existentes.
+Los catálogos iniciales de tickets se siembran una vez; no se reponen categorías
+renombradas ni se reemplazan acuerdos configurados por la institución.
+
+CONFIGURACIÓN
+Centro de configuración: /Configuracion/Panel. Reutiliza los módulos autorizados
+del catálogo SQL, incluyendo usuarios, roles, permisos, módulos/submódulos,
+identificación, información institucional y auditoría existentes.
+Sedes y dependencias: catálogos compartidos con Talento Humano y Activo Fijo,
+sin duplicación de tablas. Se administran códigos, nombres y estado de actividad.
+Avisos institucionales: publicación y retiro de mensajes de las notificaciones.
+Parámetros generales: sesión por inactividad (5–120 minutos, aplicada a nuevos
+inicios de sesión), nombre/contacto/orientación de la mesa, recepción de nuevos
+casos, límites de archivos y plazo de reapertura.
+Mesa de servicio y SLA: áreas, categorías, disponibilidad individual de agentes, prioridades y
+acuerdos por área y prioridad. Las categorías conservan su área; los códigos de
+área son estables. Se desactivan catálogos sin eliminar su historia.
+Para guardar configuraciones se requiere Editar; para crear también Crear.
+Rowversion y comprobación de versión impiden sobrescrituras simultáneas.
+
+MÓDULO GENERAL
+Ingreso: /Tickets/Panel. Incluye Mis solicitudes, Bandeja de atención e Indicadores.
+Áreas iniciales: Talento Humano, Biomédica, Mantenimiento y Sistemas. Sistemas
+incluye Soporte software, Soporte técnico y Accesos/conectividad.
+El funcionario radica asunto, descripción, área, categoría y prioridad, con sede,
+dependencia/referencia de equipo opcionales. Puede incluir imágenes en la radicación,
+responder por escrito y adjuntar evidencias posteriores.
+Código estable: TK-año-identificador. Estado y solicitante se imponen en servidor.
+No se admiten categorías de otra área ni ubicaciones inconsistentes.
+
+PERMISOS Y PRIVACIDAD
+Los accesos se administran en /Configuracion/AccesosTickets, por rol y área.
+Perfiles: Sin acceso, Solicitante, Consulta de área, Agente y Administrador de área.
+Creación, asignación, transferencia, notas internas, indicadores, exportación y
+cancelación del equipo se autorizan por separado. El administrador global requiere
+habilitación explícita; el permiso de menú tk.global no basta.
+Las antiguas membresías individuales ahora indican disponibilidad para nuevas
+asignaciones y no conceden alcance. Los agentes elegibles se calculan por rol.
+Los roles con membresías anteriores deben revisar su matriz. No se unen alcances
+de personas diferentes que comparten rol para evitar exponer casos confidenciales.
+Consultar Tickets-Roles-Instrucciones.txt para migración, ejemplos y operaciones.
+Cada consulta, escritura, descarga e indicador valida los permisos en servidor.
+Los cambios rigen en la siguiente petición de las sesiones abiertas.
+
+FLUJO
+Nuevo -> Asignado -> En atención -> En espera / Resuelto -> Cerrado.
+La toma o asignación y cada respuesta conservan actor y fecha.
+Una respuesta del funcionario devuelve En espera a En atención.
+Las notas internas no cuentan como primera respuesta pública. La primera respuesta
+pública del agente o su solución se registra para medir oportunidad.
+Resolver requiere una solución escrita. El solicitante o agente autorizado puede
+cerrar un caso resuelto. La reapertura requiere motivo y respetar los días configurados.
+La cancelación requiere motivo y permiso Anular de solicitudes propias o bandeja.
+Los casos finalizados no reciben nuevas respuestas/adjuntos sin reapertura.
+El solicitante valora una vez la atención de un caso resuelto/cerrado (1 a 5).
+Los casos, mensajes, eventos y archivos no tienen operaciones de eliminación.
+
+ACUERDOS E INDICADORES
+Cada área/prioridad activa debe tener un acuerdo de primera respuesta y resolución.
+Los tiempos son horas calendario, incluidos fines de semana y esperas. No se calculan
+turnos, días hábiles ni festivos. Los valores iniciales son una política operativa
+editable, no términos legales ni garantía regulatoria.
+Al radicar se guarda una copia de los vencimientos. Asignar o reabrir no reinicia
+el SLA. Reclasificar área/categoría/prioridad aplica la política vigente calculada
+desde la fecha original de radicación, conservando la trazabilidad del cambio.
+Indicadores: radicados, abiertos, resueltos/cerrados, cancelados, vencidos abiertos,
+respuesta/resolución dentro de plazo, tiempos medios y satisfacción por área.
+Los resultados se atribuyen al área vigente del caso; no miden por separado cada
+etapa de transferencia. Filtros por período de creación y área autorizada; CSV con permiso
+específico, codificación UTF-8 y neutralización de fórmulas.
+Respuesta SLA = respuestas oportunas / casos respondidos. Resolución SLA = soluciones
+oportunas / casos actualmente resueltos. Casos sin respuesta o solución no entran en
+esos denominadores; la tabla y sus aclaraciones explican la base de cada cálculo.
+Una reapertura elimina la resolución vigente hasta la siguiente solución; conserva
+el historial y la valoración ya registrada. Promedios de tiempos con precisión de minuto.
+Los contadores del menú respetan el ámbito y evitan duplicar casos que son propios
+y también pertenecen a la bandeja del mismo usuario.
+
+ARCHIVOS Y OPERACIÓN
+Archivos permitidos: PNG, JPEG y PDF. Hasta cinco por envío; máximo configurable de
+1–10 MB por archivo, 5–100 archivos por caso y 200 MB totales por caso.
+Se comprueban extensión, tamaño, firma inicial y SHA-256; no se acepta HTML, SVG,
+ejecutables ni archivos comprimidos. Esto no constituye un análisis antimalware;
+no hay integración con un motor antivirus en esta entrega.
+Los archivos se guardan con nombres aleatorios en App_Data/Tickets/Adjuntos, fuera
+de wwwroot. Las descargas comprueban caso, usuario y visibilidad interna, sin caché
+y con nosniff. PNG/JPEG admiten vista previa autenticada; PDF se descarga.
+Un guardado fallido o un conflicto de versión retira los archivos preparados.
+Respaldar/restaurar la base y App_Data/Tickets/Adjuntos de forma coordinada.
+El usuario del servicio necesita lectura/escritura en esa carpeta. App_Data se
+conserva durante los despliegues y está excluido del paquete de publicación.
+En IIS/proxy configurar el límite de cuerpo para permitir hasta 55 MiB por solicitud;
+las validaciones de archivo del aplicativo son adicionales. Configurar supervisión
+real de capacidad del disco y el motor de análisis de archivos institucional.
+Las alertas actuales son internas en la plataforma. El correo de contacto es un
+enlace mailto; no se envían correos, SMS, WhatsApp ni avisos externos automáticamente.
+
+VERIFICACIÓN
+- dotnet build SigavCCV.csproj --no-restore
+- dotnet run --project Tests/Tickets/TicketsTests.csproj -- .
+- node Tests/Tickets/verificar-ui.cjs URL_APLICACION URL_CDP CARPETA_CAPTURAS
+La prueba funcional usa cuentas y tickets TKTEST temporales y los retira al terminar,
+incluidos los archivos. Conserva auditoría. La opción --visual mantiene un host
+temporal para la prueba CDP hasta crear artifacts/tickets/finalizar-visual.flag
+o alcanzar su plazo de cinco minutos; no usarla en producción.
+Las capturas contienen datos temporales de prueba, no casos reales de la institución.
+Validar roles, equipos, políticas, almacenamiento y aceptación funcional en el servidor
+de destino antes de ponerlo en servicio. No se ha desplegado en producción.

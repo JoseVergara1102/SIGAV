@@ -1,0 +1,28 @@
+@model List<AfCategoria>
+@{ViewData["Title"]="Catálogos de "+AfUi.Nombre;string seccion=ViewBag.Seccion;int pagina=ViewBag.Pagina;int tamano=ViewBag.Tamano;int total=ViewBag.Total;int paginas=Math.Max(1,(total+tamano-1)/tamano);}
+<section class="af-hero"><span class="af-eyebrow">Activo fijo / @AfUi.Nombre</span><h1>Catálogos</h1><p>Administra las categorías, proveedores y ubicaciones de esta área.</p></section>
+<partial name="_Avisos"/>
+<nav class="catalogo-grupos" aria-label="Grupos del catálogo">
+ <a asp-action="Index" asp-route-seccion="categorias" aria-current="@(seccion=="categorias"?"page":null)">Categorías <span class="catalogo-cantidad">@ViewBag.CantidadCategorias</span></a>
+ <a asp-action="Index" asp-route-seccion="proveedores" aria-current="@(seccion=="proveedores"?"page":null)">Proveedores <span class="catalogo-cantidad">@ViewBag.CantidadProveedores</span></a>
+ <a asp-action="Index" asp-route-seccion="ubicaciones" aria-current="@(seccion=="ubicaciones"?"page":null)">Ubicaciones <span class="catalogo-cantidad">@ViewBag.CantidadUbicaciones</span></a>
+</nav>
+<form method="get" class="af-card catalogo-filtros">
+ <input type="hidden" name="seccion" value="@seccion"/>
+ <div><label for="catalogo-q">Buscar en este catálogo</label><input type="search" id="catalogo-q" name="q" value="@ViewBag.Q" class="form-control" placeholder="Nombre, identificación o ubicación"/></div>
+ <div><label for="catalogo-estado">Estado</label><select id="catalogo-estado" name="estado" class="form-select"><option value="">Todos</option><option value="activo" selected="@(ViewBag.Estado=="activo")">Activos</option><option value="inactivo" selected="@(ViewBag.Estado=="inactivo")">Inactivos</option></select></div>
+ <div><label for="catalogo-tamano">Filas por página</label><select id="catalogo-tamano" name="tamano" class="form-select">@foreach(var n in new[]{15}){<option value="@n" selected="@(tamano==n)">@n</option>}</select></div>
+ <button class="btn btn-primary">Buscar</button><a asp-action="Index" asp-route-seccion="@seccion" class="btn btn-outline-secondary">Limpiar</a>
+</form>
+<div class="catalogo-contenido" data-listado="manual">
+ @if(seccion=="categorias"){<partial name="_Categorias" model="Model"/>}
+ else if(seccion=="proveedores"){<partial name="_Proveedores" model="(List<AfProveedor>)ViewBag.Proveedores"/>}
+ else{<partial name="_Ubicaciones" model="(List<AfUbicacion>)ViewBag.Ubicaciones"/>}
+ @if(total==0){<p class="af-empty">No hay registros para estos filtros.</p>}
+ <div class="listado-paginacion"><span>@(total==0?0:(pagina-1)*tamano+1)–@Math.Min(pagina*tamano,total) de @total registros</span><nav aria-label="Páginas del catálogo">
+ @if(pagina>1){<a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-seccion="@seccion" asp-route-q="@ViewBag.Q" asp-route-estado="@ViewBag.Estado" asp-route-tamano="@tamano" asp-route-pagina="@(pagina-1)">Anterior</a>}
+ <span>Página @pagina de @paginas</span>
+ @if(pagina<paginas){<a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-seccion="@seccion" asp-route-q="@ViewBag.Q" asp-route-estado="@ViewBag.Estado" asp-route-tamano="@tamano" asp-route-pagina="@(pagina+1)">Siguiente</a>}
+ </nav></div>
+</div>
+<details class="mt-3"><summary>Información para carga masiva</summary><p class="mt-2">Los identificadores de estos catálogos se utilizan en la plantilla de importación. Las ubicaciones pertenecen a una sede y dependencia institucional activa.</p></details>

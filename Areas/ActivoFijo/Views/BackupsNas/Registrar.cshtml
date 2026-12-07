@@ -1,0 +1,40 @@
+@model AfBackupNas
+@{ViewData["Title"]=Model.Id==0?"Registrar control diario":"Actualizar control de respaldo";var origenes=(List<AfOrigenBackup>)ViewBag.Origenes;}
+<section class="af-hero"><span class="af-eyebrow">Sistemas / Copias de seguridad</span><h1>@ViewData["Title"]</h1><p>Selecciona a qué se le hace copia e indica qué se realizó y dónde está guardada.</p></section>
+<partial name="_Avisos"/>
+@if(origenes.Count==0){<div class="alert alert-info">Primero configura los servidores u otros orígenes de respaldo. @if(await Nav.PuedeAsync("af.sistemas.backups",AccionPermiso.Editar)){<a asp-action="Origenes">Configurar orígenes</a>}</div>}
+<form asp-action="@(Model.Id==0?"Registrar":"Editar")" method="post" class="af-form backup-control" data-backup-control data-hoy="@ActivoFijoService.Hoy.ToString("yyyy-MM-dd")">
+<div asp-validation-summary="All" class="text-danger" role="alert"></div><input asp-for="Id" type="hidden"/><input name="versionEntrada" value="@Convert.ToBase64String(Model.Version)" type="hidden"/>
+<fieldset class="af-card"><legend>1. Origen y control del día</legend><div class="af-fields">
+ <div class="wide"><label asp-for="OrigenId" class="form-label">Servidor, aplicación u otro origen *</label><select asp-for="OrigenId" class="form-select" required data-backup-origen><option value="">Selecciona un origen configurado</option>@foreach(var o in origenes){<option value="@o.Id" data-nas="@o.Nas" data-rutanas="@o.RutaNas" data-rutanube="@o.RutaNube" data-rutaequipo="@o.RutaEquipo" data-rutaservidor="@o.RutaServidorLocal">@o.Nombre@(!o.Activo?" (inactivo)":"")</option>}</select></div>
+ <div><label asp-for="FechaCopia" class="form-label">Fecha del control diario *</label><input asp-for="FechaCopia" type="date" min="2000-01-01" max="@ActivoFijoService.Hoy.ToString("yyyy-MM-dd")" class="form-control" required/></div>
+ <div><label asp-for="Realizada" class="form-label">¿Se realizó la copia? *</label><select asp-for="Realizada" class="form-select" required><option value="">Selecciona</option><option value="true">Sí, se realizó</option><option value="false">No se realizó</option></select></div>
+ <div><label asp-for="ExisteCopia" class="form-label">¿Existe copia de seguridad? *</label><select asp-for="ExisteCopia" class="form-select" required><option value="">Selecciona</option><option value="true">Sí, existe</option><option value="false">No existe</option></select></div>
+ <div class="wide"><label asp-for="Observaciones" class="form-label">Observaciones / motivo de no ejecución o de inexistencia</label><textarea asp-for="Observaciones" class="form-control" rows="2" maxlength="2000"></textarea></div>
+</div></fieldset>
+<fieldset class="af-card"><legend>2. Verificación y prueba</legend>
+ <label class="backup-check"><input asp-for="EstadoVerificado" class="form-check-input" data-backup-toggle="verificacion"/> Se verificó el estado de la copia</label>
+ <div class="af-fields mt-2" data-backup-panel="verificacion"><div><label asp-for="Verificada" class="form-label">Fecha de verificación *</label><input asp-for="Verificada" type="date" max="@ActivoFijoService.Hoy.ToString("yyyy-MM-dd")" class="form-control"/></div><div class="wide"><label asp-for="ResultadoVerificacion" class="form-label">Estado encontrado / resultado *</label><input asp-for="ResultadoVerificacion" class="form-control" maxlength="1000" placeholder="Ej.: archivo íntegro, copia completa y sin errores"/></div></div>
+ <label class="backup-check mt-3"><input asp-for="PruebaRealizada" class="form-check-input" data-backup-toggle="prueba"/> Se probó la copia / se realizó prueba de restauración</label>
+ <div class="af-fields mt-2" data-backup-panel="prueba"><div><label asp-for="FechaPrueba" class="form-label">Fecha de la prueba *</label><input asp-for="FechaPrueba" type="date" max="@ActivoFijoService.Hoy.ToString("yyyy-MM-dd")" class="form-control"/></div><div class="wide"><label asp-for="ResultadoPrueba" class="form-label">Prueba realizada y resultado *</label><input asp-for="ResultadoPrueba" class="form-control" maxlength="1000" placeholder="Ej.: restauración en ambiente de pruebas satisfactoria"/></div></div>
+</fieldset>
+<fieldset class="af-card"><legend>3. Ubicación y eliminación</legend><div class="backup-estados">
+ <label class="backup-check"><input asp-for="EnNas" class="form-check-input"/> Está montada en NAS</label>
+ <label class="backup-check"><input asp-for="EnNube" class="form-check-input"/> Está montada en nube</label>
+ <label class="backup-check"><input asp-for="EliminadaNas" class="form-check-input"/> Ya se eliminó del NAS</label>
+ <label class="backup-check"><input asp-for="EliminadaEquipo" class="form-check-input"/> Ya se eliminó del equipo</label>
+ <label class="backup-check"><input asp-for="EliminadaServidorLocal" class="form-check-input"/> Ya se eliminó del servidor local</label>
+</div>
+<details class="mt-3"><summary>Rutas y datos de almacenamiento</summary><p class="af-table-note mt-2">Se cargan desde el origen seleccionado. Puedes precisar la carpeta o el archivo de esta copia.</p><div class="af-fields">
+ <div><label asp-for="Nas" class="form-label">Nombre del NAS</label><input asp-for="Nas" class="form-control" maxlength="150"/></div>
+ <div><label asp-for="Ruta" class="form-label">Ruta en NAS</label><input asp-for="Ruta" class="form-control" maxlength="500"/></div>
+ <div><label asp-for="RutaNube" class="form-label">Destino / ruta en nube</label><input asp-for="RutaNube" class="form-control" maxlength="500"/></div>
+ <div><label asp-for="RutaEquipo" class="form-label">Ruta en el equipo</label><input asp-for="RutaEquipo" class="form-control" maxlength="500"/></div>
+ <div><label asp-for="RutaServidorLocal" class="form-label">Ruta en servidor local</label><input asp-for="RutaServidorLocal" class="form-control" maxlength="500"/></div>
+ <div><label asp-for="Tipo" class="form-label">Tipo de copia</label><select asp-for="Tipo" class="form-select"><option>Completa</option><option>Incremental</option><option>Diferencial</option></select></div>
+ <div><label asp-for="TamanoGb" class="form-label">Tamaño en GB</label><input asp-for="TamanoGb" type="text" class="form-control"/></div>
+ <div><label asp-for="ConservarHasta" class="form-label">Conservar hasta</label><input asp-for="ConservarHasta" type="date" class="form-control"/></div>
+</div></details></fieldset>
+<div class="af-actions"><button class="btn btn-primary" disabled="@(origenes.Count==0)">Guardar control diario</button><a asp-action="Index" asp-route-fecha="@Model.FechaCopia.ToString("yyyy-MM-dd")" class="btn btn-outline-secondary">Volver</a>@if(Model.Id>0){<a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Ver historial</a>}</div>
+</form>
+@section Scripts{<script src="~/js/backups-diarios.js" asp-append-version="true"></script>}

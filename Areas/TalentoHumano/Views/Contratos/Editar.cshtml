@@ -1,0 +1,9 @@
+@model ThContrato
+@{ViewData["Title"]=Model.Id==0?"Nuevo contrato":"Editar contrato";}
+<div class="page-heading"><div><div class="eyebrow">VINCULACIÓN · CONTRATOS</div><h1>@ViewData["Title"]</h1><p>Los contratos activos de un colaborador no pueden superponerse.</p></div></div><partial name="_Mensajes" />
+<form asp-action="@(Model.Id==0?"Registrar":"Editar")" method="post" class="surface-card"><input asp-for="Id" type="hidden" /><input name="Version" type="hidden" value="@Convert.ToBase64String(Model.Version)" /><div asp-validation-summary="All" class="text-danger" role="alert"></div><div class="row g-4">
+<div class="col-md-6"><label asp-for="EmpleadoId" class="form-label">Colaborador</label>@await Component.InvokeAsync("ColaboradorBuscador",new{campo="EmpleadoId",valor=Model.EmpleadoId})</div><div class="col-md-6"><label class="form-label">Número de contrato</label><p class="form-control-plaintext">Se asigna automáticamente con el número de identificación del colaborador al guardar.</p></div>
+<div class="col-md-4"><label asp-for="Tipo" class="form-label"></label><select asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoContrato>()" class="form-select"></select></div><div class="col-md-4"><label asp-for="Inicio" class="form-label"></label><input asp-for="Inicio" class="form-control" /></div><div class="col-md-4"><label asp-for="Fin" class="form-label">Fecha final (si corresponde)</label><input asp-for="Fin" class="form-control" /></div>
+<div class="col-12"><label asp-for="Objeto" class="form-label">Objeto / observaciones</label><textarea asp-for="Objeto" rows="3" class="form-control"></textarea></div><div class="col-12 form-actions"><a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a><button class="btn btn-primary">Guardar contrato</button></div></div></form>
+@section Scripts{<partial name="_ValidationScriptsPartial" />}
+

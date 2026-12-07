@@ -1,0 +1,94 @@
+ACTIVO FIJO: MANTENIMIENTO Y BIOMÉDICA
+
+ACTUALIZACIÓN
+Ejecutar sobre la configuración de conexión de la clínica:
+  dotnet run -- --actualizar-activo-fijo
+La operación instala el esquema y los módulos de forma transaccional e idempotente.
+Las fichas anteriores permanecen en Sistemas. No se reclasifican ni se crean equipos de demostración.
+La publicación debe incluir todos los scripts Database/Actualizar*.sql y las semillas de Activo Fijo.
+La instalación completa --inicializar-db incluye las tres especialidades.
+
+ORGANIZACIÓN Y ACCESO
+Inicio permanece visible; selecciona Activo fijo como módulo de trabajo.
+Dentro aparecen Sistemas, Mantenimiento y Biomédica según los permisos del rol.
+Se crean los roles Mantenimiento y Biomédica, con acceso a su propia especialidad.
+El Administrador tiene acceso a las nuevas opciones. Los demás roles se ajustan desde Configuración / Permisos.
+Inventarios, categorías, órdenes, controles, contratos, almacenes, archivos y demás registros se filtran por especialidad.
+Categorías, proveedores y ubicaciones son independientes por área. Sedes y dependencias son institucionales.
+Una consulta por ID no permite leer ni modificar activos de otra especialidad desde estas áreas.
+
+PROCESOS COMUNES
+- Panel con disponibilidad, prioridades, vencimientos, calidad de las fichas y distribución de activos.
+- Inventario y hoja de vida: ubicación, custodio, adquisición, garantía, características y evidencias.
+- Códigos automáticos: MNT para mantenimiento y BIO para biomédica; no se escriben manualmente.
+- Custodia, devoluciones, traslados, estados y actas; búsqueda modal de activos y colaboradores.
+- Planes preventivos, órdenes correctivas, agenda mensual y reprogramación con motivo e historial.
+- Comprobaciones por actividad con resultado, observación, autor y fecha; informe imprimible.
+- Solicitudes e incidencias, investigación técnica y vinculación de órdenes correctivas.
+- Inventarios físicos con resultados, faltantes y diferencias de ubicación.
+- Documentos privados, fotografías, facturas, garantías, manuales y certificados.
+- Bajas con concepto técnico, disposición, saneamiento de información y aprobación.
+- Etiquetas Code 39, Excel de carga masiva, referencias de catálogos, reportes y revisión de renovación.
+- Capacitaciones por activo: instructor, asistentes, contenido y referencia de evidencia documental.
+
+MANTENIMIENTO
+Inventario para instalaciones, redes, plantas eléctricas, climatización, bombas, mobiliario y equipos generales.
+La ficha incluye alimentación, potencia, capacidad, localización técnica, condiciones de instalación y manuales.
+Metrología e inspecciones permite registrar rondas, verificaciones, inspecciones y controles eléctricos,
+además de calibraciones cuando el equipo general las requiera. La próxima fecha alimenta la agenda técnica.
+
+BIOMÉDICA
+La ficha añade uso previsto, registro sanitario o permiso documentado, clasificación de riesgo I, IIa, IIb, III,
+soporte vital, rango de medición, firmware, conectividad y necesidad de calibración.
+La clasificación se registra según documentación del fabricante; el sistema no la determina por sí mismo.
+Los activos marcados como soporte vital se registran con criticidad alta.
+Los controles incluyen calibración, verificación, calificación y seguridad eléctrica.
+Para calibración se exige referencia de certificado y laboratorio; cuando es requerida también próxima vigencia.
+El soporte o certificado se archiva en Documentos del activo.
+Los activos que requieren calibración se crean fuera de servicio y necesitan un control conforme vigente
+y un movimiento autorizado para liberarse. Un control no conforme bloquea la liberación hasta registrar
+un control posterior conforme del mismo tipo. Una devolución o cancelación no elimina esta retención.
+Un control anulado permanece en la historia y no libera automáticamente el equipo.
+
+TECNOVIGILANCIA
+Registra eventos adversos, incidentes, alertas y retiros de seguridad, medidas inmediatas, responsable,
+fecha de seguimiento, análisis y acciones correctivas. Permite inmovilizar el equipo durante la investigación.
+El cierre no reactiva automáticamente un activo: debe revisarse y autorizar su disponibilidad.
+La aplicación conserva fecha y referencia de comunicación externa, pero no envía reportes a INVIMA.
+No deben consignarse identificadores de pacientes en estos registros administrativos de activos.
+El procedimiento institucional, la evaluación del responsable y la comunicación ante la autoridad
+continúan realizándose por los canales oficiales; el software no acredita cumplimiento ni certifica equipos.
+
+ALMACÉN
+Referencias con unidad, mínimo y existencias; el código del repuesto se genera automáticamente.
+Las entradas calculan costo promedio ponderado. Las salidas conservan su costo unitario y se asocian
+a una orden de la misma especialidad que esté en curso. No admite existencias negativas.
+Los movimientos se conservan, sin borrar el historial ni alterar directamente las existencias.
+Una orden con consumos no se cancela: debe documentarse su cierre técnico y contabilizar el consumo
+dentro del costo total registrado. Esto no genera asientos contables ni una integración con contabilidad.
+
+CONTRATOS
+Registra proveedor, vigencia, valor, alcance y contacto. Vincula equipos de la misma especialidad.
+Permite retirar coberturas y desactivar contratos, conservando sus registros.
+El soporte contractual es privado y queda protegido; una renovación se registra como un nuevo contrato
+para conservar la evidencia original. Las fechas vigentes se muestran y los contratos vencidos generan seguimiento.
+
+EXCEL Y RESPALDO
+Descarga la plantilla desde la especialidad en la que se importarán los activos.
+La plantilla incluye campos propios del área. RiesgoDispositivo: SinClasificar, I, IIa, IIb, III o NoAplica.
+SoporteVital y RequiereCalibracion: SI o NO. Fechas yyyy-MM-dd. Hasta 1000 filas y 5 MB; sin fórmulas.
+La confirmación es transaccional y de un solo uso; no sobrescribe equipos existentes.
+Respalda juntos la base de datos y App_Data/ActivoFijo (o ActivoFijo:RutaDocumentos).
+Los certificados, inspecciones y mediciones reales son realizados por el personal o proveedor competente;
+SigavCCV registra sus evidencias y vencimientos. No realiza mediciones ni emite certificados metrológicos automáticos.
+
+REFERENCIAS FUNCIONALES CONSULTADAS
+QS CMMS: https://www.qsystems.com.co/modulos-qs-cmms-para-clinicas-y-hospitales/
+INVIMA: https://www.invima.gov.co/productos-vigilados/dispositivos-medicos/programa-nacional-de-tecnovigilancia
+Clasificación: https://www.invima.gov.co/biblioteca/download/103705
+La implementación de SigavCCV es propia y no requiere conexión a QSystems.
+
+VERIFICACIÓN
+  dotnet build -c Release
+  dotnet run --project Tests/ActivoFijo/ActivoFijoTests.csproj -c Release -- . --especialidades
+Las pruebas crean registros temporales AFTEST y los eliminan al terminar; conservan la auditoría.

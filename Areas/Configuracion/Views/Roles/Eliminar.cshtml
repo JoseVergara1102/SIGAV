@@ -1,0 +1,8 @@
+@model Sigav.Models.Rol
+@{ViewData["Title"]="Eliminar rol";}
+<h1 class="h3">Eliminar rol: @Model.nombre</h1><partial name="_Mensajes"/>
+<form method="post" class="surface-card p-4 col-lg-7"><input type="hidden" name="id" value="@Model.idRol"/><input type="hidden" name="nombreOriginal" value="@Model.nombre"/>
+<p>Esta acción elimina el rol y sus permisos. Usuarios asociados: @ViewBag.Usuarios.</p>
+@if(Model.nombre=="Administrador"){<p>El rol Administrador es necesario para mantener el acceso de administración.</p>}
+else{if((int)ViewBag.Usuarios>0){<label class="form-label">Reasignar sus usuarios a</label><select name="reemplazoId" class="form-select mb-3" required><option value="">Selecciona un rol activo</option>@foreach(var r in (List<Sigav.Models.Rol>)ViewBag.Roles){<option value="@r.idRol">@r.nombre</option>}</select>}<button class="btn btn-danger">Eliminar definitivamente</button>}
+<a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a></form>

@@ -1,0 +1,48 @@
+ADMINISTRACIÓN DE ROLES Y ACTIVOS FIJOS
+
+Configuración / Roles: el Administrador puede editar nombre y estado, desactivar y eliminar roles.
+Si un rol tiene usuarios, se exige escoger otro rol activo para conservar sus cuentas.
+El rol Administrador conserva su nombre y estado y no se elimina: sostiene la administración del sistema.
+
+En cada área de Activo Fijo aparece Administrar registros, exclusivamente para Administrador.
+Permite consultar por tipo y texto, corregir datos y eliminar registros con sus dependientes.
+La confirmación detalla las cantidades afectadas y exige escribir ELIMINAR.
+Si el registro o sus dependientes cambian después de la vista previa, se exige revisarla nuevamente.
+Las operaciones guardan auditoría; ésta no se elimina mediante este acceso.
+Eliminar un catálogo utilizado puede eliminar sus activos y otros registros relacionados: revisar el alcance
+presentado. Utilizar Desactivar para conservar los registros y su historial.
+Los códigos automáticos, autores, relaciones y estados operativos se conservan durante la corrección;
+los cambios operativos continúan usando los procesos de mantenimiento, anulación, custodia o recepción.
+Eliminar consumos recalcula existencias y no admite dejar salidas sin entradas de respaldo.
+Eliminar una orden activa deja el equipo retenido para revisión, salvo que mantenga otra orden en curso.
+Los archivos privados asociados a documentos y contratos eliminados también se retiran del almacenamiento.
+
+Cada área administra sus categorías, proveedores y ubicaciones. El NIT puede repetirse entre áreas,
+pero no dentro de la misma. Las sedes y dependencias siguen siendo institucionales.
+La actualización copia los proveedores y ubicaciones antiguos usados en otras áreas y reasocia sus
+equipos, órdenes, contratos e inventarios sin borrar los originales ni el historial.
+
+SALIDAS EXTERNAS
+Disponible en Sistemas, Mantenimiento y Biomédica, con permisos propios configurables por rol.
+Buscar equipo en modal; registrar proveedor de la misma área, destino, entrega y recepción del proveedor,
+motivo, condiciones, accesorios, fecha de salida y retorno previsto. Código SAL automático.
+Puede vincularse una orden en curso del mismo equipo y proveedor.
+Solo se permite una salida abierta por equipo. El equipo permanece fuera de servicio durante su salida.
+Se bloquean movimientos, inicio/cierre/cancelación de mantenimiento y aprobación de baja hasta recibirlo.
+El retorno registra fecha, persona que recibe, condiciones y usuario responsable.
+Recibir no declara operativo el equipo: continúa en mantenimiento si existe una orden activa, o fuera
+de servicio hasta que se documente la liberación por el flujo correspondiente.
+Incluye acta institucional imprimible/PDF, consulta paginada y alertas de retornos vencidos en el panel.
+La desactivación de un equipo impide nuevas operaciones y lo excluye de buscadores e indicadores vigentes,
+conservando su hoja de vida. No admite desactivación mientras está fuera o tiene una intervención en curso.
+
+ACTUALIZACIÓN
+ASPNETCORE_ENVIRONMENT=Development dotnet run -- --actualizar-activo-fijo
+También puede ejecutarse la DLL compilada con la misma opción y ambiente configurado.
+Scripts nuevos: ActualizarAdministracionActivos.sql y SepararCatalogosActivos.sql.
+
+PRUEBAS
+dotnet build Tests/ActivoFijo/ActivoFijoTests.csproj -c Release
+dotnet Tests/ActivoFijo/bin/Release/net10.0/ActivoFijoTests.dll . --administracion
+Para navegador: agregar --servir al escenario y ejecutar AdministracionBrowserTests.cjs con CDP local.
+El escenario utiliza registros AFTEST temporales y elimina sus datos al finalizar; conserva auditoría.

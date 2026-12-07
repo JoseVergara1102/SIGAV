@@ -1,0 +1,26 @@
+@model CostosActivos
+@{ViewData["Title"]="Costos documentados de activos";string Cop(decimal n)=>n.ToString("C0",System.Globalization.CultureInfo.GetCultureInfo("es-CO"));}
+<section class="af-hero"><span class="af-eyebrow">Activo fijo / @AfUi.Nombre / Análisis económico</span><h1>Costos documentados de activos</h1><p>Conoce cuánto se ha registrado en adquisición y mantenimiento de cada activo y ubicación.</p></section>
+<partial name="_Avisos"/>
+<form method="get" class="af-card af-fields mb-3">
+<div><label asp-for="Corte" class="form-label">Cierre de mantenimiento hasta</label><input asp-for="Corte" type="date" max="@ActivoFijoService.Hoy.ToString("yyyy-MM-dd")" class="form-control"/></div>
+<div><label asp-for="UbicacionId" class="form-label">Ubicación actual</label><select asp-for="UbicacionId" asp-items="ViewBag.Ubicaciones" class="form-select" data-search-select><option value="">Todas</option></select></div>
+<div><label asp-for="CategoriaId" class="form-label">Categoría</label><select asp-for="CategoriaId" asp-items="ViewBag.Categorias" class="form-select" data-search-select><option value="">Todas</option></select></div>
+<div><label class="form-label">Responsable</label>@await Component.InvokeAsync("ColaboradorBuscador",new{campo="ResponsableId",valor=Model.ResponsableId,obligatorio=false,soloActivos=false})</div>
+<div class="wide af-actions"><button class="btn btn-primary">Consultar</button><a asp-action="Costos" class="btn btn-outline-secondary">Limpiar</a><a asp-action="Index" class="btn btn-outline-secondary">Todos los reportes</a>
+<input type="hidden" name="tipo" value="Costos"/>
+@if(await Nav.PuedeAsync("af.sistemas.reportes",AccionPermiso.Exportar)){<button asp-action="Exportar" class="btn btn-outline-primary" data-download>Descargar Excel</button>}
+@if(await Nav.PuedeAsync("af.sistemas.reportes",AccionPermiso.Imprimir)){<button asp-action="Imprimir" class="btn btn-outline-primary" formtarget="_blank">Imprimir / PDF</button>}</div>
+</form>
+<section class="systems-kpis" aria-label="Costos del alcance seleccionado">
+<article class="systems-kpi"><span>Equipos vigentes</span><strong>@Model.Filas.Count</strong><p>@Model.SinCosto sin costo base registrado</p></article>
+<article class="systems-kpi"><span>Adquisición registrada</span><strong>@Cop(Model.Adquisicion)</strong><p>Valores registrados en el inventario actual</p></article>
+<article class="systems-kpi"><span>Mantenimiento finalizado</span><strong>@Cop(Model.Mantenimiento)</strong><p>@Model.Filas.Sum(f=>f.Ordenes) órdenes hasta @Model.Corte.ToString("dd/MM/yyyy")</p></article>
+<article class="systems-kpi"><span>Costo parcial documentado</span><strong>@Cop(Model.Total)</strong><p>Adquisición + mantenimiento</p></article>
+</section>
+<section class="af-card mb-3"><h2>Costos por ubicación actual</h2><div class="table-responsive"><table class="table"><thead><tr><th>Ubicación</th><th>Equipos</th><th>Adquisición COP</th><th>Mantenimiento COP</th><th>Total parcial COP</th></tr></thead><tbody>
+@foreach(var g in Model.Filas.GroupBy(f=>f.Ubicacion).OrderByDescending(g=>g.Sum(f=>f.Total))){<tr><td>@g.Key</td><td>@g.Count()</td><td>@Cop(g.Sum(f=>f.Adquisicion))</td><td>@Cop(g.Sum(f=>f.Mantenimiento))</td><td><strong>@Cop(g.Sum(f=>f.Total))</strong></td></tr>}
+</tbody></table></div></section>
+<section class="af-card"><h2>Detalle por activo</h2><p class="af-table-note">Ordenado por costo documentado, de mayor a menor.</p><div class="table-responsive"><table class="table"><thead><tr><th>Activo / categoría</th><th>Ubicación / responsable</th><th>Adquisición COP</th><th>Mantenimiento COP</th><th>Total parcial COP</th><th>Relación de mantenimiento</th></tr></thead><tbody>
+@foreach(var f in Model.Filas){<tr><td><a asp-controller="Equipos" asp-action="Detalle" asp-route-id="@f.Id">@f.Codigo</a><br/>@f.Nombre<br/><small>@f.Categoria</small></td><td>@f.Ubicacion<br/><small>@f.Responsable</small></td><td>@Cop(f.Adquisicion)</td><td>@Cop(f.Mantenimiento)<br/><small>@f.Ordenes órdenes</small></td><td><strong>@Cop(f.Total)</strong></td><td>@(f.Relacion.HasValue?f.Relacion.Value.ToString("N1")+" %":"Sin costo base")</td></tr>}
+</tbody></table></div>@if(Model.Filas.Count==0){<p class="af-empty">No hay equipos vigentes en los filtros seleccionados.</p>}<p class="af-table-note">@CostosActivos.Alcance</p></section>

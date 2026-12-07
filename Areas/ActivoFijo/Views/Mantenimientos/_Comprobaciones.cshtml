@@ -1,0 +1,24 @@
+@model AfMantenimiento
+@{var auxiliar=AfUi.EsSistemas&&await Nav.EsAuxiliarSistemasAsync();var gestionar=!auxiliar||Model.UsuarioTecnicoId==Nav.UsuarioId||Model.UsuarioTecnicoId==null&&Model.RegistradoPorId==Nav.UsuarioId;var editar=gestionar&&(Model.UsuarioTecnicoId==null||Model.UsuarioTecnicoId==Nav.UsuarioId)&&Model.Estado==EstadoMantenimientoAf.EnCurso&&await Nav.PuedeAsync("af.sistemas.mantenimientos",AccionPermiso.Editar);var puntos=Model.Comprobaciones.OrderBy(p=>p.Id).ToList();}
+<section class="af-card af-section" id="comprobaciones">
+<div class="cmms-section-heading"><div><span class="af-eyebrow">Evidencia de ejecución</span><h2>Comprobaciones técnicas</h2></div><span class="af-tag">@puntos.Count(p=>p.Resultado!=ResultadoComprobacionAf.Pendiente) / @puntos.Count verificadas</span></div>
+@if(puntos.Count==0){<p class="af-table-note">Esta orden es anterior al registro de comprobaciones por actividad. Sus informes y evidencias históricas se conservan.</p>}
+<form asp-action="GuardarComprobaciones" method="post">
+<input type="hidden" name="OrdenId" value="@Model.Id"/><input type="hidden" name="VersionOrden" value="@Convert.ToBase64String(Model.Version)"/>
+@for(var i=0;i<puntos.Count;i++){var p=puntos[i];
+<article class="cmms-check">
+<div class="cmms-section-heading"><h3>@p.Actividad</h3><span class="af-tag">@(p.Resultado==ResultadoComprobacionAf.NoAplica?"No aplica":p.Resultado==ResultadoComprobacionAf.NoCumple?"No cumple":p.Resultado.ToString())</span></div>
+@if(p.Fecha!=null){<p class="af-table-note">@(p.Usuario?.nombre??p.Usuario?.usuario) · @RelojTh.Fecha(p.Fecha.Value)</p>}
+@if(editar){
+<input type="hidden" name="Filas[@i].Id" value="@p.Id"/><input type="hidden" name="Filas[@i].Version" value="@Convert.ToBase64String(p.Version)"/>
+<div class="af-fields">
+<div><label for="resultado-@p.Id" class="form-label">Resultado</label><select id="resultado-@p.Id" name="Filas[@i].Resultado" class="form-select" required><option value="">Selecciona</option><option value="Cumple" selected="@(p.Resultado==ResultadoComprobacionAf.Cumple)">Cumple</option><option value="NoCumple" selected="@(p.Resultado==ResultadoComprobacionAf.NoCumple)">No cumple</option><option value="NoAplica" selected="@(p.Resultado==ResultadoComprobacionAf.NoAplica)">No aplica</option></select></div>
+<div><label for="observacion-@p.Id" class="form-label">Observación · necesaria para no cumple / no aplica</label><textarea id="observacion-@p.Id" name="Filas[@i].Observacion" maxlength="1000" class="form-control">@p.Observacion</textarea></div>
+<div class="align-self-end"><button type="submit" name="actividadId" value="@p.Id" formnovalidate class="btn btn-outline-primary">Guardar resultado</button></div>
+</div>
+}else if(p.Observacion!=null){<p>@p.Observacion</p>}
+</article>}
+@if(editar&&puntos.Count>0){<div class="af-actions"><button type="submit" class="btn btn-primary">Guardar todas las comprobaciones (@puntos.Count)</button></div><p class="af-table-note">El guardado individual valida solo esa actividad. El guardado conjunto valida todas y las guarda en una sola operación.</p>}
+</form>
+@if(puntos.Count>0){<p class="af-table-note mt-3">Para cerrar la orden deben verificarse todas las actividades. Si alguna no cumple, el equipo solo podrá cerrarse como fuera de servicio hasta corregirla.</p>}
+</section>

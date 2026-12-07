@@ -1,0 +1,91 @@
+﻿SIGAVCCV — NAVEGACIÓN INSTITUCIONAL DE DOS PANELES
+
+DISEÑO
+Barra principal de 68px con logo, iconos Lucide, tooltips y módulo seleccionado.
+Panel secundario de 252px con título único, búsqueda local y pestañas de funciones,
+favoritos y recientes. El panel solo contiene funciones del módulo seleccionado.
+La categoría de la página actual se abre automáticamente. La barra principal tiene
+scroll independiente para nuevos módulos y el panel mantiene su propio scroll.
+En escritorio el panel se contrae y queda la barra de módulos. A menos de 992px
+la navegación funciona como un panel superpuesto, con control del foco y Escape.
+
+FUENTE ÚNICA Y ADMINISTRACIÓN
+NavModulos conserva códigos, jerarquía PadreId, iconos, orden, estado, visibilidad,
+área, controlador y acción. Configuración > Gestión de módulos/submódulos permite
+administrarlos. Las categorías son nodos contenedores sin rutas: no simulan procesos
+operativos. Se conservan todos los endpoints, datos de negocio y permisos existentes.
+Los módulos nuevos aparecen en la barra si tienen funciones disponibles al usuario.
+Las funciones pendientes se distinguen y nunca generan enlaces operativos.
+
+NavegacionService construye el árbol autorizado y determina la página actual a partir
+de los metadatos de permiso y de área/controlador/acción; contempla especialidades de
+Activo Fijo. NavegacionViewComponent y _MenuNodos renderizan la navegación en toda la
+aplicación. _NavegacionDirectorio reutiliza el catálogo autorizado para Ctrl+K.
+La interfaz no contiene listas duplicadas de las funciones de cada módulo.
+
+ARCHIVOS
+- Models/Navegacion/Vistas.cs: árbol, destinos, módulo seleccionado y contadores.
+- Services/NavegacionService.cs: catálogo, jerarquía, permisos y selección MVC.
+- Services/NavegacionActividadService.cs: contadores sobre registros reales.
+- Views/Shared/Components/Navegacion/Default.cshtml: barra y panel.
+- Views/Shared/_MenuNodos.cshtml: renderizado recursivo de categorías y funciones.
+- Views/Shared/_NavegacionDirectorio.cshtml: directorio global y diálogo de búsqueda.
+- wwwroot/css/sidebar.css: dimensiones, temas, estados y componentes de navegación.
+- wwwroot/js/navegacion-lateral.js: panel, categorías, búsqueda, pestañas y foco.
+- wwwroot/js/navegacion-avanzada.js: recientes y buscador global.
+- wwwroot/js/site.js: funciones comunes, sin una segunda implementación del menú.
+
+PREFERENCIAS Y ACCESIBILIDAD
+Favoritos: NavFavoritos por usuario, guardados mediante POST con antiforgery y permiso
+verificado por PreferenciasController. La pestaña muestra solo favoritos del módulo.
+Recientes: hasta 8 IDs autorizados en almacenamiento local por usuario; se presentan
+solo los del módulo seleccionado y se pueden limpiar por módulo. No sincroniza los
+recientes entre dispositivos ni conserva nombres o datos de pacientes en el navegador.
+Panel/categorías/pestañas: preferencias locales por usuario y módulo; el scroll usa
+sessionStorage. Los accesos revocados desaparecen al reconstruir el catálogo.
+La ruta actual prevalece sobre la cookie de módulo; las páginas de cuenta conservan
+el último módulo. Inicio selecciona explícitamente su propio espacio.
+Ctrl+K/Cmd+K abre búsqueda global; flechas/Enter/Escape controlan los resultados.
+La tecla / enfoca el buscador del módulo. Las pestañas admiten flechas, Home y End.
+El panel móvil deja inerte el contenido y devuelve el foco al cerrarse. El panel
+contraído y el menú móvil cerrado no dejan controles ocultos enfocables.
+Se respeta prefers-reduced-motion. Lucide es local; la fuente usa Inter si está
+instalada y Segoe UI/system-ui como respaldo, sin dependencias tipográficas externas.
+
+CONTADORES
+Se muestran únicamente cantidades positivas de actividades reales autorizadas:
+- Calidad: registros en revisión, vencidos o con compromisos vencidos; sin duplicar
+  el registro cuando cumple varios criterios.
+- Talento Humano: documentos pendientes, contratos activos con fin dentro de 30 días
+  o vencidos y vigencias activas dentro de 30 días o vencidas.
+- Activo Fijo: incidencias abiertas/en atención y mantenimientos programados/en curso
+  cuya fecha programada ha llegado, separados por especialidad autorizada.
+Las categorías y módulos suman los contadores de sus descendientes. Los avisos
+institucionales mantienen su contador y el acceso de la barra superior.
+Si falla una consulta, se indica que los contadores no están disponibles; no se
+presenta una ausencia de datos como cero. No se almacenan contadores ficticios.
+
+DESPLIEGUE
+Compilar/publicar normalmente. Aplicar la organización una vez con:
+  dotnet SigavCCV.dll --organizar-navegacion
+En desarrollo:
+  dotnet run --project SigavCCV.csproj -- --organizar-navegacion
+OrganizarNavegacionDoble.sql se ejecuta dentro de una transacción serializable. Usa
+NavVersionInterfaz para no sobrescribir reorganizaciones posteriores del administrador.
+Agrupa las opciones conocidas de Configuración, Talento Humano y Calidad. Conserva
+las subcategorías de Activo Fijo y cualquier clasificación personalizada existente.
+No modifica usuarios ni concede permisos. Los padres sin ruta se muestran cuando
+contienen descendientes autorizados. La actualización de Calidad respeta estos padres.
+El rediseño visual puede funcionar con el catálogo existente antes de aplicar la
+organización: los árboles planos existentes siguen siendo funcionales.
+
+VALIDACIÓN
+Tests/Navegacion/Program.cs: rutas existentes, módulos dinámicos, todos los permisos,
+revocaciones, favoritos, categorías, contadores autorizados y actualización repetible.
+Tests/Navegacion/verificar-doble.cjs: comprobaciones en Chromium vía CDP para los cinco
+módulos, búsqueda, persistencia, móvil/tableta, foco, temas y ausencia de errores JS.
+Tests/Calidad/Program.cs: regresión de fichas, registros, cierres, evidencias y permisos.
+Capturas y resultados: artifacts/navegacion-doble.
+
+Los permisos continúan validándose en servidor por PermisoFiltro y en la interfaz.
+Las pruebas locales no sustituyen la validación y aceptación en el servidor de destino.

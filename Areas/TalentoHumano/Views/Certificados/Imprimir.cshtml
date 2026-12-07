@@ -1,0 +1,9 @@
+@model CertificadoImpresion
+@{Layout=null;var c=Model.Certificado;}
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>@c.Titulo · @c.Numero</title><link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" /></head><body>
+<div class="report-tools"><span>Documento @c.Numero</span><button type="button" data-print>Imprimir / Guardar como PDF</button><a href="javascript:history.back()">Volver</a></div>
+<article class="report-sheet"><partial name="~/Views/Shared/Reportes/_Cabecera.cshtml" model="Model.Institucion" /><section class="report-title"><h2>@c.Titulo</h2><p>@c.Numero · Fecha de emisión: @RelojTh.Fecha(c.Fecha)</p></section>
+<p class="report-paragraph">@(string.IsNullOrWhiteSpace(c.Destinatario)?"A quien corresponda":c.Destinatario)</p>
+@foreach(var p in c.Contenido.Split('\n',StringSplitOptions.RemoveEmptyEntries)){<p class="report-paragraph">@p</p>}
+<div class="certificate-signature">@if(FirmasUsuario.DataUrl(c.FirmaImagen,c.FirmaTipo) is string firma){<img src="@firma" alt="Firma de @c.Firmante" />}<div></div><strong>@c.Firmante</strong><span>@c.CargoFirmante</span><small>@Model.Institucion.Nombre</small></div>
+<footer class="report-footer">Documento @c.Numero · Emitido el @RelojTh.Fecha(c.Fecha) · Firma de la persona autorizada</footer></article><script src="~/js/reportes.js" asp-append-version="true"></script></body></html>

@@ -1,0 +1,9 @@
+@model Sigav.Models.Navegacion.EntornoVista
+<template id="navDirectory">@foreach(var m in Model.Disponibles){var raiz=Model.Menu.FirstOrDefault(n=>n.Descendientes.Any(d=>d.Modulo.Id==m.Id))?.Modulo;<a class="nav-directory-entry" data-id="@m.Id" data-code="@m.Codigo" data-root="@raiz?.Codigo" data-current="@(Model.Breadcrumbs.LastOrDefault()?.Id==m.Id?"true":"false")" data-scope="@(raiz?.Nombre??"Institucional")" data-favorite="@(Model.Favoritos.Any(f=>f.Id==m.Id)?"true":"false")" href="@Url.RouteUrl(new{action=m.Accion,controller=m.Controlador,area=m.Area??""})"><partial name="_Icon" model="m.Icono"/><span>@Model.Etiqueta(m)</span><small>@(raiz?.Nombre??"Institucional")</small></a>}</template>
+<dialog id="navCommand" class="nav-command" aria-labelledby="navCommandTitle">
+<div class="nav-command-header"><div><small>NAVEGACIÓN INSTITUCIONAL</small><h2 id="navCommandTitle">Ir a un proceso</h2></div><button type="button" class="icon-button" data-command-close aria-label="Cerrar buscador"><partial name="_Icon" model="@("x")"/></button></div>
+<div class="nav-command-search"><partial name="_Icon" model="@("search")"/><input id="navCommandInput" type="search" placeholder="Busca por nombre o módulo…" autocomplete="off" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="navCommandResults" aria-label="Buscar en todos los módulos autorizados"/></div>
+<div class="nav-command-meta"><span id="navCommandCount" role="status" aria-live="polite"></span><span>↑ ↓ para elegir · Enter para abrir</span></div>
+<div id="navCommandResults" role="listbox" aria-label="Procesos disponibles"></div><p id="navCommandEmpty" hidden class="nav-command-empty">No hay coincidencias entre tus accesos autorizados.</p>
+<div class="nav-command-footer"><span>Accesos según tus permisos</span><kbd>Esc para cerrar</kbd></div>
+</dialog>

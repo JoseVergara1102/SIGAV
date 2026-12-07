@@ -1,0 +1,25 @@
+﻿@model Sigav.Areas.Configuracion.Models.InstitucionEdicion
+@inject Sigav.Services.NavegacionService Nav
+@{ViewData["Title"]="Información institucional";var puede=await Nav.PuedeAsync("cfg.institucion",Sigav.Models.Navegacion.AccionPermiso.Editar);}
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · IDENTIDAD Y CONTACTO</div><h1>Información institucional</h1><p>Estos datos se usarán en las cabeceras de reportes, formatos de Excel e impresiones.</p></div></div>
+<partial name="_Mensajes" />
+<form asp-action="Index" method="post" enctype="multipart/form-data" class="surface-card" data-confirm="¿Actualizar la información institucional y la cabecera de los reportes?">
+<input asp-for="Version" type="hidden" /><div asp-validation-summary="All" class="text-danger" role="alert"></div><fieldset disabled="@(!puede)"><div class="row g-4">
+<div class="col-md-8"><label asp-for="Nombre" class="form-label">Nombre o razón social</label><input asp-for="Nombre" class="form-control" /><span asp-validation-for="Nombre" class="text-danger"></span></div>
+<div class="col-md-4"><label asp-for="Sigla" class="form-label">Sigla / nombre corto</label><input asp-for="Sigla" class="form-control" /></div>
+<div class="col-md-6"><label asp-for="CodigoPrestador" class="form-label">Código del prestador</label><input asp-for="CodigoPrestador" class="form-control" /></div>
+<div class="col-md-6"><label asp-for="Nit" class="form-label">NIT</label><input asp-for="Nit" class="form-control" placeholder="Incluye el dígito de verificación, si corresponde" /></div>
+<div class="col-md-8"><label asp-for="Direccion" class="form-label">Dirección</label><input asp-for="Direccion" class="form-control" /></div>
+<div class="col-md-4"><label asp-for="Telefono" class="form-label">Teléfono</label><input asp-for="Telefono" class="form-control" /></div>
+<div class="col-md-6"><label asp-for="Web" class="form-label">Sitio web</label><input asp-for="Web" class="form-control" placeholder="https://..." /><span asp-validation-for="Web" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Email" class="form-label">Correo institucional</label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger"></span></div>
+<div class="col-12"><label asp-for="Lema" class="form-label"></label><input asp-for="Lema" class="form-control" /></div>
+<div class="col-12"><h2 class="form-section-title">Logo institucional</h2></div>
+@if(!string.IsNullOrEmpty(Model.Logo)){<div class="col-12"><img src="@Model.Logo" alt="Logo institucional actual" class="institution-logo-preview" /></div>}
+<div class="col-md-6"><label asp-for="ArchivoLogo" class="form-label">Cargar logo (PNG o JPG, hasta 2 MB)</label><input asp-for="ArchivoLogo" type="file" class="form-control" accept=".png,.jpg,.jpeg" /><span asp-validation-for="ArchivoLogo" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Logo" class="form-label">Ruta del logo existente (opcional)</label><input asp-for="Logo" class="form-control" placeholder="/images/logo.png" /><div class="form-text">Si cargas un archivo, reemplazará esta ruta. Se conserva el logo actual si no cargas otro.</div></div>
+<div class="col-md-6"><label asp-for="ColorPrimario" class="form-label">Color principal</label><input asp-for="ColorPrimario" type="color" class="form-control form-control-color" /></div>
+<div class="col-md-6"><label asp-for="ColorSidebar" class="form-label">Color del menú lateral</label><input asp-for="ColorSidebar" type="color" class="form-control form-control-color" /></div>
+@if(puede){<div class="col-12 form-actions"><button type="submit" class="btn btn-primary">Guardar configuración</button></div>}
+</div></fieldset></form>
+@section Scripts{<partial name="_ValidationScriptsPartial" />}

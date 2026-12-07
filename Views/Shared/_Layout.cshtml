@@ -1,0 +1,69 @@
+@using System.Security.Claims
+@using Sigav.Models.Navegacion
+@inject Sigav.Services.NavegacionService Navegacion
+@{
+    var autenticado=User.Identity?.IsAuthenticated==true;
+    var entorno=new EntornoVista();
+    if(!autenticado && ViewData["InstitucionLogin"] is Institucion institucionLogin){entorno.Institucion=institucionLogin;}
+    if(autenticado){try{entorno=await Navegacion.EntornoAsync();}catch(Exception ex) when(Sigav.Data.ErroresDatos.EsError(ex)){entorno.Error="No fue posible cargar la navegación.";}}
+    string Color(string value,string fallback)=>System.Text.RegularExpressions.Regex.IsMatch(value,"^#[a-fA-F0-9]{6}$")?value:fallback;
+}
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="sigav-user" content="@User.FindFirstValue(ClaimTypes.NameIdentifier)" />
+    <title>@ViewData["Title"] · SigavCCV</title>
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/buscadores.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/indicadores-gestion.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/listados-compactos.css" asp-append-version="true" />
+    @if(ViewContext.RouteData.Values["area"]?.ToString() is "Tickets" or "Configuracion"){<link rel="stylesheet" href="~/css/gestion-servicio.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="Calidad"){<link rel="stylesheet" href="~/css/calidad.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<link rel="stylesheet" href="~/css/activo-fijo.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<link rel="stylesheet" href="~/css/sistemas-cmms.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo" && ViewContext.RouteData.Values["controller"]?.ToString()=="GestionInformacion"){<link rel="stylesheet" href="~/css/gestion-informacion.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo" && new[]{"Sistemas","Mantenimiento","Biomedica"}.Contains(ViewContext.RouteData.Values["controller"]?.ToString())){<link rel="stylesheet" href="~/css/sistemas-dashboard.css" asp-append-version="true" />}
+    <link rel="stylesheet" href="~/css/interacciones.css" asp-append-version="true" />
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"&&ViewContext.RouteData.Values["controller"]?.ToString()=="Documentacion"){<link rel="stylesheet" href="~/css/documentacion-sistemas.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<link rel="stylesheet" href="~/css/sistemas-experiencia.css" asp-append-version="true" />}
+</head>
+<body class="@(autenticado ? "admin-app" : "auth-app") @(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"?"af-compact-layout":"")" style="--brand:@Color(entorno.Institucion.ColorPrimario,"#176b87");--sidebar-bg:@Color(entorno.Institucion.ColorSidebar,"#102c46")">
+<a class="skip-link" href="#mainContent">Saltar al contenido</a>
+<div class="page-progress" role="progressbar" aria-label="Cargando" hidden></div>
+@if(autenticado)
+{
+    @await Component.InvokeAsync("Navegacion")
+    <div class="app-workspace">
+        @await Component.InvokeAsync("Topbar")
+        <div class="workspace-inner"><partial name="_Breadcrumbs" model="entorno" /><main id="mainContent" class="main-content" tabindex="-1"><partial name="_HerramientasActivo"/><partial name="_HerramientasTalentoHumano"/>@RenderBody()</main><partial name="_Footer" /></div>
+    </div>
+}
+else
+{
+    <main id="mainContent" class="auth-shell">@RenderBody()</main>
+}
+<partial name="_Confirmacion" />
+@if(autenticado){<partial name="_BuscadorColaboradores" />}
+@if(autenticado){<partial name="_BuscadorOpciones" />}
+@if(autenticado && ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<partial name="~/Areas/ActivoFijo/Views/Shared/_BuscadorEquipos.cshtml" />}
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@if(autenticado){<script src="~/js/listados-compactos.js" asp-append-version="true"></script>}
+@if(autenticado&&ViewContext.RouteData.Values["area"]?.ToString()=="Tickets"){<script src="~/js/tickets.js" asp-append-version="true"></script>}
+@if(autenticado){<script src="~/js/navegacion-avanzada.js" asp-append-version="true"></script>}
+@if(autenticado){<script src="~/js/navegacion-lateral.js" asp-append-version="true"></script>}
+@if(autenticado&&ViewContext.RouteData.Values["area"]?.ToString()=="Calidad"){<script src="~/js/calidad.js" asp-append-version="true"></script>}
+<script src="~/js/colaboradores-buscador.js" asp-append-version="true"></script>
+@if(autenticado){<script src="~/js/selectores-buscables.js" asp-append-version="true"></script>}
+@if(autenticado && ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<script src="~/js/af-sistemas.js" asp-append-version="true"></script>}
+@if(autenticado){<script src="~/js/interacciones.js" asp-append-version="true"></script>}
+@if(autenticado&&ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<script src="~/js/sistemas-experiencia.js" asp-append-version="true"></script>}
+@if(autenticado){<script src="~/js/notificaciones.js" asp-append-version="true"></script>}
+@await RenderSectionAsync("Scripts",required:false)
+</body>
+</html>

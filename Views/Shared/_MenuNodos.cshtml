@@ -1,0 +1,32 @@
+@model List<Sigav.Models.Navegacion.NodoMenu>
+@inject Sigav.Services.NavegacionService MenuNav
+@foreach (var node in Model)
+{
+    var m = node.Modulo;
+    var entorno=await MenuNav.EntornoAsync();var pendientes=entorno.Pendientes(node);
+    <li class="nav-node" data-label="@m.Nombre" data-code="@m.Codigo">
+    @if (node.Hijos.Count > 0)
+    {
+        <details class="nav-group @(node.Expandido ? "has-current" : "")" data-node="@m.Codigo" open="@node.Expandido">
+            <summary class="nav-entry" title="@m.Nombre"><partial name="_Icon" model="m.Icono" /><span class="nav-label">@m.Nombre</span>@if(pendientes>0){<span class="nav-count" aria-label="@pendientes actividades requieren atención">@(pendientes>99?"99+":pendientes.ToString())</span>}<span class="nav-chevron"><partial name="_Icon" model="@("chevron-right")" /></span></summary>
+            <ul class="nav-children">
+            @if(node.PuedeAbrir)
+            {
+                <li class="nav-node" data-label="@m.Nombre" data-code="@(m.Codigo+".resumen")"><a class="nav-entry nav-overview @(node.Seleccionado?"is-current":"")" href="@Url.RouteUrl(new{action=m.Accion,controller=m.Controlador,area=m.Area??""})" title="Vista general de @m.Nombre" aria-current="@(node.Seleccionado?"page":null)"><partial name="_Icon" model="@("layout-dashboard")" /><span class="nav-label">Vista general</span></a></li>
+            }
+            <partial name="_MenuNodos" model="node.Hijos" /></ul>
+        </details>
+    }
+    else if (m.Implementado && !string.IsNullOrEmpty(m.Controlador))
+    {
+        var favorito=entorno.Favoritos.Any(f=>f.Id==m.Id);
+        <div class="nav-link-row">
+        <a class="nav-entry @(node.Seleccionado ? "is-current" : "")" href="@Url.RouteUrl(new{action=m.Accion,controller=m.Controlador,area=m.Area??""})" title="@m.Nombre" aria-current="@(node.Seleccionado ? "page" : null)"><partial name="_Icon" model="m.Icono" /><span class="nav-label">@m.Nombre</span>@if(pendientes>0){<span class="nav-count" aria-label="@pendientes actividades requieren atención">@(pendientes>99?"99+":pendientes.ToString())</span>}</a>
+        <form asp-area="" asp-controller="Preferencias" asp-action="Favorito" method="post" class="nav-pin-form @(favorito?"is-pinned":"")"><input type="hidden" name="moduloId" value="@m.Id"/><input type="hidden" name="returnUrl" value="@(Context.Request.PathBase+Context.Request.Path+Context.Request.QueryString)"/><button type="submit" class="nav-pin" aria-pressed="@(favorito?"true":"false")" aria-label="@(favorito?"Quitar de favoritos: ":"Agregar a favoritos: ")@m.Nombre" title="@(favorito?"Quitar de favoritos":"Agregar a favoritos")"><partial name="_Icon" model="@("star")"/></button></form></div>
+    }
+    else
+    {
+        <span class="nav-entry nav-pending" aria-disabled="true" title="@m.Nombre — pendiente de implementación"><partial name="_Icon" model="m.Icono" /><span class="nav-label">@m.Nombre</span><span class="pending-dot" aria-label="Pendiente"></span></span>
+    }
+    </li>
+}

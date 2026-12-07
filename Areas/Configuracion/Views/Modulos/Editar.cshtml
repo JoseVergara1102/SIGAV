@@ -1,0 +1,20 @@
+﻿@model Sigav.Areas.Configuracion.Models.ModuloEdicion
+@{ViewData["Title"]=Model.Id==0?"Crear módulo":"Editar módulo";}
+<div class="page-heading"><div><div class="eyebrow">CATÁLOGO DE NAVEGACIÓN</div><h1>@ViewData["Title"]</h1><p>La estructura admite múltiples niveles. Las funciones pendientes no generarán enlaces operativos.</p></div></div>
+<partial name="_Mensajes" />
+<form asp-action="@(Model.Id==0?"Registrar":"Editar")" method="post" class="surface-card" data-confirm="¿Guardar los cambios de navegación? Se aplicarán en la siguiente solicitud.">
+<input asp-for="Id" type="hidden" /><input asp-for="Version" type="hidden" /><div asp-validation-summary="All" class="text-danger mb-3" role="alert"></div>
+<div class="row g-4">
+<div class="col-md-6"><label asp-for="Codigo" class="form-label">Código estable</label><input asp-for="Codigo" class="form-control" readonly="@(Model.Id!=0)" /><span asp-validation-for="Codigo" class="text-danger"></span><div class="form-text">Por ejemplo: th.empleados. Se usa para validar permisos.</div></div>
+<div class="col-md-6"><label asp-for="Nombre" class="form-label"></label><input asp-for="Nombre" class="form-control" /><span asp-validation-for="Nombre" class="text-danger"></span></div>
+<div class="col-12"><label asp-for="Descripcion" class="form-label">Descripción</label><textarea asp-for="Descripcion" class="form-control" rows="2"></textarea></div>
+<div class="col-md-6"><label asp-for="PadreId" class="form-label">Módulo padre</label><select asp-for="PadreId" asp-items="ViewBag.Padres" class="form-select"><option value="">Sin padre (raíz)</option></select><span asp-validation-for="PadreId" class="text-danger"></span></div>
+<div class="col-md-3"><label asp-for="Icono" class="form-label">Icono Lucide</label><select asp-for="Icono" class="form-select">@foreach(string icono in ViewBag.Iconos??Array.Empty<string>()){<option value="@icono">@icono</option>}</select></div>
+<div class="col-md-3"><label asp-for="Orden" class="form-label"></label><input asp-for="Orden" class="form-control" min="0" /></div>
+<div class="col-12"><h2 class="form-section-title">Destino en la aplicación</h2><p class="form-text">La ruta debe existir en el proyecto. Deja los campos vacíos para un grupo de navegación. Registrar una ruta no crea su funcionalidad.</p></div>
+<div class="col-md-4"><label asp-for="Area" class="form-label">Área</label><input asp-for="Area" class="form-control" /></div><div class="col-md-4"><label asp-for="Controlador" class="form-label"></label><input asp-for="Controlador" class="form-control" /></div><div class="col-md-4"><label asp-for="Accion" class="form-label">Acción</label><input asp-for="Accion" class="form-control" /></div>
+<div class="col-12 settings-toggles"><label class="form-check"><input asp-for="Activo" class="form-check-input" /><span>Activo</span></label><label class="form-check"><input asp-for="Visible" class="form-check-input" /><span>Visible en menú</span></label><label class="form-check"><input asp-for="Implementado" class="form-check-input" /><span>Implementado</span></label></div>
+<div class="col-12"><div class="alert alert-light border small mb-0">Desactivar un padre bloquea también el acceso a sus descendientes. Ocultar una opción solo cambia su visibilidad; el acceso por URL sigue sujeto a sus permisos.</div></div>
+<div class="col-12 form-actions"><a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a><button type="submit" class="btn btn-primary">Guardar módulo</button></div>
+</div></form>
+@section Scripts{<partial name="_ValidationScriptsPartial" />}

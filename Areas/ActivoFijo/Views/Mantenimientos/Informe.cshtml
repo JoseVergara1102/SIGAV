@@ -1,0 +1,5 @@
+@model Sigav.Areas.TalentoHumano.Models.ReporteInstitucional
+@{Layout="~/Views/Shared/Reportes/_LayoutReporte.cshtml";}
+<section class="report-title"><h2>@Model.Titulo</h2><p>@Model.Subtitulo</p></section>
+@foreach(var p in Model.Parrafos){<p class="report-paragraph">@p</p>}
+<h3>Comprobaciones técnicas</h3><table><thead><tr>@foreach(var c in Model.Columnas){<th>@c</th>}</tr></thead><tbody>@foreach(var row in Model.Filas){<tr>@foreach(var c in row){<td>@c</td>}</tr>}</tbody></table>@if(Model.Filas.Count==0){<p>Sin comprobaciones por actividad registradas para esta orden.</p>}

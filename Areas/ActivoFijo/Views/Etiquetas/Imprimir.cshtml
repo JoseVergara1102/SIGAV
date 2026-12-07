@@ -1,0 +1,4 @@
+@model EtiquetasAf
+@{Layout="~/Views/Shared/Reportes/_LayoutReporte.cshtml";}
+<style>.labels{display:grid;grid-template-columns:repeat(2,1fr);gap:10mm}.asset-label{border:1px solid #bcc9d1;padding:4mm;text-align:center;break-inside:avoid;min-width:0}.asset-label svg{width:100%;max-width:72mm;height:12mm}.asset-label strong{display:block;font-size:13px}.asset-label small{display:block;font-size:10px;overflow-wrap:anywhere}</style>
+<h2>@Model.Titulo</h2><div class="labels">@foreach(var e in Model.Equipos){<section class="asset-label"><small>@Model.Institucion.Nombre</small><strong>Activo fijo · @AfUi.Nombre</strong>@Html.Raw(CodigoBarrasAf.Svg(e.Codigo))<strong>@e.Codigo</strong><small>@e.Nombre · @e.Marca @e.Modelo</small><small>Serie: @(e.Serie??"Sin serie")</small></section>}</div>@if(Model.Equipos.Count==0){<p>No se encontraron equipos para imprimir.</p>}

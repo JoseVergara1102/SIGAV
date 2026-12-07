@@ -1,0 +1,26 @@
+/* Interacciones compartidas de la aplicación. */
+@keyframes ui-enter{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes ui-spin{to{transform:rotate(360deg)}}
+.admin-app .main-content{animation:ui-enter .24s ease-out}
+.admin-app :is(.btn,.icon-button,.form-control,.form-select,.list-group-item){transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+@media(hover:hover){.admin-app .btn:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 4px 12px #102c4612}.admin-app .btn:not(:disabled):active{transform:translateY(0)}}
+.admin-app .btn[data-busy]{cursor:wait;opacity:.82}
+.admin-app .btn[data-busy]::before{content:"";width:14px;height:14px;flex:0 0 14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ui-spin .75s linear infinite}
+.admin-app :is(.surface-card,.af-card,.systems-kpi,.dashboard-kpi){transition:border-color .2s ease,box-shadow .2s ease}
+.admin-app fieldset{transition:border-color .2s ease,box-shadow .2s ease}
+.admin-app fieldset:focus-within{border-color:color-mix(in srgb,var(--brand) 45%,var(--line))}
+.admin-app :is(.form-control,.form-select):focus-visible{outline:2px solid color-mix(in srgb,var(--brand) 40%,transparent);outline-offset:2px}
+.admin-app .ui-invalid{border-color:var(--bs-danger,#dc3545)!important;box-shadow:0 0 0 3px #dc354512}
+.admin-app .table tbody tr{transition:background-color .15s ease}
+.ui-form-nav{display:flex;flex-wrap:wrap;gap:7px;padding:14px;margin-bottom:18px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.ui-form-nav>span{flex-basis:100%;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.ui-form-nav button{border:1px solid var(--line);border-radius:20px;background:var(--surface-soft);color:var(--ink);font-size:12px;padding:7px 12px;text-align:left;transition:background .18s,border-color .18s}
+.ui-form-nav button:hover,.ui-form-nav button[aria-current=true]{background:color-mix(in srgb,var(--brand) 10%,var(--surface));border-color:var(--brand);color:var(--ink)}
+.ui-section-target{scroll-margin-top:100px}
+.ui-back-top{position:fixed;right:22px;bottom:24px;z-index:1025;width:42px;height:42px;padding:0;border-radius:14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 5px 20px #102c4620}
+.ui-back-top[hidden],.ui-notice[hidden]{display:none!important}
+.ui-notice{position:fixed;right:22px;bottom:80px;z-index:1085;display:flex;align-items:center;gap:16px;max-width:min(420px,calc(100vw - 32px));padding:15px 18px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;box-shadow:0 8px 30px #102c4626;animation:ui-enter .2s ease-out}
+.ui-notice p{margin:0;font-size:13px}.ui-notice button{flex-shrink:0}
+@media(max-width:600px){.ui-form-nav{padding:10px}.ui-form-nav button{font-size:11px}.ui-back-top{right:16px;bottom:18px}.ui-notice{right:16px;bottom:74px}}
+@media(prefers-reduced-motion:reduce){.admin-app .main-content,.admin-app .btn[data-busy]::before,.ui-notice{animation:none}.admin-app :is(.btn,.icon-button,.form-control,.form-select,.list-group-item,fieldset,.table tbody tr,.surface-card,.af-card,.systems-kpi,.dashboard-kpi),.ui-form-nav button{transition:none}.admin-app .btn:hover{transform:none}}
+@media print{.ui-form-nav,.ui-back-top,.ui-notice{display:none!important}.admin-app .main-content{animation:none}}

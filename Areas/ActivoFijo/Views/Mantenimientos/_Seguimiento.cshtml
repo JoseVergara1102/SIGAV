@@ -1,0 +1,12 @@
+<section class="af-card mb-3" aria-label="Seguimiento de órdenes">
+<h2>@(ViewBag.Supervisor is true?"Seguimiento del equipo técnico":ViewBag.MisOrdenes is true?"Mi seguimiento técnico":"Seguimiento de mantenimientos")</h2>
+<div class="af-actions"><span class="af-tag">Pendientes: @ViewBag.Pendientes</span><span class="af-tag">Sin recibir: @ViewBag.SinRecibir</span><span class="af-tag">Vencidas: @ViewBag.Vencidas</span></div>
+<p class="af-table-note">Los totales corresponden al alcance y responsable seleccionados, antes de filtrar por estado o seguimiento.</p>
+@if(ViewBag.CargaTecnicos is List<SeguimientoTecnicoAf> carga){
+ <h3>Carga de trabajo por responsable</h3>
+ @if(carga.Count==0){<p>No hay órdenes pendientes en este alcance.</p>}
+ else{<div class="table-responsive"><table class="table"><thead><tr><th>Responsable</th><th>Pendientes</th><th>Sin recibir</th><th>En curso</th><th>Vencidas</th></tr></thead><tbody>
+ @foreach(var tecnico in carga){<tr><td>@if(tecnico.UsuarioId.HasValue){<a asp-action="Index" asp-route-tecnicoId="@tecnico.UsuarioId" asp-route-misOrdenes="false" asp-route-equipoId="@ViewBag.EquipoId">@tecnico.Nombre</a>}else{@tecnico.Nombre <small class="d-block">Responsable externo o sin cuenta vinculada</small>}</td><td>@tecnico.Pendientes</td><td>@tecnico.SinRecibir</td><td>@tecnico.EnCurso</td><td>@tecnico.Vencidas</td></tr>}
+ </tbody></table></div>}
+}
+</section>

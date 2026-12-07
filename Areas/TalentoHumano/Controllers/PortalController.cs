@@ -1,0 +1,83 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Sigav.Areas.TalentoHumano.Models;
+using Sigav.Data;
+using Sigav.Models.Navegacion;
+using Sigav.Security;
+using Sigav.Services;
+using Sigav.Services.TalentoHumano;
+namespace Sigav.Areas.TalentoHumano.Controllers;
+[Modulo("th.portal")]
+public class PortalController(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,PortalThService portal,ArchivoThService archivos,ILogger<PortalController> logger):ThController(db,nav,th,logger)
+{
+ [HttpGet]public async Task<IActionResult>Index()=>View(await portal.Inicio());
+ [HttpGet]public async Task<IActionResult> MiGestion()
+ {
+  var e=await Th.MiEmpleado();if(e==null){TempData["Error"]="Tu cuenta necesita una ficha activa de colaborador vinculada.";return RedirectToAction(nameof(Index));}
+  ViewBag.Empleado=e;
+  return View(new GestionPersonalVista{
+   Vacaciones=await Db.ThVacaciones.AsNoTracking().Where(v=>v.EmpleadoId==e.Id).OrderByDescending(v=>v.Inicio).Take(100).ToListAsync(),
+   Prestamos=await Db.ThPrestamos.AsNoTracking().Include(p=>p.Abonos).Where(p=>p.EmpleadoId==e.Id).OrderByDescending(p=>p.Fecha).Take(100).ToListAsync(),
+   Certificados=await Db.ThCertificados.AsNoTracking().Where(c=>c.EmpleadoId==e.Id&&!c.Anulado).OrderByDescending(c=>c.Fecha).Take(100).ToListAsync()});
+ }
+ [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult> Certificado(int id)
+ {
+  var e=await Th.MiEmpleado();if(e==null)return NotFound();
+  var c=await Db.ThCertificados.AsNoTracking().SingleOrDefaultAsync(c=>c.Id==id&&c.EmpleadoId==e.Id&&!c.Anulado);if(c==null)return NotFound();
+  return View("~/Areas/TalentoHumano/Views/Certificados/Imprimir.cshtml",GestionLaboralService.Impresion(c));
+ }
+ [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult> AvisoVacaciones(int id)
+ {
+  var e=await Th.MiEmpleado();if(e==null)return NotFound();
+  var v=await Db.ThVacaciones.AsNoTracking().SingleOrDefaultAsync(v=>v.Id==id&&v.EmpleadoId==e.Id&&v.Estado==EstadoNovedad.Aprobada);if(v==null)return NotFound();
+  var r=await Th.Reporte("Comunicación de vacaciones",$"Registro VAC-{v.Id:D6}");r.Parrafos=[$"Colaborador: {e.NombreCompleto}. Identificación: {e.NumeroIdentificacion}.",$"Vacaciones aprobadas del {v.Inicio:dd/MM/yyyy} al {v.Fin:dd/MM/yyyy}. Días hábiles: {v.DiasHabiles:0.##}.",$"Período causado: {v.CausacionInicio:dd/MM/yyyy} a {v.CausacionFin:dd/MM/yyyy}. Reintegro: {v.Reintegro:dd/MM/yyyy}."];return Imprimir(r);
+ }
+ [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Cargar(){var e=await Th.MiEmpleado();if(e==null){TempData["Error"]="Tu cuenta necesita una ficha activa de colaborador vinculada.";return RedirectToAction(nameof(Index));}ViewBag.Portal=true;return View("~/Areas/TalentoHumano/Views/Documentos/Cargar.cshtml",new DocumentoCarga{EmpleadoId=e.Id});}
+ [HttpPost,Permiso(AccionPermiso.Crear),RequestSizeLimit(11*1024*1024)]public async Task<IActionResult>Cargar(DocumentoCarga x)
+ {
+  ViewBag.Portal=true;ThDocumento? file=null;
+  if(ModelState.IsValid)try{var e=await Th.ExigirMiEmpleado();x.EmpleadoId=e.Id;if(await Db.ThDocumentos.CountAsync(d=>d.EmpleadoId==e.Id&&d.Estado!=EstadoDocumento.Anulado)>=200)throw new ReglaThException("Has alcanzado 200 documentos activos. Contacta a Talento Humano para revisar tu archivo.");file=await archivos.Guardar(x.Archivo!,x.Titulo,x.Categoria,Nav.UsuarioId,e.Id,null);Db.ThDocumentos.Add(file);await Db.SaveChangesAsync();TempData["Mensaje"]="Archivo recibido. Talento Humano revisará el documento.";return RedirectToAction(nameof(Index));}catch(Exception ex)when(Controlado(ex)){if(file!=null)archivos.Descartar(file);Error(ex);}return View("~/Areas/TalentoHumano/Views/Documentos/Cargar.cshtml",x);
+ }
+ [HttpGet]public async Task<IActionResult>DescargarDocumento(int id)
+ {
+  var empleado=await Th.MiEmpleado();if(empleado==null)return NotFound();
+  var d=await Db.ThDocumentos.AsNoTracking().SingleOrDefaultAsync(d=>d.Id==id&&d.EmpleadoId==empleado.Id&&d.Estado!=EstadoDocumento.Anulado&&(d.Estado==EstadoDocumento.Aprobado||d.SubidoPorId==Nav.UsuarioId));if(d==null)return NotFound();
+  Response.Headers.CacheControl="private, no-store";Response.Headers["X-Content-Type-Options"]="nosniff";return PhysicalFile(archivos.Ruta(d),d.TipoContenido,d.NombreOriginal);
+ }
+ [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult>SolicitarDocumento(string tipo,string? detalle)=>Ejecutar(async()=>{
+  var e=await Th.ExigirMiEmpleado();if(string.IsNullOrWhiteSpace(tipo)||tipo.Length>100||detalle?.Length>500)throw new ReglaThException("Ingresa un tipo de documento y una descripción de hasta 500 caracteres.");
+  if(await Db.ThSolicitudes.CountAsync(s=>s.EmpleadoId==e.Id&&s.Estado=="Pendiente")>=20)throw new ReglaThException("Ya tienes 20 solicitudes pendientes. Espera su atención antes de registrar otra.");
+  Db.ThSolicitudes.Add(new(){EmpleadoId=e.Id,Tipo=tipo.Trim(),Detalle=detalle,Fecha=RelojTh.Ahora});await Db.SaveChangesAsync();},"Solicitud enviada a Talento Humano.");
+ [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>SolicitarAusencia(){try{var e=await Th.ExigirMiEmpleado();await Opciones();ViewBag.Portal=true;return View("~/Areas/TalentoHumano/Views/Ausentismo/Registrar.cshtml",new AusenciaEntrada{EmpleadoId=e.Id,Inicio=RelojTh.Hoy.ToDateTime(new TimeOnly(7,0)),Fin=RelojTh.Hoy.ToDateTime(new TimeOnly(15,0)),Horas=8});}catch(ReglaThException ex){TempData["Error"]=ex.Message;return RedirectToAction(nameof(Index));}}
+ [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>SolicitarAusencia(AusenciaEntrada x)
+ {
+  var e=await Th.MiEmpleado();if(e==null)return Forbid();x.EmpleadoId=e.Id;ModelState.Remove(nameof(x.EmpleadoId));
+  if(ModelState.IsValid)try{await Th.GuardarAusencia(x,e.Id);TempData["Mensaje"]="Novedad enviada para revisión.";return RedirectToAction(nameof(Index));}catch(Exception ex)when(Controlado(ex)){Error(ex);}await Opciones();ViewBag.Portal=true;return View("~/Areas/TalentoHumano/Views/Ausentismo/Registrar.cshtml",x);
+ }
+ [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Responder(int id){try{return View(await portal.Evaluacion(id));}catch(ReglaThException){return NotFound();}}
+ [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Responder(ResponderEvaluacion x)
+ {
+  if(ModelState.IsValid)try{await portal.Responder(x);TempData["Mensaje"]="Respuesta guardada correctamente.";return RedirectToAction(nameof(Index));}catch(Exception ex)when(Controlado(ex)){Error(ex);}
+  try{var m=await portal.Evaluacion(x.AsignacionId);x.Asignacion=m.Asignacion;x.Preguntas=m.Preguntas;if(!x.Respuestas.Select(r=>r.PreguntaId).Order().SequenceEqual(m.Respuestas.Select(r=>r.PreguntaId).Order()))x.Respuestas=m.Respuestas;return View(x);}catch(ReglaThException){return NotFound();}
+ }
+ [HttpGet]public async Task<IActionResult>Induccion(int id){try{return View(await portal.Induccion(id));}catch(ReglaThException){return NotFound();}}
+ [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult>CompletarPaso(int asignacionId,int pasoId,string? respuesta,bool leido)=>Ejecutar(async()=>{if(respuesta?.Length>100)throw new ReglaThException("La respuesta admite hasta 100 caracteres.");await portal.CompletarPaso(asignacionId,pasoId,respuesta,leido);},"Paso completado.","Induccion",new{id=asignacionId});
+ [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult>Constancia()
+ {
+  var e=await Th.MiEmpleado();if(e==null)return NotFound();var hoy=RelojTh.Hoy;
+  var c=await Db.ThContratos.AsNoTracking().Where(c=>c.EmpleadoId==e.Id&&c.Estado==EstadoContrato.Activo&&c.Inicio<=hoy&&(c.Fin==null||c.Fin>=hoy)).OrderByDescending(c=>c.Inicio).FirstOrDefaultAsync();
+  if(c==null){TempData["Error"]="No tienes un contrato vigente registrado para generar la constancia. Puedes solicitar el documento a Talento Humano.";return RedirectToAction(nameof(Index));}
+  var r=await Th.Reporte("Constancia de vinculación");r.Parrafos=[$"Se deja constancia de que {e.NombreCompleto}, identificado(a) con {e.TipoIdentificacion.codigo} {e.NumeroIdentificacion}, se encuentra registrado(a) en esta institución en el cargo de {e.Cargo?.Nombre??"pendiente de asignación"}.",$"Contrato número {c.Numero}, tipo {c.Tipo.Texto()}, con fecha de inicio {c.Inicio:dd/MM/yyyy}"+(c.Fin.HasValue?$" y finalización {c.Fin:dd/MM/yyyy}.":" y sin fecha final registrada."),$"Se expide a solicitud del colaborador el {RelojTh.Hoy:dd/MM/yyyy}."];
+  r.Nota="Generado con los datos vigentes del sistema. Para obtener una constancia firmada, utiliza la solicitud de documentos del portal.";return Imprimir(r);
+ }
+ [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult>ConstanciaInduccion(int id)
+ {
+  InduccionColaborador model;try{model=await portal.Induccion(id);}catch(ReglaThException){return NotFound();}
+  if(model.Asignacion.Completada==null||model.Completados.Count!=model.Pasos.Count)return NotFound();var e=await Th.ExigirMiEmpleado();var r=await Th.Reporte("Constancia de finalización de inducción");r.Parrafos=[$"{e.NombreCompleto}, identificación {e.TipoIdentificacion.codigo} {e.NumeroIdentificacion}, completó la ruta «{model.Asignacion.Ruta.Titulo}».",$"Finalización registrada el {RelojTh.Fecha(model.Asignacion.Completada.Value)}. Pasos completados: {model.Pasos.Count}."];r.Nota="Constancia generada a partir del progreso registrado en el portal institucional.";return Imprimir(r);
+ }
+ [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult>MisTurnos(DateOnly? mes)
+ {
+  var e=await Th.MiEmpleado();if(e==null)return NotFound();var m=mes??RelojTh.Hoy;var inicio=RelojTh.Inicio(new DateOnly(m.Year,m.Month,1));var fin=inicio.AddMonths(1);var rows=await Db.ThTurnos.AsNoTracking().Where(t=>t.EmpleadoId==e.Id&&!t.Anulado&&t.Inicio<fin&&t.Fin>inicio).OrderBy(t=>t.Inicio).ToListAsync();var r=await Th.Reporte("Programación individual de turnos",e.NombreCompleto+" · "+e.NumeroIdentificacion+" · "+inicio.ToString("yyyy-MM"));r.Columnas=["Tipo","Inicio","Fin","Descanso (min)"];r.Filas=rows.Select(t=>new List<string>{t.Tipo,RelojTh.Fecha(t.Inicio),RelojTh.Fecha(t.Fin),t.DescansoMinutos.ToString()}).ToList();return Imprimir(r);
+ }
+}
+

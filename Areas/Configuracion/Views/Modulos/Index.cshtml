@@ -1,0 +1,11 @@
+﻿@model Sigav.Areas.Configuracion.Models.ModulosLista
+@inject Sigav.Services.NavegacionService Nav
+@{ViewData["Title"]=Model.Submodulos?"Gestión de submódulos":"Gestión de módulos";var codigo=Model.Submodulos?"cfg.submodulos":"cfg.modulos";}
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · NAVEGACIÓN</div><h1>@ViewData["Title"]</h1><p>Organiza los procesos, sus rutas y su disponibilidad.</p></div>@if(await Nav.PuedeAsync(codigo,Sigav.Models.Navegacion.AccionPermiso.Crear)){<a class="btn btn-primary" asp-action="Registrar"><partial name="_Icon" model="@("plus")" /> Nuevo @(Model.Submodulos?"submódulo":"módulo")</a>}</div>
+<partial name="_Mensajes" />
+<div class="surface-card p-0"><div class="table-toolbar"><span>Catálogo de navegación</span><input class="form-control table-search" type="search" placeholder="Filtrar por nombre o código..." aria-label="Filtrar módulos" data-table-filter="modulesTable" /></div><div class="table-responsive"><table class="table align-middle" id="modulesTable"><thead><tr><th>Módulo</th><th>Padre</th><th>Orden</th><th>Disponibilidad</th><th>Ruta MVC</th><th></th></tr></thead><tbody>
+@foreach(var m in Model.Modulos.Where(m=>!Model.Submodulos||m.PadreId!=null))
+{
+    <tr><td><div class="table-module"><span class="quicklink-icon"><partial name="_Icon" model="m.Icono" /></span><div><strong>@m.Nombre</strong><small>@m.Codigo</small></div></div></td><td>@(Model.Modulos.FirstOrDefault(p=>p.Id==m.PadreId)?.Nombre??"Raíz")</td><td>@m.Orden</td><td><span class="badge @(m.Activo?"badge-active":"badge-muted")">@(m.Activo?"Activo":"Inactivo")</span>@if(!m.Implementado){<span class="badge badge-pending">Pendiente</span>}@if(!m.Visible){<span class="badge badge-muted">Oculto</span>}</td><td><small class="text-muted">@(m.Controlador==null?"Grupo":$"{m.Area}/{m.Controlador}/{m.Accion}")</small></td><td>@if(await Nav.PuedeAsync(codigo,Sigav.Models.Navegacion.AccionPermiso.Editar)){<a class="btn btn-sm btn-outline-secondary" asp-action="Editar" asp-route-id="@m.Id" aria-label="Editar @m.Nombre"><partial name="_Icon" model="@("pencil")" /> Editar</a>}</td></tr>
+}
+</tbody></table></div></div>

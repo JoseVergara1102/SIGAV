@@ -1,0 +1,8 @@
+@model Sigav.Models.Rol
+@{ViewData["Title"]="Editar rol";}
+<h1 class="h3">Editar rol</h1><partial name="_Mensajes"/>
+<form method="post" class="surface-card p-4 col-lg-6">
+<div asp-validation-summary="All" class="text-danger"></div><input type="hidden" asp-for="idRol"/><input type="hidden" name="nombreOriginal" value="@Model.nombre"/><input type="hidden" name="estadoOriginal" value="@Model.estado.ToString()"/>
+<div class="mb-3"><label asp-for="nombre" class="form-label"></label><input asp-for="nombre" class="form-control" maxlength="50" required/></div>
+<div class="form-check mb-3"><input asp-for="estado" class="form-check-input"/><label asp-for="estado" class="form-check-label">Activo (desmarca para desactivar)</label></div>
+<button class="btn btn-primary">Guardar cambios</button> <a asp-action="Index" class="btn btn-outline-secondary">Volver</a></form>

@@ -1,0 +1,8 @@
+@model RegistroAdministracionAf
+@{ViewData["Title"]="Eliminar registro";}
+<section class="af-hero"><span class="af-eyebrow">Activo fijo / @AfUi.Nombre / Administrador</span><h1>Eliminar registro</h1><p>@Model.Nombre · ID @Model.Id</p></section><partial name="_Avisos"/>
+<form method="post" class="af-card"><input type="hidden" name="tipo" value="@Model.Tipo"/><input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="huella" value="@Model.Huella"/>
+<div class="alert alert-danger">La eliminación es definitiva e incluye los registros relacionados que aparecen a continuación. La auditoría administrativa se conserva. Para conservar el historial, utiliza la desactivación o el cierre correspondiente.</div>
+<div class="table-responsive"><table class="table"><thead><tr><th>Registros que se eliminarán</th><th>Cantidad</th></tr></thead><tbody>@foreach(var r in Model.Relacionados){<tr><td>@r.Key</td><td>@r.Value</td></tr>}</tbody></table></div>
+<label class="form-label" for="confirmacion">Escribe ELIMINAR para confirmar</label><input id="confirmacion" name="confirmacion" class="form-control mb-3" pattern="ELIMINAR" autocomplete="off" required/>
+<button class="btn btn-danger">Eliminar definitivamente</button> <a asp-action="Index" asp-route-tipo="@Model.Tipo" class="btn btn-outline-secondary">Cancelar</a></form>

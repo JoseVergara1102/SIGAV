@@ -1,0 +1,102 @@
+using Microsoft.EntityFrameworkCore;
+using Sigav.Areas.TalentoHumano.Models;
+using Sigav.Data;
+using Sigav.Models.Navegacion;
+using System.Text.Json;
+namespace Sigav.Services.TalentoHumano;
+public class GestionLaboralService(SigavSeguridadContext db,TalentoHumanoService th,NavegacionService nav)
+{
+ public async Task<FirmanteActual> FirmanteSesion()
+ {
+  var u=await db.Usuarios.AsNoTracking().SingleOrDefaultAsync(u=>u.idCliente==nav.UsuarioId&&u.estado)??throw new ReglaThException("La sesión del firmante no está disponible.");
+  var e=await db.ThEmpleados.AsNoTracking().Include(e=>e.Cargo).SingleOrDefaultAsync(e=>e.UsuarioId==u.idCliente);
+  var cargo=e?.Cargo is {Activo:true}?e.Cargo:null;
+  var nombre=!string.IsNullOrWhiteSpace(u.nombre)?u.nombre.Trim():e?.NombreCompleto??u.usuario;
+  return new(nombre,cargo?.Id,cargo?.Nombre,e?.FirmaImagen??u.FirmaImagen,e?.FirmaImagen!=null?e.FirmaTipo:u.FirmaTipo);
+ }
+ private static void Fecha(DateOnly fecha){if(fecha.Year<1900||fecha.Year>2100)throw new ReglaThException("Registra fechas válidas entre 1900 y 2100.");}
+ public async Task GuardarVacacion(ThVacacion x)
+ {
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  await th.ExigirEmpleado(x.EmpleadoId);
+  foreach(var f in new[]{x.CausacionInicio,x.CausacionFin,x.Inicio,x.Fin,x.Reintegro})Fecha(f);
+  if(x.CausacionFin<x.CausacionInicio||x.Fin<x.Inicio||x.Reintegro<=x.Fin||x.DiasHabiles<=0||x.DiasHabiles>x.Fin.DayNumber-x.Inicio.DayNumber+1)throw new ReglaThException("Revisa el período de causación, los días de disfrute y el reintegro posterior a la finalización.");
+  if(await db.ThVacaciones.AnyAsync(v=>v.EmpleadoId==x.EmpleadoId&&v.Estado!=EstadoNovedad.Anulada&&v.Inicio<=x.Fin&&v.Fin>=x.Inicio))throw new ReglaThException("El colaborador ya tiene vacaciones registradas que se superponen con estas fechas.");
+  db.ThVacaciones.Add(new(){EmpleadoId=x.EmpleadoId,CausacionInicio=x.CausacionInicio,CausacionFin=x.CausacionFin,Inicio=x.Inicio,Fin=x.Fin,Reintegro=x.Reintegro,DiasHabiles=x.DiasHabiles,Observaciones=x.Observaciones,RegistradoPorId=nav.UsuarioId,Fecha=RelojTh.Ahora});
+  await db.SaveChangesAsync();await tx.CommitAsync();
+ }
+ public async Task EstadoVacacion(int id,string version,bool aprobar)
+ {
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  var v=await db.ThVacaciones.SingleOrDefaultAsync(v=>v.Id==id)??throw new ReglaThException("Período no encontrado.");th.Version(v,version);
+  if(aprobar){if(v.Estado!=EstadoNovedad.Pendiente)throw new ReglaThException("El período ya fue procesado.");await th.ExigirEmpleado(v.EmpleadoId);v.Estado=EstadoNovedad.Aprobada;}
+  else{if(v.Estado==EstadoNovedad.Anulada)throw new ReglaThException("El período ya está anulado.");v.Estado=EstadoNovedad.Anulada;}
+  await db.SaveChangesAsync();await tx.CommitAsync();
+ }
+ public async Task GuardarPrestamo(ThPrestamo x)
+ {
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  await th.ExigirEmpleado(x.EmpleadoId);Fecha(x.InicioDescuento);
+  if(!Enum.IsDefined(x.Tipo)||x.MontoTotal<=0||x.ValorCuota<=0||x.ValorCuota>x.MontoTotal||x.Cuotas<1||x.Cuotas>600||decimal.Round(x.ValorCuota,2)!=x.ValorCuota||decimal.Round(x.MontoTotal,2)!=x.MontoTotal)throw new ReglaThException("Revisa el valor total, las cuotas y el valor acordado por cuota (máximo dos decimales).");
+  if(x.ValorCuota*x.Cuotas<x.MontoTotal||x.ValorCuota*(x.Cuotas-1)>=x.MontoTotal)throw new ReglaThException("Las cuotas deben cubrir el total; únicamente la última cuota puede ser menor al valor habitual.");
+  var entidad=x.Entidad.Trim();var referencia=x.Referencia.Trim();
+  if(entidad.Length==0||referencia.Length==0)throw new ReglaThException("Registra la entidad y la referencia de la autorización.");
+  if(await db.ThPrestamos.AnyAsync(p=>p.EmpleadoId==x.EmpleadoId&&p.Entidad==entidad&&p.Referencia==referencia))throw new ReglaThException("Esta autorización ya fue registrada para el colaborador.");
+  db.ThPrestamos.Add(new(){EmpleadoId=x.EmpleadoId,Tipo=x.Tipo,Entidad=entidad,Referencia=referencia,MontoTotal=x.MontoTotal,Cuotas=x.Cuotas,ValorCuota=x.ValorCuota,InicioDescuento=x.InicioDescuento,Observaciones=x.Observaciones,RegistradoPorId=nav.UsuarioId,Fecha=RelojTh.Ahora});
+  await db.SaveChangesAsync();await tx.CommitAsync();
+ }
+ public async Task EstadoPrestamo(int id,string version,bool aprobar)
+ {
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  var p=await db.ThPrestamos.Include(p=>p.Abonos).SingleOrDefaultAsync(p=>p.Id==id)??throw new ReglaThException("Obligación no encontrada.");th.Version(p,version);
+  if(aprobar){if(p.Estado!=EstadoNovedad.Pendiente)throw new ReglaThException("La obligación ya fue procesada.");await th.ExigirEmpleado(p.EmpleadoId);p.Estado=EstadoNovedad.Aprobada;}
+  else{if(p.Abonos.Any(a=>!a.Anulado))throw new ReglaThException("Anula primero los abonos registrados para anular la obligación.");p.Estado=EstadoNovedad.Anulada;}
+  await db.SaveChangesAsync();await tx.CommitAsync();
+ }
+ public async Task Abonar(int id,ThAbonoPrestamo x)
+ {
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  var p=await db.ThPrestamos.Include(p=>p.Abonos).SingleOrDefaultAsync(p=>p.Id==id&&p.Estado==EstadoNovedad.Aprobada)??throw new ReglaThException("Selecciona una obligación aprobada.");
+  Fecha(x.FechaPago);
+  if(x.FechaPago>RelojTh.Hoy||x.FechaPago<p.InicioDescuento||x.Valor<=0||decimal.Round(x.Valor,2)!=x.Valor||x.Valor>p.Saldo||string.IsNullOrWhiteSpace(x.Referencia))throw new ReglaThException("Revisa la fecha, la referencia y el valor del abono. No puede superar el saldo ni registrarse en una fecha futura.");
+  if(p.Abonos.Any(a=>!a.Anulado&&a.Referencia==x.Referencia.Trim()))throw new ReglaThException("Ya existe un abono con esta referencia.");
+  db.ThAbonosPrestamo.Add(new(){PrestamoId=id,FechaPago=x.FechaPago,Valor=x.Valor,Referencia=x.Referencia.Trim(),Observacion=x.Observacion,RegistradoPorId=nav.UsuarioId});
+  await db.SaveChangesAsync();await tx.CommitAsync();
+ }
+ public async Task<CertificadoEntrada> Borrador(int empleadoId,string tipo,int? solicitudId=null)
+ {
+  if(!TiposCertificado.Todos.Contains(tipo))tipo="Otro certificado o carta";
+  var e=await db.ThEmpleados.AsNoTracking().Include(e=>e.TipoIdentificacion).Include(e=>e.Cargo).SingleOrDefaultAsync(e=>e.Id==empleadoId)??throw new ReglaThException("Colaborador no encontrado.");
+  var texto=$"Se hace constar que {e.NombreCompleto}, identificado(a) con {e.TipoIdentificacion.codigo} número {e.NumeroIdentificacion}, figura en los registros institucionales con el cargo {e.Cargo?.Nombre??"pendiente de asignación"} y fecha de ingreso {e.FechaIngreso:dd/MM/yyyy}.";
+  var c=await db.ThContratos.AsNoTracking().Where(c=>c.EmpleadoId==e.Id&&c.Estado!=EstadoContrato.Anulado).OrderByDescending(c=>c.Inicio).FirstOrDefaultAsync();
+  if(tipo=="Certificado laboral"&&c!=null)texto+=$"\n\nContrato registrado: {c.Tipo.Texto()}, número {c.Numero}, con fecha de inicio {c.Inicio:dd/MM/yyyy}"+(c.Fin.HasValue?$" y fecha final {c.Fin:dd/MM/yyyy}.":" sin fecha final registrada.");
+  if(tipo=="Certificado de vacaciones")
+  {
+   var v=await db.ThVacaciones.AsNoTracking().Where(v=>v.EmpleadoId==e.Id&&v.Estado==EstadoNovedad.Aprobada).OrderByDescending(v=>v.Inicio).FirstOrDefaultAsync();
+   if(v!=null)texto+=$"\n\nPeríodo de vacaciones aprobado: {v.Inicio:dd/MM/yyyy} a {v.Fin:dd/MM/yyyy}, por {v.DiasHabiles:0.##} días hábiles registrados. Reintegro: {v.Reintegro:dd/MM/yyyy}.";
+  }
+  if(tipo!="Certificado laboral"&&tipo!="Certificado de vacaciones")texto+="\n\n[Completa aquí la información que la institución va a certificar o recomendar, previa verificación.]";
+  texto+="\n\nSe expide a solicitud del interesado para los fines indicados.";
+  return new(){EmpleadoId=e.Id,Tipo=tipo,Titulo=tipo,Contenido=texto,SolicitudId=solicitudId};
+ }
+ public async Task<ThCertificado> Emitir(CertificadoEntrada x)
+ {
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  var firmante=await FirmanteSesion();
+  var cargo=firmante.Cargo;
+  if(firmante.CargoId==null) cargo=await db.ThCargos.AsNoTracking().Where(c=>c.Id==x.CargoFirmanteId&&c.Activo).Select(c=>c.Nombre).SingleOrDefaultAsync();
+  if(string.IsNullOrWhiteSpace(cargo))throw new ReglaThException("Selecciona un cargo activo del sistema para el firmante.");
+  x.Firmante=firmante.Nombre;x.CargoFirmante=cargo;
+  if(!await db.ThEmpleados.AnyAsync(e=>e.Id==x.EmpleadoId))throw new ReglaThException("Selecciona un colaborador registrado.");
+  if(!TiposCertificado.Todos.Contains(x.Tipo)||string.IsNullOrWhiteSpace(x.Titulo)||string.IsNullOrWhiteSpace(x.Contenido)||string.IsNullOrWhiteSpace(x.Firmante)||string.IsNullOrWhiteSpace(x.CargoFirmante)||x.Contenido.Contains("[Completa aquí"))throw new ReglaThException("Revisa el tipo, el contenido definitivo y los datos de quien firma. Completa los textos pendientes del borrador.");
+  ThSolicitudDocumento? solicitud=null;
+  if(x.SolicitudId.HasValue){solicitud=await db.ThSolicitudes.SingleOrDefaultAsync(s=>s.Id==x.SolicitudId&&s.EmpleadoId==x.EmpleadoId&&s.Estado=="Pendiente")??throw new ReglaThException("La solicitud ya fue atendida o pertenece a otro colaborador.");}
+  var institucion=await db.Instituciones.AsNoTracking().OrderBy(i=>i.Id).FirstAsync();
+  var certificado=new ThCertificado{EmpleadoId=x.EmpleadoId,Numero="CERT-"+RelojTh.Hoy.Year+"-"+Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),Tipo=x.Tipo,Titulo=x.Titulo.Trim(),Destinatario=x.Destinatario,Contenido=x.Contenido.Trim(),Firmante=x.Firmante.Trim(),CargoFirmante=x.CargoFirmante.Trim(),InstitucionJson=JsonSerializer.Serialize(institucion),Fecha=RelojTh.Ahora,EmitidoPorId=nav.UsuarioId,SolicitudId=x.SolicitudId};
+  certificado.FirmaImagen=firmante.FirmaImagen?.ToArray();certificado.FirmaTipo=firmante.FirmaTipo;
+  db.ThCertificados.Add(certificado);
+  if(solicitud!=null){solicitud.Estado="Atendida";solicitud.Respuesta="Documento emitido. Disponible en Mis certificados y cartas del portal.";}
+  await db.SaveChangesAsync();await tx.CommitAsync();return certificado;
+ }
+ public static CertificadoImpresion Impresion(ThCertificado c)=>new(){Certificado=c,Institucion=JsonSerializer.Deserialize<Institucion>(c.InstitucionJson)??new()};
+}

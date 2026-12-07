@@ -1,0 +1,7 @@
+@model string
+@{var rutas=Context.Request.Query.ToDictionary(p=>p.Key,p=>p.Value.ToString());if(ViewContext.RouteData.Values["id"] is object id)rutas["id"]=id.ToString()!;}
+<div class="th-report-actions">
+@if(await Nav.PuedeAsync(Model,AccionPermiso.Imprimir)){<a class="btn btn-outline-secondary btn-sm" asp-action="Reporte" asp-all-route-data="rutas" target="_blank" rel="noopener">HTML / PDF</a>}
+@if(await Nav.PuedeAsync(Model,AccionPermiso.Exportar)){<a class="btn btn-outline-secondary btn-sm" asp-action="Exportar" asp-all-route-data="rutas">Excel</a>}
+</div>
+

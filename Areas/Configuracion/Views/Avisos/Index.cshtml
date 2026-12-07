@@ -1,0 +1,4 @@
+@model List<AvisoInstitucional>
+@{ViewData["Title"]="Avisos institucionales";}
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · COMUNICACIÓN</div><h1>Avisos institucionales</h1><p>Publica y administra los mensajes de la barra de notificaciones.</p></div>@if(await Nav.PuedeAsync("cfg.avisos",AccionPermiso.Crear)){<a asp-action="Registrar" class="btn btn-primary">Crear aviso</a>}</div><partial name="_Mensajes"/>
+<div class="surface-card table-responsive"><table class="table"><thead><tr><th>Aviso</th><th>Fecha</th><th>Estado</th><th></th></tr></thead><tbody>@foreach(var x in Model){<tr><td><strong>@x.Titulo</strong><p>@x.Contenido</p></td><td>@x.Fecha.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm")</td><td>@(x.Activo?"Publicado":"Inactivo")</td><td>@if(await Nav.PuedeAsync("cfg.avisos",AccionPermiso.Editar)){<a asp-action="Editar" asp-route-id="@x.Id" class="btn btn-sm btn-outline-secondary">Editar</a>}</td></tr>}</tbody></table></div>

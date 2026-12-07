@@ -1,0 +1,5 @@
+@model ThRutaInduccion
+@{ViewData["Title"]="Crear ruta de inducción";}
+<div class="page-heading"><div><div class="eyebrow">APRENDIZAJE · INDUCCIÓN VIRTUAL</div><h1>Crear ruta</h1><p>Después podrás agregar los pasos y publicar el contenido.</p></div></div><partial name="_Mensajes" /><form asp-action="Registrar" method="post" class="surface-card form-surface"><div asp-validation-summary="All" class="text-danger" role="alert"></div><div class="mb-3"><label asp-for="Titulo" class="form-label">Título</label><input asp-for="Titulo" class="form-control" /></div><div class="mb-4"><label asp-for="Descripcion" class="form-label">Descripción</label><textarea asp-for="Descripcion" rows="4" class="form-control"></textarea></div><div class="form-actions"><a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a><button class="btn btn-primary">Crear ruta</button></div></form>
+@section Scripts{<partial name="_ValidationScriptsPartial" />}
+

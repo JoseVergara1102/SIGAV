@@ -1,0 +1,7 @@
+@model Sigav.Areas.TalentoHumano.Models.ReporteInstitucional
+@{Layout="~/Views/Shared/Reportes/_LayoutReporte.cshtml";ViewData["Title"]=Model.Titulo;}
+<section class="report-title"><h2>@Model.Titulo</h2>@if(Model.Subtitulo!=null){<p>@Model.Subtitulo</p>}</section>
+@foreach(var parrafo in Model.Parrafos){<p class="report-paragraph">@parrafo</p>}
+@if(Model.Columnas.Count>0){<div class="report-table-wrap"><table><thead><tr>@foreach(var columna in Model.Columnas){<th>@columna</th>}</tr></thead><tbody>@foreach(var fila in Model.Filas){<tr>@foreach(var celda in fila){<td>@celda</td>}</tr>}</tbody></table></div>@if(Model.Filas.Count==0){<p class="report-empty">No hay registros para el período o filtro seleccionado.</p>}}
+@if(Model.Nota!=null){<p class="report-note">@Model.Nota</p>}
+

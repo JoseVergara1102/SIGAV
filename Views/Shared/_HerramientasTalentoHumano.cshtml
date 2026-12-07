@@ -1,0 +1,2 @@
+@inject Sigav.Services.NavegacionService NavThAdmin
+@if(Context.GetRouteValue("area")?.ToString()=="TalentoHumano"&&Context.GetRouteValue("controller")?.ToString()!="Administracion"&&User.IsInRole("Administrador")&&await NavThAdmin.PuedeAsync("th.administracion")){<nav class="d-flex justify-content-end mb-3" aria-label="Administración de Talento Humano"><a asp-area="TalentoHumano" asp-controller="Administracion" asp-action="Index" class="btn btn-sm btn-outline-secondary">Administrar registros de Talento Humano</a></nav>}

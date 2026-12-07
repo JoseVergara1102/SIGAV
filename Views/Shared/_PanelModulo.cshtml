@@ -1,0 +1,6 @@
+﻿@model Sigav.Models.Navegacion.EntornoVista
+@{var grupo=Model.Breadcrumbs.FirstOrDefault();ViewData["Title"]=grupo?.Nombre??"Módulo institucional";var lista=Model.Menu.FirstOrDefault(n=>n.Modulo.Id==grupo?.Id);}
+<div class="page-heading"><div><div class="eyebrow">PROCESOS INSTITUCIONALES</div><h1>@grupo?.Nombre</h1><p>Un espacio preparado para centralizar la gestión de este proceso.</p></div><span class="subtle-badge">Desarrollo progresivo</span></div>
+<div class="surface-card mb-4"><div class="empty-state"><partial name="_Icon" model="@(grupo?.Icono??"folder")" /><h2>Estamos preparando este módulo</h2><p>Esta pantalla organiza los próximos procesos. Sus funcionalidades operativas e indicadores todavía no están implementados.</p></div></div>
+<div class="section-heading"><h2>Hoja de ruta del módulo</h2><span class="text-muted">Funciones pendientes</span></div>
+<div class="roadmap-grid">@if(lista!=null){@foreach(var n in lista.Hijos.Where(n=>!n.Modulo.Implementado)){<article class="roadmap-item"><partial name="_Icon" model="n.Modulo.Icono" /><span>@n.Modulo.Nombre</span><span class="subtle-badge">Pendiente</span></article>}}</div>

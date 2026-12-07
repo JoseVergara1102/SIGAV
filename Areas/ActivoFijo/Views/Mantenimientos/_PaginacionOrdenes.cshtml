@@ -1,0 +1,6 @@
+@{int pagina=ViewBag.Pagina;int paginas=ViewBag.Paginas;}
+<div class="listado-paginacion"><span role="status">@ViewBag.Total órdenes · Página @pagina de @paginas</span>
+<nav aria-label="Páginas de órdenes">
+@if(pagina>1){<a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-pagina="@(pagina-1)" asp-route-estado="@ViewBag.Estado" asp-route-equipoId="@ViewBag.EquipoId" asp-route-misOrdenes="@ViewBag.MisOrdenes" asp-route-tecnicoId="@ViewBag.TecnicoId" asp-route-seguimiento="@ViewBag.Seguimiento">Anterior</a>}
+@if(pagina<paginas){<a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-pagina="@(pagina+1)" asp-route-estado="@ViewBag.Estado" asp-route-equipoId="@ViewBag.EquipoId" asp-route-misOrdenes="@ViewBag.MisOrdenes" asp-route-tecnicoId="@ViewBag.TecnicoId" asp-route-seguimiento="@ViewBag.Seguimiento">Siguiente</a>}
+</nav></div>

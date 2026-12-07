@@ -1,0 +1,12 @@
+﻿@model Sigav.Areas.Configuracion.Models.PermisoEdicion
+@{ViewData["Title"]="Editar permisos";}
+<div class="page-heading"><div><div class="eyebrow">SEGURIDAD · PERMISOS</div><h1>Editar permisos</h1><p>@ViewBag.Rol / @ViewBag.Modulo</p></div></div>
+<partial name="_Mensajes" />
+<form asp-action="Editar" method="post" class="surface-card form-surface" data-confirm="¿Aplicar estos permisos? Los accesos del rol cambiarán en la siguiente solicitud."><input asp-for="RolId" type="hidden" /><input asp-for="ModuloId" type="hidden" /><input asp-for="Version" type="hidden" /><div asp-validation-summary="All" class="text-danger" role="alert"></div><p class="form-text">Consultar es necesario para habilitar las demás acciones. Las acciones futuras quedan preparadas, pero no crean funcionalidades.</p>
+<div class="permission-switches">
+@foreach(var name in Enum.GetNames<Sigav.Models.Navegacion.AccionPermiso>())
+{
+    var valor=(bool)typeof(Sigav.Areas.Configuracion.Models.PermisoEdicion).GetProperty(name)!.GetValue(Model)!;
+    <label class="permission-switch" for="@name"><span>@name</span><span class="form-check form-switch"><input id="@name" name="@name" type="checkbox" class="form-check-input" value="true" checked="@valor" /><input name="@name" type="hidden" value="false" /></span></label>
+}
+</div><div class="form-actions mt-4"><a class="btn btn-outline-secondary" asp-action="Index" asp-route-rolId="@Model.RolId">Cancelar</a><button class="btn btn-primary" type="submit">Guardar permisos</button></div></form>

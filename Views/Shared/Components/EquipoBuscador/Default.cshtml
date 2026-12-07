@@ -1,0 +1,6 @@
+@model Sigav.ViewComponents.BuscadorEquipoVista
+<div class="af-picker" data-af-picker data-modulo="@Model.Modulo" id="@Model.Id">
+<input type="hidden" name="@Model.Campo" value="@Model.Valor" data-af-value />
+<div class="input-group"><input class="form-control" value="@Model.Texto" readonly aria-label="Equipo elegido" data-af-text /><button class="btn btn-outline-primary" type="button" data-af-open>Buscar equipo</button><button class="btn btn-outline-secondary" type="button" data-af-clear aria-label="Quitar equipo">×</button></div>
+@if(Model.Obligatorio){<small class="text-body-secondary">Selecciona un equipo vigente mediante la búsqueda.</small>}
+</div>

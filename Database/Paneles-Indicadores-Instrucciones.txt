@@ -1,0 +1,76 @@
+PANELES OPERATIVOS E INDICADORES DE TICKETS POR ÁREA
+
+Los paneles de Inicio, Dashboard general, Configuración, Talento Humano, Calidad,
+Activo Fijo, Sistemas, Mantenimiento, Biomédica y Gestión de la Información muestran
+prioridades operativas según los permisos de consulta del usuario.
+No requieren migraciones ni cambios de datos para habilitarse.
+
+Prioridades:
+- Tickets abiertos con plazo de resolución vencido.
+- Contratos activos con fecha final vencida o próximos 30 días.
+- Colaboradores activos pendientes de cuenta y documentos por revisar.
+- Gestiones de calidad y compromisos vencidos, y responsables por completar.
+- Equipos críticos no operativos, órdenes de fecha anterior aún pendientes y planes
+  preventivos vencidos sin una orden abierta, separados por especialidad.
+- Compromisos de Sistemas fuera de plazo y respaldos fallidos o parciales del mes.
+- Usuarios con cambio inicial pendiente y cuentas activas de colaboradores inactivos.
+- Áreas sin acuerdos de servicio para todas las prioridades activas.
+Las tarjetas no se suman: varios avisos pueden corresponder al mismo registro.
+Inicio muestra hasta ocho señales, dando prioridad a riesgos y mayor volumen.
+
+Los paneles de las tres especialidades de Activo Fijo agregan cumplimiento del
+cronograma del mes, cierres efectivos del mes y cobertura de planes preventivos.
+El cumplimiento del cronograma incluye todas las fechas programadas del mes,
+excluye cancelados y refleja el estado actual, sin certificar puntualidad.
+
+Tickets > Panel:
+- Demanda del mes, abiertos acumulados, vencidos y esperas.
+- Abiertos sin agente, respuesta vencida, vencimientos en 24 horas y soluciones del mes.
+- Hasta seis abiertos para seguimiento, con fecha límite más antigua primero.
+
+Tickets > Indicadores por área:
+Ruta: /Tickets/Indicadores
+Por defecto: desde el primer día de hace cinco meses hasta hoy, en horario Colombia.
+Filtros por radicación y área. Incluye áreas autorizadas sin radicaciones en el período.
+
+Métricas: radicados, abiertos, resueltos, cancelados, vencidos, espera, sin asignar,
+sin primera respuesta, respuesta vencida, por vencer en 24 h, SLA respuesta y resolución,
+casos con reaperturas, número de reaperturas, tiempos medios, muestra de cada promedio,
+satisfacción, cobertura de valoraciones, valoraciones de 1 o 2 y alertas de datos.
+
+Gráficas: radicaciones y soluciones vigentes por mes, cumplimiento por área,
+antigüedad de pendientes, prioridades y categorías. Tabla de carga actual por agente.
+La tendencia presenta hasta los últimos doce meses del filtro, con tabla de respaldo.
+Las métricas superiores siguen incluyendo todo el período seleccionado.
+
+Reglas de cálculo:
+- Cohorte: casos radicados dentro del filtro, agrupados por área actual, con estado actual.
+- Respuesta evaluable: no cancelado, con primera respuesta o plazo de respuesta vencido.
+- Respuesta oportuna: fecha entre la radicación y el plazo de primera respuesta.
+- Resolución evaluable: no cancelado, resuelto/cerrado o con plazo de resolución vencido.
+- Resolución oportuna: resuelto/cerrado con fecha válida dentro del plazo.
+- Los vencidos pendientes permanecen en el denominador; los cancelados no lo mejoran.
+- Tiempos: horas calendario incluidas las esperas; se excluyen fechas negativas y
+  cancelados. La resolución solo usa fechas vigentes de casos resueltos/cerrados.
+- Promedio global: ponderado por muestras; satisfacción ponderada por valoraciones.
+- Reapertura reinicia la fecha vigente de resolución; la tendencia no cuenta todos los
+  ciclos históricos. El contador de reaperturas se presenta por separado.
+- Pendientes históricos: todos los abiertos autorizados, sin limitar fecha de radicación.
+- Soluciones del período: fecha de resolución vigente, aun si la radicación fue anterior.
+- Las cifras no son una fotografía histórica de cierre de mes. Se recalculan al consultar.
+
+Auditoría:
+- Desglose paginado y filtrado de casos vencidos, sin asignar, sin respuesta en plazo,
+  reabiertos, valoraciones bajas y alertas de fechas/cierres.
+- CSV de indicadores: incluye denominadores, muestras y fecha de corte.
+- CSV de metadatos: fechas, área, categoría, prioridad, estado, agente, reaperturas
+  y calificación. No incluye descripción, mensajes ni notas internas.
+- Exportaciones limitadas a las áreas con permiso de exportar. La consulta de un área
+  no concede automáticamente el derecho a exportarla.
+- Descarga de metadatos: máximo 50000 casos; se solicita reducir filtros si se supera.
+- Fórmulas de celdas CSV neutralizadas mediante la protección institucional existente.
+
+Verificación:
+  dotnet run --project Tests/ActivoFijo/ActivoFijoTests.csproj -c Release -- --auditoria-paneles
+  dotnet run --project Tests/ActivoFijo/ActivoFijoTests.csproj -c Release -- --panel
+  dotnet run --project Tests/Tickets/TicketsTests.csproj -c Release

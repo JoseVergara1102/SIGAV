@@ -1,0 +1,9 @@
+<nav class="af-actions gi-nav" aria-label="Gestión de la Información">
+ <a class="btn btn-sm btn-outline-primary" asp-controller="GestionInformacion" asp-action="Index">Centro de gestión</a>
+ <a class="btn btn-sm btn-outline-primary" asp-controller="GestionInformacion" asp-action="Registros">Plan de trabajo y registros</a>
+ <a class="btn btn-sm btn-outline-primary" asp-controller="GestionInformacion" asp-action="Agenda">Calendario de procedimientos</a>
+ @if(await Nav.PuedeAsync("tk.bandeja")){<a class="btn btn-sm btn-outline-primary" asp-area="Tickets" asp-controller="Bandeja" asp-action="Index">Mesa de ayuda</a>}
+ @if(await Nav.PuedeAsync("af.sistemas.mantenimientos")){<a class="btn btn-sm btn-outline-primary" asp-controller="Mantenimientos" asp-action="Agenda">Calendario de equipos</a>}
+ @if(await Nav.PuedeAsync("af.sistemas.inventario")){<a class="btn btn-sm btn-outline-primary" asp-controller="Equipos" asp-action="Index">Equipos y hojas de vida</a>}
+ <a class="btn btn-sm btn-outline-secondary" asp-controller="Sistemas" asp-action="Index">Panel de Sistemas</a>
+</nav>

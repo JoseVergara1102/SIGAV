@@ -1,0 +1,10 @@
+@model DocumentoCarga
+@{bool personal=ViewBag.Portal is true;ViewData["Title"]=personal?"Subir documento":"Cargar documento del colaborador";}
+<div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO · ARCHIVO DIGITAL</div><h1>@ViewData["Title"]</h1><p>PDF, PNG, JPG, DOCX o XLSX. Hasta 10 MB por archivo. La descarga requiere autorización.</p></div></div><partial name="_Mensajes" />
+<form asp-action="Cargar" asp-controller="@(personal?"Portal":"Documentos")" method="post" enctype="multipart/form-data" class="surface-card form-surface"><div asp-validation-summary="All" class="text-danger" role="alert"></div>
+@if(!personal){<div class="mb-3"><label asp-for="EmpleadoId" class="form-label">Colaborador</label>@await Component.InvokeAsync("ColaboradorBuscador",new{campo="EmpleadoId",valor=Model.EmpleadoId})</div>}
+<div class="mb-3"><label asp-for="Titulo" class="form-label">Título del documento</label><input asp-for="Titulo" class="form-control" /></div><div class="mb-3"><label asp-for="Categoria" class="form-label">Categoría</label><select asp-for="Categoria" class="form-select">@foreach(var c in new[]{"General","Identificacion","Contrato","Poliza","CursoNormativo","Certificacion"}){<option value="@c">@c</option>}</select></div>
+<div class="mb-4"><label asp-for="Archivo" class="form-label">Archivo</label><input asp-for="Archivo" type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" /><span asp-validation-for="Archivo" class="text-danger"></span></div><div class="form-actions"><a asp-action="Index" asp-controller="@(personal?"Portal":"Documentos")" class="btn btn-outline-secondary">Cancelar</a><button class="btn btn-primary">Subir archivo</button></div></form>
+@section Scripts{<partial name="_ValidationScriptsPartial" />}
+
+

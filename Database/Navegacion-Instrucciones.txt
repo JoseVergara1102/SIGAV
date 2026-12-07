@@ -1,0 +1,246 @@
+﻿SIGAVCCV - NAVEGACIÓN Y ADMINISTRACIÓN MODULAR
+Actualización: 28/11/2026
+
+1. ESTADO DE LA IMPLEMENTACIÓN
+La actualización está aplicada en la base SigavSeguridad configurada para desarrollo.
+No elimina ni altera las columnas de Usuarios, Roles o TiposIdentificacion.
+Conserva las cuentas existentes, sus contraseñas y las fechas originales.
+
+Incluye sidebar fijo/contraíble, búsqueda jerárquica, estado persistente por usuario,
+menú móvil con overlay y teclado, tema claro/oscuro, topbar, perfil, cambio de contraseña,
+favoritos por usuario, avisos institucionales, breadcrumbs y dashboard central.
+Los iconos Lucide se sirven desde wwwroot/icons; no hay CDN ni paquetes npm de ejecución.
+
+Existen 50 registros iniciales de navegación: 5 agrupadores, 13 rutas disponibles y
+32 funciones pendientes. Las 13 rutas incluyen las pantallas de entrada de Talento
+Humano, Calidad y Activo Fijo: sus procesos operativos todavía no están desarrollados.
+La hoja de ruta recoge todos los submódulos solicitados. Las funciones pendientes se
+muestran deshabilitadas cuando el rol tiene Consultar y no se pueden ejecutar por URL.
+Los espacios de tareas y estadísticas están señalados como futuras integraciones.
+Los indicadores de usuarios, sedes, accesos y funciones pendientes se consultan de SQL.
+
+2. EJECUTAR LA APLICACIÓN
+Detén la instancia anterior para que se carguen los nuevos ensamblados y vistas.
+Desde la raíz del repositorio:
+  dotnet run --launch-profile http
+Abrir http://localhost:5153 e iniciar sesión nuevamente con la cuenta existente.
+La cuenta inicial conserva usuario admin y contraseña 123 si no se ha cambiado.
+Las cookies emitidas antes de esta versión requerirán iniciar sesión nuevamente.
+
+3. INSTALACIÓN / ACTUALIZACIÓN EN OTRA BASE
+Configura ConnectionStrings:SigavSeguridadContext para el entorno de destino.
+La conexión de desarrollo usa lpc: servidor y aplicación en el mismo equipo.
+Una instalación remota debe usar la conexión correspondiente y HTTPS.
+
+Base con Usuarios, Roles y TiposIdentificacion ya instaladas:
+  dotnet run --launch-profile http -- --actualizar-navegacion
+
+Base nueva sin la estructura inicial:
+  dotnet run --launch-profile http -- --inicializar-db
+
+Los scripts se copian a la salida de compilación y publicación. Desde la carpeta
+publicada se puede ejecutar SigavCCV.dll con --actualizar-navegacion y el entorno y
+conexión correspondientes antes de iniciar la aplicación web.
+
+Actualización manual en SQL Server Management Studio, sobre la base configurada:
+  BEGIN TRANSACTION;
+  -- ejecutar Database/ActualizarNavegacion.sql
+  -- ejecutar Database/SemillaNavegacion.sql
+  COMMIT;
+Los archivos no contienen GO ni eliminaciones. Los inicializadores C# ejecutan los dos
+en una transacción serializable con reversión ante errores. No utilices EnsureCreated
+ni recrees la base para aplicar esta actualización.
+La semilla inserta solo códigos y permisos que no existan; no sobreescribe nombres,
+órdenes, estados, identidades ni permisos ya guardados. Para revocar permisos conserva
+la fila con sus flags desmarcados; eliminar manualmente una fila inicial permitiría
+que la semilla vuelva a crear la asignación predeterminada al reinstalar.
+
+4. TABLAS NUEVAS
+NavModulos:
+ Id IDENTITY PK, Codigo único e inmutable, Nombre, Descripcion, Icono,
+ PadreId FK a NavModulos, Orden, Activo, Visible, Implementado,
+ Area, Controlador, Accion, Version rowversion.
+NavPermisos:
+ Id IDENTITY PK, RolId FK a Roles, ModuloId FK a NavModulos,
+ Consultar, Crear, Editar, Eliminar, Aprobar, Anular, Exportar, Imprimir,
+ Version rowversion; combinación RolId/ModuloId única.
+NavAuditoria:
+ Id bigint IDENTITY, Fecha datetimeoffset (Colombia), Usuario, Entidad,
+ Operacion, Registro, Antes/Despues JSON, Ip. No contiene contraseñas ni hashes.
+NavInstitucion:
+ Nombre, Sigla, Lema, Logo local opcional, ColorPrimario, ColorSidebar, Version.
+NavFavoritos:
+ Clave compuesta UsuarioId/ModuloId; relaciones a Usuarios y NavModulos.
+NavAvisos:
+ Titulo, Contenido, Fecha, Activo. El centro y el dashboard muestran avisos activos.
+Sedes:
+ Id, Codigo único, Nombre, Activa.
+Dependencias:
+ Id, SedeId FK, Codigo, Nombre, Activa; código único por sede.
+UsuarioSedes:
+ Clave compuesta UsuarioId/SedeId para futuras asignaciones territoriales.
+La administración operativa de sedes, dependencias y el aislamiento de datos por sede
+no forman parte de esta etapa; las relaciones quedan preparadas para incorporarlos.
+
+5. ADMINISTRAR EL MENÚ
+Configuración > Gestión de módulos / Gestión de submódulos.
+Se pueden crear o editar nombre, descripción, padre, icono, orden, estado y destino MVC.
+La lista admite filtro por texto. Las ediciones usan rowversion para evitar pérdida
+de cambios simultáneos. La jerarquía se valida dentro de una transacción serializable;
+no se permiten ciclos. El código estable se usa en la autorización y no se modifica.
+
+Activo=false bloquea el módulo y sus descendientes en menú y servidor.
+Implementado=false impide ejecutar la ruta y mantiene el elemento como pendiente;
+sus descendientes no se habilitan hasta implementar al padre.
+Visible=false oculta la rama en menú, tarjetas, favoritos y accesos rápidos, pero no
+sustituye los permisos de servidor: una URL conocida sigue requiriendo autorización.
+Si un padre tiene ruta y también hijos, su enlace aparece como Resumen del módulo.
+Los agrupadores pueden aparecer para contener hijos autorizados, aunque el rol no
+tenga permiso sobre la ruta del padre; esto nunca le concede acceso a dicha ruta.
+Las rutas deben apuntar a acciones GET existentes y protegidas. Dejar controlador y
+acción vacíos crea un agrupador. Marcar Implementado no genera código de negocio.
+Los módulos esenciales de inicio y administración no pueden desactivarse ni quedar
+bajo padres inactivos/pendientes desde el formulario, para conservar su recuperación.
+
+6. ADMINISTRAR PERMISOS
+Configuración > Permisos: seleccionar rol, localizar módulo y pulsar Editar.
+Los ocho permisos son independientes; Consultar es requisito para las otras acciones.
+Los roles personalizados empiezan sin accesos: asignar al menos inicio.panel para
+que puedan entrar al panel, además de los procesos que les correspondan.
+La semilla asigna al rol Administrador los ocho flags de los módulos iniciales y al
+rol Usuario solo la consulta del inicio y dashboard general.
+Asignar un flag de una operación futura no implementa esa operación.
+El formulario impide retirar al propio rol Consultar/Editar sobre cfg.permisos.
+Los permisos y estados se vuelven a consultar en cada solicitud: su revocación no
+requiere cerrar sesión y no depende de una caché compartida entre usuarios.
+
+7. ARQUITECTURA Y RUTAS
+Areas/Configuracion/Controllers, Models, Views:
+ Usuarios, Roles, TiposIdentificacion, Modulos, Submodulos, Permisos, Institucion,
+ Auditoria. Las vistas anteriores de registros y sus validaciones se conservan.
+Areas/TalentoHumano, Areas/Calidad, Areas/ActivoFijo:
+ cada área posee PanelController y su vista Index; comparten el parcial de hoja de ruta.
+Models/Navegacion: entidades y modelos reutilizables de menú y dashboard.
+Services/NavegacionService: catálogo, permisos, árbol, favoritos, contexto e indicadores.
+Security/PermisoFiltro: autorización global por módulo/acción, con denegación por defecto.
+Data/SigavSeguridadContext: relaciones y auditoría automática en SaveChanges síncrono y
+asíncrono; el cambio de configuración y su auditoría se guardan de forma atómica.
+Data/EnrutamientoSigav: rutas centrales para aplicación y pruebas.
+ViewComponents/NavegacionViewComponent: menú y topbar reutilizables.
+Views/Shared/_Layout y parciales: menú recursivo, notificaciones, breadcrumbs, footer,
+confirmaciones, iconos y mensajes uniformes.
+wwwroot/css/site.css: diseño, variables institucionales y estados responsive.
+wwwroot/js/theme-init.js: preferencias antes del pintado.
+wwwroot/js/site.js: menú, búsqueda, tema, confirmaciones y carga.
+
+Rutas principales:
+ /                                Panel principal
+ /Home/Dashboard                  Dashboard general
+ /Configuracion/Usuarios
+ /Configuracion/Roles
+ /Configuracion/TiposIdentificacion
+ /Configuracion/Modulos
+ /Configuracion/Submodulos
+ /Configuracion/Permisos
+ /Configuracion/Institucion
+ /Configuracion/Auditoria
+ /TalentoHumano/Panel
+ /Calidad/Panel
+ /ActivoFijo/Panel
+ /Cuenta/Perfil
+ /Cuenta/CambiarClave
+Las URL anteriores /Usuarios, /Roles y /TiposIdentificacion siguen funcionando mediante
+rutas de compatibilidad. Los enlaces nuevos se generan con el área correspondiente.
+
+8. INCORPORAR UNA NUEVA FUNCIONALIDAD
+1. Crear controlador, modelos y vistas en su área; mantener el layout compartido.
+2. Proteger el controlador con el código estable registrado en NavModulos:
+
+   [Area("TalentoHumano"), Modulo("th.empleados")]
+   public class EmpleadosController : Controller
+   {
+       [HttpGet, Permiso(AccionPermiso.Consultar)]
+       public IActionResult Index() { /* consulta real */ }
+
+       [HttpGet, Permiso(AccionPermiso.Crear)]
+       public IActionResult Registrar() { /* formulario */ }
+
+       [HttpPost, Permiso(AccionPermiso.Crear)]
+       public async Task<IActionResult> Registrar(EmpleadoModelo modelo)
+       { /* validar, guardar, devolver mensaje */ }
+
+       [HttpPost, Permiso(AccionPermiso.Aprobar)]
+       public async Task<IActionResult> Aprobar(int id) { /* operación real */ }
+   }
+
+3. Configurar la ruta en Gestión de módulos y marcar Implementado cuando esté lista.
+4. Asignar al rol los permisos necesarios. No modificar _Layout para agregar enlaces.
+5. Usar NavegacionService.PuedeAsync(codigo, accion) para mostrar botones, además de
+   la protección del servidor. Los formularios POST llevan token antifalsificación.
+Las acciones GET sin Permiso explícito requieren Consultar; las operaciones no GET
+sin declaración de Permiso se deniegan. Si falta Modulo, el filtro intenta resolver la
+ruta exacta registrada; si no existe, también deniega. Declara siempre código y acción
+para los procesos de negocio, incluyendo exportación e impresión.
+AccesoSesion queda reservado a operaciones de la propia cuenta; no lo uses como
+alternativa a los permisos de los módulos. AllowAnonymous solo para endpoints públicos
+intencionados, como el login y la página de error.
+
+9. AUDITORÍA Y SESIÓN
+Se registran altas/cambios/bajas de configuración, permisos, roles, tipos, cuentas,
+identidad institucional, sedes, dependencias y avisos a través del contexto de la app.
+La vista de auditoría es de solo lectura, con filtro por usuario y paginación de 25.
+Los cambios de contraseña generan un evento sin registrar la contraseña ni su hash.
+Las escrituras SQL directas, ExecuteUpdate y ExecuteDelete eluden SaveChanges: no deben
+usarse para cambios administrativos que requieran esta auditoría; si se incorpora
+otro canal de escritura, debe garantizar su trazabilidad equivalente.
+Se conserva la cookie de autenticación existente. Se revalidan cuenta y rol activos.
+El cambio de clave invalida las cookies anteriores al comparar una huella de credencial;
+ninguna contraseña ni su hash BCrypt se guardan en la cookie.
+
+10. IDENTIDAD VISUAL Y AVISOS
+Información institucional permite configurar nombre, sigla, lema, colores y ruta de logo.
+El nombre inicial Institución de salud es un texto genérico hasta que se configure.
+Logo opcional en /images/archivo.svg/png/jpg/jpeg/webp, alojado en wwwroot/images.
+No se aceptan rutas externas ni recorridos con '..'. Mantener contraste adecuado en
+los colores que se seleccionen. Las preferencias de tema son locales al navegador y
+el estado de navegación se conserva por usuario en localStorage.
+Los avisos activos provienen de NavAvisos. Su edición mediante interfaz y la gestión
+de tareas son futuras extensiones; no se simulan notificaciones o tareas de negocio.
+
+11. RENDIMIENTO
+Una instancia scoped de NavegacionService carga catálogo y permisos una sola vez por
+solicitud, reutilizando el resultado en layout, componentes, botones y dashboard.
+No realiza una consulta por cada nodo. El rol ya validado se comparte desde el evento
+de sesión. Las consultas son AsNoTracking y usan índices por códigos, rol/módulo,
+padres y fecha de auditoría. No hay caché global de permisos o estados de módulos.
+Para un catálogo mucho mayor, mantener esta denegación inmediata al introducir caché
+versionada o distribuida y añadir paginación en las pantallas de administración.
+
+12. PRUEBAS
+Ejecutar secuencialmente desde PowerShell en la raíz:
+ dotnet run --project Tests/RegistroUsuarios/RegistroTests.csproj --artifacts-path "$env:TEMP/SigavNavDatos" -p:NuGetAudit=false -- .
+ dotnet run --project Tests/InterfazUsuarios/InterfazTests.csproj --artifacts-path "$env:TEMP/SigavNavInterfaz" -p:NuGetAudit=false -- .
+ dotnet run --project Tests/Navegacion/NavegacionTests.csproj --artifacts-path "$env:TEMP/SigavNavPruebas" -p:NuGetAudit=false -- .
+Las pruebas usan la base configurada, crean datos con identificadores temporales y los
+eliminan al terminar; las inserciones de integridad se revierten. La auditoría de los
+cambios de configuración realizados durante las pruebas se conserva intencionadamente.
+Puertos de pruebas HTTP: 5190-5192 y 5195; deben estar disponibles.
+Las pruebas cubren login, estados, antifalsificación, registros existentes, ocho
+permisos, revocación, herencia estructural, tres niveles de menú, ciclos, concurrencia,
+favoritos, cambio de clave y trazabilidad sin secretos.
+
+Pruebas visuales sin dependencias npm:
+ a. Ejecutar el host local aislado:
+    dotnet run --project Tests/Navegacion/NavegacionTests.csproj --artifacts-path "$env:TEMP/SigavNavPruebas" -p:NuGetAudit=false -- . --servir
+ b. Abrir un Chromium de pruebas con depuración CDP en 9231 y un perfil temporal.
+ c. Ejecutar:
+    node Tests/Navegacion/BrowserTests.cjs http://127.0.0.1:5195 http://127.0.0.1:9231 artifacts/interfaz
+Este host utiliza claves efímeras solo para las pruebas; no cambia la configuración
+ni las claves de protección de datos de la aplicación. No usarlo como servidor real.
+Las capturas de escritorio, móvil, menú móvil, login y tema oscuro quedan en artifacts/interfaz.
+Se comprobó búsqueda, persistencia, modo contraído, teclado, responsive, confirmaciones
+y ausencia de errores JavaScript. La prueba no confirma cambios de configuración reales.
+
+Publicación:
+ dotnet publish SigavCCV.csproj -c Release -o <carpeta-destino>
+Aplicar los scripts en la base de destino antes de habilitar esta versión del sitio.

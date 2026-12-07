@@ -1,0 +1,76 @@
+SIGAV: acceso a datos mediante SP y listados compactos
+
+INSTALACIÓN
+Con los esquemas de todos los módulos ya inicializados:
+  dotnet run --project SigavCCV.csproj -- --actualizar-sp-sistema
+El comando aplica ActualizarSistemasProcesos.sql, ActualizarControlDiarioBackups.sql, ProcedimientosActivoFijo.sql,
+ProcedimientosSistema.sql y ConsultasSistema.sql dentro de una transacción.
+Aplicar en el entorno de destino antes de reiniciar/publicar el aplicativo.
+El entorno determina la conexión: Development utiliza appsettings.Development.json.
+No se publica ni se reinicia una instancia existente mediante este comando.
+
+CONTRATOS DE ESCRITURA
+Las 89 entidades persistentes del modelo tienen SP de INSERT/UPDATE/DELETE,
+incluyendo Talento Humano, Activo Fijo, Calidad, Tickets, usuarios, seguridad,
+navegación, organización, configuración y auditoría.
+El mapeo conserva identidades int/bigint, GUID, claves compuestas, claves
+alternativas inmutables, relaciones, transacciones y concurrencia por rowversion.
+Las escrituras masivas de importación conservan su transacción existente.
+usp_ThPostulacion_CambiarEleccion sustituye el UPDATE SQL puntual de administración.
+Los scripts de instalación y las herramientas de limpieza de pruebas son tareas
+de administración; no pasan por la capa de consultas de la aplicación.
+
+CONSULTAS
+ConsultasSistemaInterceptor transforma las lecturas EF en llamadas a
+dbo.usp_Sigav_Consultar, también para sesiones, permisos, menús y reportes.
+La primera ejecución registra la plantilla SQL y sus declaraciones en
+dbo.SigavConsulta, identificadas por un hash del contrato original.
+La ejecución usa siempre la plantilla guardada en SQL Server. Cambiar la
+plantilla en la base modifica el comportamiento sin recompilar el aplicativo.
+No se guardan valores de parámetros en ese catálogo. Los valores viajan por
+parámetros JSON tipados, incluyendo Unicode largo, binarios, fechas y nulos.
+Las escrituras se mantienen en SP explícitos por entidad; no usan ese catálogo.
+No se crean procedimientos ni se hace DDL durante las solicitudes web.
+
+Para localizar consultas:
+ SELECT Clave,Origen,Texto,Declaraciones,Version,Activa FROM dbo.SigavConsulta;
+Para corregirlas, utilizar dbo.usp_Sigav_ActualizarConsulta con Clave, Texto,
+Version original (binary(8)), Usuario, Motivo y opcionalmente Declaraciones.
+El procedimiento conserva antes/después en dbo.SigavConsultaRevision y rechaza
+una versión vencida. Mantener columnas, tipos y número de resultados esperados.
+El aplicativo no sobrescribe correcciones de consultas ya registradas.
+Activa=0 permite suspender un contrato concreto desde la base de datos.
+Después de recorrer las funciones usadas en una instalación se puede poner
+PermitirRegistro=0 en dbo.SigavConsultaConfiguracion. Los contratos desconocidos
+fallarán explícitamente, sin ejecutar una lectura alternativa fuera del SP.
+Nuevos filtros o nuevas versiones de EF pueden introducir otros contratos.
+
+ALCANCE
+Este cambio centraliza el acceso a SQL: escritura por SP por entidad y lectura
+por SP con catálogo administrable. Los SP de mantenimiento/NAS conservan además
+sus reglas de negocio en SQL. La orquestación de otros procesos, cálculos,
+autorización de pantalla y validaciones existentes siguen en servicios C#.
+No equivale a migrar todas las reglas de negocio a SP por caso de uso.
+
+No regenerar contratos sobre correcciones del DBA sin compararlos primero.
+--generar-sp-sistema y --generar-sp-activo-fijo son herramientas de desarrollo
+que sobrescriben los scripts de contratos desde el modelo EF, sin conectar a SQL.
+
+INTERFAZ
+Activo Fijo: Categorías / Proveedores / Ubicaciones en grupos separados, búsqueda
+en todos los registros, estado, páginas de 15 y formularios de alta plegables.
+Talento Humano: navegación entre catálogos, búsqueda en servidor y páginas de 15.
+Mesa de servicio y mantenimientos: secciones con pestañas accesibles por teclado.
+Tablas largas de todos los módulos: páginas visibles de 15 y filtro
+de los resultados ya consultados, sin modificar las acciones ni sus permisos.
+Ese filtro local se distingue de la búsqueda del servidor; no busca registros
+que no hayan sido cargados por el controlador. Se conserva la paginación previa.
+Matrices de permisos con casillas conservan sus filas y permiten desplazamiento
+con cabeceras fijas, para no ocultar selecciones en formularios masivos.
+Los reportes con plantilla de impresión conservan su presentación completa.
+
+VERIFICACIÓN
+Tests/SistemaSp comprueba los contratos de todas las entidades, correcciones
+SQL sin recompilar, Unicode largo, binarios, nulos, identidad y claves compuestas.
+Tests/SistemaSp/ListadosBrowserTests.cjs comprueba grupos, filtros, páginas,
+teclado y adaptación a escritorio/móvil mediante Chromium CDP.

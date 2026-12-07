@@ -1,0 +1,5 @@
+@model List<ThEleccion>
+@{ViewData["Title"]="Elecciones internas";}
+<div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO · PARTICIPACIÓN</div><h1>Elecciones internas</h1><p>Configura las postulaciones, habilita la votación y publica sus resultados.</p></div>@if(await Nav.PuedeAsync("th.elecciones",AccionPermiso.Crear)){<a class="btn btn-primary" asp-action="Registrar">Crear elección</a>}</div><partial name="_Mensajes" />
+<div class="surface-card p-0"><div class="table-responsive"><table class="table"><thead><tr><th>Elección</th><th>Período</th><th>Estado</th><th></th></tr></thead><tbody>@foreach(var e in Model){<tr><td>@e.Titulo</td><td>@e.Inicio.ToString("dd/MM/yyyy") – @e.Fin.ToString("dd/MM/yyyy")</td><td>@e.Estado</td><td><a class="btn btn-outline-secondary btn-sm" asp-action="Detalle" asp-route-id="@e.Id">Gestionar</a><acciones-th tipo="ThEleccion" id="@e.Id"/></td></tr>}</tbody></table></div></div>
+

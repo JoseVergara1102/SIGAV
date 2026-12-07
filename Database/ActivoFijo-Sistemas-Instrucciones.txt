@@ -1,0 +1,122 @@
+ACTIVO FIJO / SISTEMAS
+
+Instalación o actualización sobre una base que ya tenga seguridad, navegación y catálogos institucionales:
+  dotnet run -- --actualizar-activo-fijo
+La operación es transaccional, aditiva e idempotente. No modifica fichas de Talento Humano ni crea equipos ficticios.
+La instalación completa --inicializar-db incluye este módulo.
+Para publicar incluye Database/ActualizarSistemas.sql y Database/SemillaSistemas.sql.
+Después de actualizar una instalación ya abierta, reinicia la aplicación y recarga la página.
+
+ESTRUCTURA
+Activo fijo se divide en Sistemas, Mantenimiento y Biomédica, con procesos y permisos separados. Para las dos últimas áreas, consultar Especialidades-Activos-Instrucciones.txt.
+El rol Sistemas queda creado con permisos sobre esta área; el Administrador recibe los nuevos módulos.
+Los permisos se pueden ajustar desde Configuración por módulo y acción. No se sustituyen permisos previamente configurados.
+
+PUESTA EN MARCHA
+1. Revisa las categorías y registra proveedores y ubicaciones en Catálogos.
+   Las ubicaciones dependen de una dependencia y sede institucional activas.
+2. Registra activos o carga una plantilla Excel. Se genera un código SIS único.
+   El número de serie es único incluso para activos dados de baja. Una serie desconocida se deja vacía.
+3. Asigna responsables mediante búsqueda modal de colaboradores activos.
+4. Registra componentes, fotografías, facturas, garantías y demás soportes del activo.
+5. Configura planes preventivos y genera las órdenes de los próximos 30 días.
+   La generación es manual y no duplica órdenes pendientes. Al cerrar, reprograma el plan desde la fecha de cierre.
+6. Registra incidencias y documenta su atención, resolución y cierre. Puedes generar una orden correctiva vinculada.
+7. Registra contratos de software e instalaciones. Cupos 0 solo para software libre sin límite.
+8. Abre inventarios físicos por ubicación o generales; verifica todos los equipos antes de cerrar.
+   Las diferencias no alteran automáticamente las ubicaciones ni la custodia: utiliza movimientos autorizados.
+9. Para dar de baja, registra concepto técnico, disposición y saneamiento de datos.
+   La aprobación exige que no existan órdenes pendientes ni incidencias sin cerrar; libera licencias y desactiva planes.
+   Los datos y documentos históricos se conservan. No se borran activos de la historia institucional.
+
+DOCUMENTACIÓN Y SALIDAS
+La hoja de vida consolida ficha técnica y administrativa, componentes, mantenimientos, incidencias, software,
+soportes y movimientos. Los apartados respetan los permisos de consulta de cada módulo.
+Hay actas de movimiento, informes de mantenimiento, resultados de inventario, actas de baja y etiquetas Code 39.
+Se usa la información institucional registrada para las cabeceras de impresión y Excel.
+El botón Imprimir / Guardar como PDF genera un PDF sin cabeceras y pies añadidos por el navegador.
+La generación PDF requiere Chrome o Edge instalado en el servidor; consulta también la configuración de impresión existente.
+
+ARCHIVOS Y RESPALDOS
+Los soportes se guardan fuera de wwwroot, en App_Data/ActivoFijo, o en ActivoFijo:RutaDocumentos.
+El proceso del servidor debe tener acceso de lectura y escritura a esa carpeta.
+Admite PDF, PNG, JPG y DOCX de hasta 10 MB con comprobación de tipo, huella SHA256 y autor.
+Respalda conjuntamente la base de datos y esta carpeta. Anular un soporte conserva su trazabilidad.
+
+CARGA MASIVA
+La plantilla XLSX admite hasta 1000 filas y 5 MB. Completa la primera hoja desde la fila 9.
+Descarga también Referencias de catálogos. Usa los identificadores de categoría, ubicación y proveedor indicados.
+No cambies los encabezados, no incluyas fórmulas ni macros. Fechas yyyy-MM-dd; importes sin miles y con punto decimal.
+Nombre, CategoriaId, Marca, Modelo y UbicacionId son obligatorios. Vida útil vacía: 36 meses.
+Los activos se crean disponibles; asigna responsables mediante Movimientos después de importarlos.
+La vista previa pertenece al usuario que carga el archivo, vence a los 15 minutos y se confirma una sola vez.
+Si cualquier fila falla, no se importa ninguna. No actualiza ni sobrescribe activos existentes.
+
+VALORACIÓN
+La depreciación es una referencia lineal por meses completos desde puesta en servicio o compra,
+limitada a vida útil y valor residual. No genera asientos contables ni reemplaza la política contable de la clínica.
+El alcance es la gestión administrativa de activos; el descubrimiento automático de red, monitoreo de equipos,
+telemetría y respaldos operativos requieren integraciones adicionales.
+
+VERIFICACIÓN
+  dotnet build -c Release
+  dotnet run --project Tests/ActivoFijo/ActivoFijoTests.csproj -c Release -- .
+Las pruebas crean y eliminan únicamente registros temporales identificados por AFTEST y conservan la auditoría.
+Para incluir la prueba de generación PDF define AF_TEST_PDF=1 antes de ejecutar.
+
+VISTA GENERAL DE SISTEMAS
+El tablero consulta los registros actuales al abrir o recargar la página y respeta los permisos de cada origen.
+Los equipos vigentes excluyen bajas. La disponibilidad registrada es (disponibles + asignados) / vigentes;
+si no existen equipos se muestra sin porcentaje. No representa un monitoreo automático de conectividad.
+Se destacan equipos de criticidad alta fuera de servicio o en mantenimiento, órdenes programadas antes de hoy
+sin iniciar, planes vencidos sin órdenes pendientes, incidencias abiertas/en atención de prioridad alta,
+licencias activas vencidas, custodios inactivos y solicitudes de baja pendientes.
+El horizonte de garantías y licencias es de hoy a 30 días inclusive. Las licencias inactivas se excluyen.
+La cobertura documental cuenta equipos con al menos un soporte no anulado. La cobertura preventiva cuenta
+equipos distintos con un plan activo. Un dato faltante no se interpreta automáticamente como una falla.
+El costo de adquisición incluye el costo registrado de todos los equipos vigentes y sus modalidades de propiedad.
+No corresponde al valor comercial ni al valor contable neto. Las altas de 90 días usan la fecha de registro.
+El costo de conservación de los últimos 90 días corresponde a órdenes finalizadas con cierre entre hoy-89 y hoy.
+Las distribuciones muestran las cinco categorías/ubicaciones con más equipos; se informa el resto por separado.
+Las diferencias físicas corresponden únicamente a la última jornada cerrada y a su alcance de equipos.
+No se presentan como diferencias globales pendientes de corregir; el resultado histórico del conteo se conserva.
+Prueba específica de límites, permisos, estados y cálculos:
+  dotnet run --project Tests/ActivoFijo/ActivoFijoTests.csproj -c Release -- . --panel
+
+GESTIÓN TÉCNICA Y PLANIFICACIÓN
+Las mejoras toman como referencia funcional pública los procesos de trazabilidad y mantenimiento de QS CMMS,
+adaptados a equipos de Sistemas. Referencia consultada:
+https://www.qsystems.com.co/modulos-qs-cmms-para-clinicas-y-hospitales/
+No se requiere una conexión o licencia de QSystems para usar estos procesos de SigavCCV.
+
+La hoja de vida organiza identificación, custodia, configuración, red, adquisición, garantía y valoración
+en secciones y ofrece accesos al historial técnico y a los soportes. La etiqueta conserva Code 39.
+La Agenda técnica, dentro de Mantenimientos, presenta seis semanas por mes, filtros de equipo/ubicación
+y distingue órdenes de trabajo y planes activos sin orden pendiente. Incluye órdenes canceladas y finalizadas
+con su estado para mantener el contexto de la programación. No envía notificaciones externas.
+Una orden solo puede reprogramarse mientras esté programada; se registran la fecha anterior y el motivo.
+
+Las nuevas órdenes incluyen comprobaciones técnicas por actividad. Una orden preventiva generada desde
+un plan toma sus actividades: una por línea, hasta 30, de máximo 300 caracteres cada una (2000 en total).
+Las órdenes manuales/correctivas reciben cuatro comprobaciones funcionales generales.
+Las actividades se verifican únicamente con la orden en curso y conservan resultado, observación, autor y fecha.
+No cumple y No aplica necesitan justificación. El cierre exige verificar todas las actividades.
+Si persisten actividades no conformes, no permite declarar el equipo operativo al cerrar.
+Las evidencias quedan protegidas después del cierre y se incluyen en el informe de mantenimiento.
+Las órdenes anteriores a esta actualización conservan su información y no reciben comprobaciones retroactivas.
+La actualización --actualizar-activo-fijo incluye Database/ActualizarSistemasTrazabilidad.sql de forma idempotente.
+
+La Revisión y renovación tecnológica se consulta desde Reportes o la vista general.
+Las señales orientativas son: fuera de servicio, condición regular/mala, vida útil registrada cumplida,
+3 o más incidencias en 90 días o costos de mantenimiento del período >=40 % del costo registrado.
+Son criterios visibles del software, no un diagnóstico automático ni una aprobación de compra o baja.
+No se usa IA ni se infiere falta de soporte del fabricante sin un registro que lo documente.
+La antigüedad usa puesta en servicio o, si falta, fecha de compra. Sin ambas fechas no calcula antigüedad.
+Se excluyen bajas y se respetan los permisos de inventario, mantenimiento, incidencias y reportes.
+Prueba de comprobaciones, concurrencia, agenda, trazabilidad y revisión tecnológica:
+  dotnet run --project Tests/ActivoFijo/ActivoFijoTests.csproj -c Release -- . --cmms
+
+Teclado y mouse en equipos de Sistemas:
+Instalar ActualizarPerifericosEquipos.sql antes de los contratos SP; incluido en --actualizar-sp-sistema y --actualizar-sp-activo-fijo.
+ManejaTeclado y ManejaMouse permiten registrar una unidad asociada por equipo. Los equipos anteriores se conservan sin marcar hasta verificarlos.
+Los totales del inventario respetan sus filtros, abarcan todas las páginas y excluyen equipos desactivados o dados de baja. Se incluyen en hoja de vida e inventario impreso/Excel.

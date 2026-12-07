@@ -1,0 +1,11 @@
+@model RegistroAdministracionTh
+@{ViewData["Title"]="Eliminar registro de Talento Humano";}
+<div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO · ADMINISTRADOR</div><h1>Eliminar registro</h1><p>@Model.Nombre</p></div></div><partial name="_Mensajes"/>
+<form method="post" class="surface-card" data-th-editor data-tipo="@Model.Tipo" data-id="@Model.Id" data-reemplazo="@Model.TipoReemplazo" data-buscar="@Url.Action("BuscarReemplazo")"><input type="hidden" name="tipo" value="@Model.Tipo"/><input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="huella" value="@Model.Huella"/>
+<div class="alert alert-danger">La eliminación es definitiva. Incluye los registros relacionados que se detallan a continuación. La auditoría administrativa se conserva.</div>
+<div class="table-responsive"><table class="table"><thead><tr><th>Registros que se eliminarán</th><th>Cantidad</th></tr></thead><tbody>@foreach(var r in Model.Eliminaciones){<tr><td>@r.Key</td><td>@r.Value</td></tr>}</tbody></table></div>
+@if(Model.Desvinculaciones.Count>0){<h2 class="h5 mt-4">Registros que se conservarán</h2><ul>@foreach(var r in Model.Desvinculaciones){<li>@r.Key: @r.Value</li>}</ul>}
+@if(Model.TipoReemplazo!=null){<label class="form-label">@Model.TipoReemplazo de reemplazo *</label><div class="input-group mb-3"><input type="hidden" name="reemplazoId" data-rel-value="reemplazoId"/><input class="form-control" readonly placeholder="Selecciona el destino de los registros conservados" data-rel-text="reemplazoId"/><button type="button" class="btn btn-outline-primary" data-rel-open="reemplazoId">Buscar reemplazo</button></div>}
+<label class="form-label" for="confirmacion">Escribe ELIMINAR para confirmar</label><input id="confirmacion" name="confirmacion" pattern="ELIMINAR" class="form-control mb-3" required autocomplete="off"/><div class="d-flex gap-2 flex-wrap"><button class="btn btn-danger">Eliminar definitivamente</button><a asp-action="Index" asp-route-tipo="@Model.Tipo" class="btn btn-outline-secondary">Cancelar</a></div></form>
+<partial name="_BuscadorAdministracion"/>
+@section Scripts{<script src="~/js/th-administracion.js" asp-append-version="true"></script>}

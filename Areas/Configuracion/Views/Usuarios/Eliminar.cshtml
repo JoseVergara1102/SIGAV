@@ -1,0 +1,9 @@
+@model Sigav.Models.Usuario
+@{ViewData["Title"]="Eliminar usuario";}
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · USUARIOS</div><h1>Eliminar usuario</h1><p>Revisa la cuenta antes de confirmar su eliminación.</p></div></div>
+<partial name="_Mensajes" />
+<section class="surface-card">
+<dl><dt>Usuario</dt><dd>@Model.usuario</dd><dt>Nombre</dt><dd>@Model.nombre</dd><dt>Identificación</dt><dd>@Model.numeroIdentificacion</dd><dt>Rol</dt><dd>@Model.Rol.nombre</dd><dt>Estado</dt><dd>@(Model.estado?"Activo":"Inactivo")</dd></dl>
+<p>Esta acción elimina la cuenta. Si tiene registros institucionales vinculados, debes desactivarla desde Editar para conservar su historial.</p>
+<form asp-action="Eliminar" method="post"><input type="hidden" name="id" value="@Model.idCliente" /><input type="hidden" name="version" value="@ViewBag.Version" /><div class="form-actions"><a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a><button class="btn btn-danger" type="submit">Confirmar eliminación</button></div></form>
+</section>

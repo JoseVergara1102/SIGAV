@@ -1,0 +1,6 @@
+@model EntornoVista
+@{ViewData["Title"]="Centro de configuración";var accesos=Model.Disponibles.Where(x=>x.Area=="Configuracion"&&x.Codigo!="cfg.dashboard").ToList();}
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · ADMINISTRACIÓN INSTITUCIONAL</div><h1>Organiza y administra SIGAV</h1><p>Gestiona la estructura, los accesos, la comunicación y los servicios de la plataforma.</p></div></div>
+@await Component.InvokeAsync("ResumenGestion",new{ambito="configuracion"})
+
+<div class="ops-config-grid">@foreach(var m in accesos){<a class="surface-card ops-config-link" href="@Url.RouteUrl(new{area=m.Area,controller=m.Controlador,action=m.Accion})"><partial name="_Icon" model="m.Icono"/><h2>@m.Nombre</h2><p>@(m.Descripcion??"Administrar la configuración y los registros de este apartado.")</p><span>Abrir configuración →</span></a>}</div>

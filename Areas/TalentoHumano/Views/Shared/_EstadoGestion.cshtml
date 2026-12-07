@@ -1,0 +1,5 @@
+@model (int Id,byte[] Version,EstadoNovedad Estado,string Modulo)
+<div class="th-row-actions">
+@if(Model.Estado==EstadoNovedad.Pendiente&&await Nav.PuedeAsync(Model.Modulo,AccionPermiso.Aprobar)){<form asp-action="Aprobar" method="post"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(Model.Version)" /><button class="btn btn-sm btn-outline-primary">Aprobar</button></form>}
+@if(Model.Estado!=EstadoNovedad.Anulada&&await Nav.PuedeAsync(Model.Modulo,AccionPermiso.Anular)){<form asp-action="Anular" method="post" data-confirm="¿Anular este registro? Se conservará el historial."><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(Model.Version)" /><button class="btn btn-sm btn-outline-danger">Anular</button></form>}
+</div>

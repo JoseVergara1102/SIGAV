@@ -1,0 +1,22 @@
+@model Sigav.Models.Navegacion.EntornoVista
+@using System.Security.Claims
+@{var nombreUsuario=Model.NombreUsuario??User.Identity?.Name??"Usuario";}
+<header class="topbar">
+    <div class="topbar-start"><button type="button" id="sidebarToggle" class="icon-button" aria-label="Contraer o expandir menú" aria-controls="sidebar" aria-expanded="true"><partial name="_Icon" model="@("menu")" /></button>
+        @if(!string.IsNullOrEmpty(Model.Institucion.Logo)){<img class="institution-logo topbar-logo" src="@Model.Institucion.Logo" alt="Logotipo institucional" />}
+        <span class="brand-symbol topbar-mark"><partial name="_Icon" model="@("heart-pulse")" /></span><div class="topbar-context"><span class="institution-name">@Model.Institucion.Nombre</span><strong>@(Model.Breadcrumbs.LastOrDefault()?.Nombre ?? "Mi cuenta")</strong></div>
+    </div>
+    <div class="topbar-actions">
+        <button class="icon-button" id="themeToggle" type="button" aria-label="Activar tema oscuro" title="Cambiar tema"><span class="theme-sun"><partial name="_Icon" model="@("sun")" /></span><span class="theme-moon"><partial name="_Icon" model="@("moon")" /></span></button>
+        <div class="dropdown"><button class="icon-button" data-bs-toggle="dropdown" aria-expanded="false" title="Funcionalidades frecuentes" aria-label="Abrir funcionalidades frecuentes"><partial name="_Icon" model="@("panels-top-left")" /></button><div class="dropdown-menu dropdown-menu-end topbar-dropdown"><h2 class="dropdown-header">Accesos frecuentes</h2>@foreach(var m in Model.Favoritos.Concat(Model.Disponibles).DistinctBy(m=>m.Id).Take(5)){<a class="dropdown-item" href="@Url.RouteUrl(new{action=m.Accion,controller=m.Controlador,area=m.Area??""})"><partial name="_Icon" model="m.Icono" /> @Model.Etiqueta(m)</a>}@if(Model.Disponibles.Count==0){<span class="dropdown-item-text text-muted">Sin accesos disponibles.</span>}</div></div>
+        <div class="dropdown"><button class="icon-button notification-button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notificaciones pendientes" title="Notificaciones pendientes"><partial name="_Icon" model='@("bell")'/><span class="notification-dot" data-notification-dot hidden="@(Model.TotalNotificacionesPendientes==0)"></span></button><div class="dropdown-menu dropdown-menu-end topbar-dropdown notifications-menu" data-notifications><partial name="_NotificacionesPendientes" model="Model"/></div></div>
+        <span class="topbar-divider"></span>
+        <div class="dropdown"><button class="user-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="@nombreUsuario" aria-label="Abrir menú de @nombreUsuario"><span class="avatar">@(nombreUsuario.Length>0?nombreUsuario[..1].ToUpperInvariant():"U")</span><span class="user-copy"><strong>@nombreUsuario</strong><small>@User.FindFirstValue(ClaimTypes.Role)</small></span><partial name="_Icon" model="@("chevron-down")" /></button>
+            <div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item" asp-area="" asp-controller="Cuenta" asp-action="Perfil">Mi perfil</a><a class="dropdown-item" asp-area="" asp-controller="Cuenta" asp-action="CambiarClave">Cambiar contraseña</a><hr class="dropdown-divider" /><form asp-area="" asp-controller="Cuenta" asp-action="Salir" method="post"><button class="dropdown-item text-danger" type="submit"><partial name="_Icon" model="@("log-out")" /> Cerrar sesión</button></form></div>
+        </div>
+    </div>
+</header>
+
+
+
+

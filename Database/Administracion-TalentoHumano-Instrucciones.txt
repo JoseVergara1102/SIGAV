@@ -1,0 +1,43 @@
+ADMINISTRACIÓN DE REGISTROS DE TALENTO HUMANO
+
+Acceso exclusivo para el rol Administrador desde Talento Humano / Administrar registros.
+También se muestran Editar y Eliminar junto a los registros de las pantallas de gestión.
+La autorización se verifica en el servidor para consultas, búsquedas y modificaciones.
+
+COBERTURA
+Colaboradores, cargos, sedes, dependencias, contratos, vencimientos, documentos y solicitudes;
+motivos de ausencia, permisos, incapacidades, novedades, turnos, vacaciones, préstamos, libranzas,
+abonos, certificados y cartas, evaluaciones, preguntas, asignaciones y respuestas;
+rutas, contenido, asignaciones y avances de inducción; elecciones, postulaciones y participaciones;
+vacantes, candidatos, seguimiento de selección, lotes de importación y parámetros de alertas.
+
+EDICIÓN
+Los campos del negocio incluyen asociaciones, fechas, estados, nombres, importes y contenidos.
+Los códigos, identificadores internos y números automáticos de contratos/certificados no cambian.
+También se preservan autores originales, versiones, huellas y metadatos de almacenamiento.
+La cuenta del portal se busca únicamente por la identificación del colaborador.
+Las asociaciones se buscan en un modal con texto y paginación; incluye fichas históricas inactivas.
+Los documentos permiten reemplazar el archivo y los certificados permiten reemplazar su firma.
+Los pasos de inducción permiten establecer una nueva respuesta de verificación.
+Se validan relaciones, fechas, superposiciones y saldos antes de guardar; los cambios son atómicos.
+La corrección de registros históricos no obliga a cambiar sus códigos ni a recrearlos.
+
+ELIMINACIÓN
+La vista previa detalla los registros relacionados que se eliminarán y los que se conservarán.
+Exige escribir ELIMINAR y revisa que no hayan cambiado los datos desde la confirmación.
+Eliminar un colaborador puede eliminar su historial relacionado; su cuenta de usuario se conserva.
+Sus activos de cualquier área se conservan y se retira su asignación; si estaban asignados,
+permanecen fuera de servicio hasta revisar la nueva custodia. Se registra el movimiento en Activo Fijo.
+Las sedes y dependencias utilizadas requieren un reemplazo para conservar sus asociaciones.
+La auditoría se conserva y los archivos de documentos eliminados se retiran después de confirmar.
+Las participaciones electorales administradas se auditan sin copiar el contenido del voto.
+
+INSTALACIÓN / ACTUALIZACIÓN
+Con el ambiente y la conexión configurados, ejecutar:
+dotnet run -- --actualizar-talento-humano
+Se incluye ActualizarAdministracionTalentoHumano.sql, que agrega navegación y permisos de Administrador.
+
+PRUEBAS
+dotnet build Tests/TalentoHumano/TalentoHumanoTests.csproj -c Release
+dotnet Tests/TalentoHumano/bin/Release/net10.0/TalentoHumanoTests.dll . --administracion
+El escenario utiliza datos temporales propios y los retira al finalizar, conservando la auditoría.
