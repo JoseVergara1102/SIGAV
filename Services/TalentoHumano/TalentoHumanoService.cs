@@ -67,6 +67,9 @@ public class TalentoHumanoService(SigavSeguridadContext db,NavegacionService nav
 
   if(inicio.Year<1900||fin<=inicio||(fin-inicio).TotalHours>36||x.DescansoMinutos<0||x.DescansoMinutos>=(fin-inicio).TotalMinutes)throw new ReglaThException("Revisa inicio, fin y descanso. Un turno debe tener entre 1 minuto y 36 horas y descanso inferior a su duración.");
   if(await db.ThTurnos.AnyAsync(t=>t.Id!=(editar?x.Id:0)&&t.EmpleadoId==x.EmpleadoId&&!t.Anulado&&t.Inicio<fin&&t.Fin>inicio))throw new ReglaThException("El turno se superpone con otro del colaborador.");
+  if(await db.ThAusencias.AnyAsync(a=>a.EmpleadoId==x.EmpleadoId&&a.Estado==EstadoNovedad.Aprobada&&a.Inicio<fin&&a.Fin>inicio))throw new ReglaThException("El colaborador tiene una ausencia aprobada durante el turno.");
+  var diaInicio=DateOnly.FromDateTime(inicio.DateTime);var diaFin=DateOnly.FromDateTime(fin.AddTicks(-1).DateTime);
+  if(await db.ThVacaciones.AnyAsync(v=>v.EmpleadoId==x.EmpleadoId&&v.Estado==EstadoNovedad.Aprobada&&v.Inicio<=diaFin&&v.Fin>=diaInicio))throw new ReglaThException("El colaborador tiene vacaciones aprobadas durante el turno.");
   var t=editar?await db.ThTurnos.SingleOrDefaultAsync(t=>t.Id==x.Id):new ThTurno();if(t==null||t.Anulado)throw new ReglaThException("El turno no se puede editar.");if(editar)Version(t,x.Version);
   t.EmpleadoId=x.EmpleadoId;t.Inicio=inicio;t.Fin=fin;t.DescansoMinutos=x.DescansoMinutos;t.Tipo=x.Tipo;t.Nota=x.Nota;if(!editar)db.ThTurnos.Add(t);await db.SaveChangesAsync();await tx.CommitAsync();
  }
@@ -85,12 +88,28 @@ public class TalentoHumanoService(SigavSeguridadContext db,NavegacionService nav
  {
   var hoy=RelojTh.Hoy;var config=await db.ThConfiguracion.AsNoTracking().OrderBy(p=>p.Id).FirstOrDefaultAsync()??new ThParametros();var result=new List<AlertaTh>();
   var contratos=await db.ThContratos.AsNoTracking().Include(c=>c.Empleado).Where(c=>c.Estado==EstadoContrato.Activo&&c.Fin!=null&&c.Empleado.Activo&&(empleadoId==null||c.EmpleadoId==empleadoId)).ToListAsync();
-  foreach(var c in contratos.Where(c=>c.Fin<=hoy.AddDays(config.DiasContratos)))result.Add(new("Contrato",c.Numero,c.Empleado.NombreCompleto,c.Fin!.Value,empleadoId==null?"/TalentoHumano/Contratos":"/TalentoHumano/Portal",c.EmpleadoId));
+  foreach(var c in contratos.Where(c=>c.Fin<=hoy.AddDays(config.DiasContratos)))result.Add(new("Contrato",c.Numero,c.Empleado.NombreCompleto,c.Fin!.Value,empleadoId==null?$"/TalentoHumano/Contratos/Detalle/{c.Id}":"/TalentoHumano/Portal/MiFicha#contratos",c.EmpleadoId){Modulo="th.contratos",RegistroId=c.Id});
   var vencimientos=await db.ThVencimientos.AsNoTracking().Include(v=>v.Empleado).Where(v=>v.Activo&&(v.EmpleadoId==null||v.Empleado!.Activo)&&(empleadoId==null||v.EmpleadoId==empleadoId)).ToListAsync();
-  foreach(var v in vencimientos.Where(v=>v.FechaVencimiento<=hoy.AddDays(v.DiasAnticipacion)))result.Add(new(v.Tipo==TipoVencimiento.Poliza?"Póliza":"Curso normativo",v.Nombre,v.Empleado?.NombreCompleto??"Institucional",v.FechaVencimiento,empleadoId==null?"/TalentoHumano/Vencimientos":"/TalentoHumano/Portal",v.EmpleadoId));
+  foreach(var v in vencimientos.Where(v=>v.FechaVencimiento<=hoy.AddDays(v.DiasAnticipacion)))result.Add(new(v.Tipo==TipoVencimiento.Poliza?"Póliza":"Curso normativo",v.Nombre,v.Empleado?.NombreCompleto??"Institucional",v.FechaVencimiento,empleadoId==null?$"/TalentoHumano/Vencimientos/{(v.Tipo==TipoVencimiento.CursoNormativo?"DetalleCurso":"Detalle")}/{v.Id}":"/TalentoHumano/Portal/MiFicha#vigencias",v.EmpleadoId){Modulo=v.Tipo==TipoVencimiento.CursoNormativo?"th.capacitaciones":"th.vencimientos",RegistroId=v.Id});
   var empleados=await db.ThEmpleados.AsNoTracking().Where(e=>e.Activo&&e.FechaNacimiento!=null&&(empleadoId==null||e.Id==empleadoId)).ToListAsync();
-  foreach(var e in empleados){var f=e.FechaNacimiento!.Value;var cumple=new DateOnly(hoy.Year,f.Month,Math.Min(f.Day,DateTime.DaysInMonth(hoy.Year,f.Month)));if(cumple<hoy)cumple=new DateOnly(hoy.Year+1,f.Month,Math.Min(f.Day,DateTime.DaysInMonth(hoy.Year+1,f.Month)));if(cumple<=hoy.AddDays(config.DiasCumpleanos))result.Add(new("Cumpleaños",e.NombreCompleto,"Cumpleaños próximo",cumple,empleadoId==null?"/TalentoHumano/Empleados":"/TalentoHumano/Portal",e.Id));}
+  foreach(var e in empleados){var f=e.FechaNacimiento!.Value;var cumple=new DateOnly(hoy.Year,f.Month,Math.Min(f.Day,DateTime.DaysInMonth(hoy.Year,f.Month)));if(cumple<hoy)cumple=new DateOnly(hoy.Year+1,f.Month,Math.Min(f.Day,DateTime.DaysInMonth(hoy.Year+1,f.Month)));if(cumple<=hoy.AddDays(config.DiasCumpleanos))result.Add(new("Cumpleaños",e.NombreCompleto,"Cumpleaños próximo",cumple,empleadoId==null?$"/TalentoHumano/Ficha/Index/{e.Id}":"/TalentoHumano/Portal/MiFicha#datos",e.Id){Modulo="th.empleados",RegistroId=e.Id});}
+  await AgregarAlertasRequisitos(result,empleadoId);
   return result.OrderBy(a=>a.Fecha).ThenBy(a=>a.Tipo).ToList();
+ }
+ private async Task AgregarAlertasRequisitos(List<AlertaTh> result,int? empleadoId)
+ {
+  if(empleadoId.HasValue){var propio=await MiEmpleado();if(propio?.Id!=empleadoId.Value&&!await nav.PuedeAsync("th.habilitacion"))return;}
+  else if(!await nav.PuedeAsync("th.habilitacion"))return;
+  var reglas=await db.Set<ThRequisitoPersonal>().AsNoTracking().Where(r=>r.Activo).ToListAsync();if(reglas.Count==0)return;
+  var empleados=await db.ThEmpleados.AsNoTracking().Where(e=>e.Activo&&(!empleadoId.HasValue||e.Id==empleadoId)).Select(e=>new ThEmpleado{Id=e.Id,Nombres=e.Nombres,Apellidos=e.Apellidos,CargoId=e.CargoId,DependenciaId=e.DependenciaId}).ToListAsync();var ids=empleados.Select(e=>e.Id).ToArray();
+  var perfiles=await db.Set<ThPerfilColaborador>().AsNoTracking().Where(p=>ids.Contains(p.EmpleadoId)).Select(p=>new ThPerfilColaborador{EmpleadoId=p.EmpleadoId,Profesion=p.Profesion}).ToListAsync();
+  var versiones=await db.Set<ThVerificacionPersonal>().AsNoTracking().Include(v=>v.Documento).Where(v=>ids.Contains(v.EmpleadoId)).OrderByDescending(v=>v.Registrado).ThenByDescending(v=>v.Id).ToListAsync();
+  var actuales=versiones.GroupBy(v=>(v.EmpleadoId,v.RequisitoId)).ToDictionary(g=>g.Key,g=>g.First());
+  foreach(var e in empleados)foreach(var requisito in reglas.Where(r=>TalentoIntegralService.Aplica(r,e,perfiles.FirstOrDefault(p=>p.EmpleadoId==e.Id))))
+  {
+   actuales.TryGetValue((e.Id,requisito.Id),out var v);var estado=TalentoIntegralService.EstadoCumplimiento(requisito,v,RelojTh.Hoy);if(estado=="Cumple")continue;
+   result.Add(new("Requisito · "+estado,requisito.Nombre,e.NombreCompleto,v?.Vencimiento??RelojTh.Hoy,empleadoId.HasValue?"/TalentoHumano/Portal/MiFicha#cumplimiento":$"/TalentoHumano/Habilitacion/Colaborador/{e.Id}#requisito-{e.Id}-{requisito.Id}",e.Id){Modulo="th.habilitacion",RegistroId=requisito.Id});
+  }
  }
  public async Task<ReporteInstitucional> Reporte(string titulo,string? subtitulo=null)
  {

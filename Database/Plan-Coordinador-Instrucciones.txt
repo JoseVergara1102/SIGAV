@@ -1,41 +1,67 @@
-PLAN DE DESARROLLO Y TRABAJO DE LA COORDINACIÓN DE SISTEMAS
+PLAN DE TRABAJO MENSUAL Y ANUAL DE LA COORDINACIÓN DE SISTEMAS
 
-Actualizar de forma aditiva:
-  dotnet run -- --actualizar-plan-coordinador
-También se incluye en la actualización de Control de Sistemas y de Activo Fijo.
+Acceso: Activo Fijo > Sistemas > Documentación > Plan del coordinador.
+Permisos: af.sistemas.plan y Gestión de la Información, según operación.
 
-Acceso:
-  Activo Fijo > Sistemas > Documentación de módulo >
-  Mi plan de desarrollo y trabajo en la clínica.
-Permiso: af.sistemas.plan. Se concede a Administrador, Coordinador de Sistemas
-y al antiguo rol Sistemas; el auxiliar no lo recibe automáticamente.
-Se requiere también acceso a Gestión de la Información para ejecutar el plan.
-
-Contenido:
-- 20 líneas de desarrollo y 90 actividades al activar un año completo.
-- Diagnóstico, servicios críticos, roles, mantenimiento, soporte, custodia,
-  software, licencias, copias, restauración, accesos, formación, renovación,
-  proveedores, informes, cierre anterior y evaluación anual.
-- Rutinas diarias y semanales, y una ruta de los primeros 90 días.
-- Objetivo, indicador, meta propuesta, responsable, apoyo, producto esperado,
-  recursos y fechas de inicio y límite.
-- Durante el último trimestre se propone inicialmente el año siguiente.
+Programación:
+- 32 líneas y 218 actividades para un año completo.
+- 15 actividades mensuales recurrentes y revisiones iniciales, trimestrales
+  y anuales; diciembre incluye 23 compromisos.
+- Ocho procedimientos de Gestión de la Información y herramientas reales
+  de inventario, periféricos, mantenimiento, soporte, movimientos, licencias,
+  proveedores, copias, conteos, bajas, costos y mejoras de SIGAV.
+- Redacción desde la responsabilidad del coordinador, con metas,
+  entregables, apoyo, recursos, indicadores y fechas.
 
 Uso:
-1. Seleccionar año y revisar la propuesta. No se crean actividades por consultar.
-2. Definir responsable y pulsar Crear actividades del plan anual.
-3. Ajustar alcance, metas, recursos, responsables y cronograma a la clínica.
-4. Abrir Seguimiento y evidencias para ejecutar la actividad en Gestión de la
-   Información. Sus validaciones y exigencia de evidencia de cierre se conservan.
-5. Usar las herramientas relacionadas para el trabajo operativo y las órdenes
-   de mantenimiento para la delegación real al auxiliar.
-6. Consultar estados, vencidas, cumplimiento y la impresión anual completa.
+1. Seleccionar año y mes. Dejar el mes vacío para el plan anual completo.
+2. Consultar el cronograma y las responsabilidades antes de crear registros.
+3. Imprimir el período o guardar PDF. Incluye programación aunque aún no se
+   hayan generado registros. Los ajustes guardados y actividades propias
+   aparecen en el documento junto con las actividades base aún faltantes.
+4. Generar las actividades del período con el responsable de coordinación.
+   Un mes genera únicamente los compromisos con entrega en ese mes y
+   programa su inicio dentro del mes; un año conserva las ventanas anuales
+   o trimestrales. La generación posterior conserva las fechas ya guardadas.
+5. Ejecutar mediante Seguimiento y evidencias, y usar órdenes para delegar
+   intervenciones reales al auxiliar. Las validaciones de cierre se conservan.
+6. Repetir generación solo agrega códigos faltantes: conserva responsables,
+   fechas ajustadas, avances, evidencias, cierres y anulaciones.
 
-Activar de nuevo solo agrega códigos faltantes; no reemplaza avances,
-responsables, decisiones ni actividades anuladas. Las metas son propuestas;
-no constituyen logros, una aprobación de presupuesto ni cumplimiento normativo.
-Las actividades se vinculan a un año y no se trasladan a otro desde el formulario
-general de Gestión de la Información. Los ajustes se conservan en el historial.
+Accesos directos:
+  /ActivoFijo/PlanCoordinador?anio=2026&mes=12
+  /ActivoFijo/PlanCoordinador?anio=2027
+  /ActivoFijo/PlanCoordinador/Imprimir?anio=2026&mes=12
+  /ActivoFijo/PlanCoordinador/Imprimir?anio=2027
 
-Prueba:
+Descarga directa de PDF:
+  /ActivoFijo/PlanCoordinador/Imprimir?anio=2026&mes=12&pdf=1&descargar=1
+  /ActivoFijo/PlanCoordinador/Imprimir?anio=2027&pdf=1&descargar=1
+La descarga conserva el período y usa un nombre de archivo identificable.
+Vista de impresión conserva la consulta HTML; su botón Descargar PDF permite
+reintentar si falla la generación o si la sesión ha vencido.
+
+No se requiere migración adicional para esta mejora. En una instalación sin
+el módulo previo, ejecutar dotnet run -- --actualizar-plan-coordinador.
+
+Validación sin conexión a SQL Server:
+  dotnet run --project Tests/ActivoFijo -- --plan-catalogo
+  dotnet run --project Tests/ActivoFijo -- --pdf-plan
+  node Tests/ActivoFijo/pdf-descarga.test.cjs
+La prueba --pdf-plan utiliza Chrome/Edge y las vistas Razor reales para validar
+PDF mensual, anual, adjunto de descarga y visualización en línea sin SQL Server.
+
+Generar documentos finales Word y HTML de diciembre 2026 y anual 2027:
+  dotnet run --project Tests/ActivoFijo -- --documentos-plan
+Salida: artifacts/PlanesTrabajo (excluida de Git).
+Los documentos incluyen 14 secciones, cronograma, fichas por línea,
+indicadores, riesgos, recursos, evidencias y control de cambios.
+
+Integración con SQL Server en un entorno de pruebas:
   dotnet run --project Tests/ActivoFijo -- --plan-coordinador
+Este escenario crea registros de prueba y no debe ejecutarse como una
+simple verificación de compilación sobre una base de producción.
+
+Los compromisos programados no representan actividades ejecutadas.
+Autorizaciones, resultados, costos reales y evidencias se registran durante
+la ejecución. Los indicadores sin casos se reportan como No aplica, sin casos.

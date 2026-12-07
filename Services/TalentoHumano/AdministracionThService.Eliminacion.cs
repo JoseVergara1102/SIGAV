@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Sigav.Data;
 using Sigav.Areas.TalentoHumano.Models;
 using Sigav.Areas.ActivoFijo.Models;
 using Sigav.Models.Navegacion;
@@ -15,6 +16,11 @@ public partial class AdministracionThService
   async Task Visitar(object x)
   {
    if(!vistos.Add(x.GetType().Name+":"+IdTexto(x)))return;if(vistos.Count>20000)throw new ReglaThException("La eliminación afecta más de 20000 registros. Divide la operación.");
+   foreach(var fk in Meta(x.GetType()).GetReferencingForeignKeys().Where(f=>InicializadorTalentoIntegral.Tipos.Contains(f.DeclaringEntityType.ClrType)))
+   {
+    var condiciones=fk.Properties.Select((p,i)=>new{p.Name,Valor=fk.PrincipalKey.Properties[i].PropertyInfo!.GetValue(x)}).ToDictionary(p=>p.Name,p=>p.Valor);
+    if((await Consultar(fk.DeclaringEntityType.ClrType,condiciones,limite:1)).Count>0)throw new ReglaThException("El registro tiene información relacionada de Talento Humano integral que debe conservarse. Utiliza la desactivación o gestiona la relación desde su proceso autorizado.");
+   }
    if(x is not Sede and not Dependencia)foreach(var fk in Meta(x.GetType()).GetReferencingForeignKeys().Where(f=>Tipos.Any(t=>t.Entidad==f.DeclaringEntityType.ClrType)))
    {
     var condiciones=fk.Properties.Select((p,i)=>new{p.Name,Valor=fk.PrincipalKey.Properties[i].PropertyInfo!.GetValue(x)}).ToDictionary(p=>p.Name,p=>p.Valor);

@@ -6,7 +6,7 @@ using Sigav.Areas.TalentoHumano.Models;
 namespace Sigav.Services;
 
 // Un registro se cuenta una vez por proceso, aunque tenga varias actividades vencidas.
-public class NavegacionActividadService(SigavSeguridadContext db,Sigav.Services.Tickets.TicketsService tickets,ILogger<NavegacionActividadService> logger)
+public class NavegacionActividadService(SigavSeguridadContext db,Sigav.Services.Tickets.TicketsService tickets,ILogger<NavegacionActividadService> logger,NotificacionesService notificaciones)
 {
     public async Task CargarAsync(EntornoVista vista)
     {
@@ -29,8 +29,13 @@ public class NavegacionActividadService(SigavSeguridadContext db,Sigav.Services.
                 foreach(var c in contadores)vista.Contadores["cal."+c.Tipo]=c.Total;
             }
             if(permitidos.Contains("th.documentos"))vista.Contadores["th.documentos"]=await db.ThDocumentos.CountAsync(x=>x.Estado==EstadoDocumento.Pendiente);
-            if(permitidos.Contains("th.contratos")){var limite=DateOnly.FromDateTime(hoy.AddDays(30));vista.Contadores["th.contratos"]=await db.ThContratos.CountAsync(x=>x.Estado==EstadoContrato.Activo&&x.Fin!=null&&x.Fin<=limite);}
-            if(permitidos.Contains("th.vencimientos")){var limite=DateOnly.FromDateTime(hoy.AddDays(30));vista.Contadores["th.vencimientos"]=await db.ThVencimientos.CountAsync(x=>x.Activo&&x.FechaVencimiento<=limite);}
+            if(permitidos.Any(c=>c.StartsWith("th.")))
+            {
+                var pendientes=await notificaciones.AlertasTalento(soloPendientes:true);
+                foreach(var modulo in new[]{"th.contratos","th.capacitaciones","th.empleados","th.habilitacion"})if(permitidos.Contains(modulo))vista.Contadores[modulo]=pendientes.Count(a=>a.Modulo==modulo);
+                if(permitidos.Contains("th.vencimientos"))vista.Contadores["th.vencimientos"]=pendientes.Count(a=>a.Modulo=="th.vencimientos"||a.Modulo=="th.capacitaciones"&&!permitidos.Contains("th.capacitaciones"));
+                if(permitidos.Contains("th.portal")&&!permitidos.Contains("th.empleados")&&!permitidos.Contains("th.contratos"))vista.Contadores["th.portal"]=pendientes.Count;
+            }
             foreach(var especialidad in Enum.GetValues<EspecialidadAf>())
             {
                 var codigo="af."+especialidad.ToString().ToLowerInvariant();

@@ -5,10 +5,29 @@ using Sigav.Data;
 using Sigav.Models.Navegacion;
 using Sigav.Areas.ActivoFijo.Models;
 using Sigav.Services.TalentoHumano;
+using Sigav.Areas.TalentoHumano.Models;
 namespace Sigav.Services;
 public class NotificacionesService(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th)
 {
  private static string Clave(string texto)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
+ public static string ClaveTalentoHumano(AlertaTh a)=>Clave($"th:{a.Modulo}:{a.RegistroId}:{a.EmpleadoId}:{a.Tipo}:{a.Fecha:yyyyMMdd}:{a.Estado}");
+ public async Task<HashSet<string>> Leidas()=> (await db.Database.SqlQuery<string>($"SELECT Clave AS [Value] FROM dbo.NavNotificacionesLeidas WHERE UsuarioId={nav.UsuarioId}").ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+ public async Task<List<AlertaTh>> AlertasTalento(bool soloPendientes=false)
+ {
+  var modulos=new HashSet<string>();foreach(var modulo in new[]{"th.contratos","th.vencimientos","th.capacitaciones","th.empleados","th.habilitacion"})if(await nav.PuedeAsync(modulo))modulos.Add(modulo);
+  List<AlertaTh> alertas;
+  if(modulos.Count>0)alertas=(await th.Alertas()).Where(a=>modulos.Contains(a.Modulo)||a.Modulo=="th.capacitaciones"&&modulos.Contains("th.vencimientos")).Select(a=>a.Modulo=="th.capacitaciones"&&!modulos.Contains("th.capacitaciones")?a with{Destino=a.Destino.Replace("/DetalleCurso/","/Detalle/")}:a).ToList();
+  else if(await nav.PuedeAsync("th.portal")){var e=await th.MiEmpleado();alertas=e==null?[]:await th.Alertas(e.Id);}
+  else alertas=[];
+  if(!soloPendientes)return alertas;
+  var leidas=await Leidas();return alertas.Where(a=>!leidas.Contains(ClaveTalentoHumano(a))).ToList();
+ }
+ public async Task MarcarRegistroTalento(string modulo,int? registroId=null,int? empleadoId=null)
+ {
+  var alertas=await AlertasTalento();var leidas=await Leidas();
+  foreach(var a in alertas.Where(a=>a.Modulo==modulo&&(!registroId.HasValue||a.RegistroId==registroId)&&(!empleadoId.HasValue||a.EmpleadoId==empleadoId)))
+  {var clave=ClaveTalentoHumano(a);if(leidas.Add(clave))await db.Database.ExecuteSqlInterpolatedAsync($"EXEC dbo.usp_NavNotificacion_MarcarLeida @UsuarioId={nav.UsuarioId},@Clave={clave}");}
+ }
  public async Task<List<NotificacionPendienteVista>> Pendientes()
  {
   var usuario=nav.UsuarioId;
@@ -25,10 +44,7 @@ public class NotificacionesService(SigavSeguridadContext db,NavegacionService na
    var ordenes=await db.AfMantenimientos.IgnoreQueryFilters().AsNoTracking().Where(o=>!o.Eliminado&&o.Equipo.Especialidad==EspecialidadAf.Sistemas&&o.UsuarioTecnicoId==usuario&&(o.Estado==EstadoMantenimientoAf.Programado||o.Estado==EstadoMantenimientoAf.EnCurso)).OrderBy(o=>o.Programada).Select(o=>new{o.Id,o.Programada,Equipo=o.Equipo.Nombre,o.RecepcionTecnico,AsignacionId=db.AfMovimientos.Where(m=>m.OrdenId==o.Id&&m.Motivo.StartsWith("Delegación de MT-")).Max(m=>(int?)m.Id)}).ToListAsync();
    foreach(var o in ordenes)lista.Add(new(Clave($"mantenimiento:{o.Id}:{o.Programada:yyyyMMdd}"+(o.AsignacionId.HasValue?$":asignacion:{o.AsignacionId}":"")),$"Orden MT-{o.Id:D6} · {o.Equipo}",$"{o.Programada:dd/MM/yyyy} · "+(o.RecepcionTecnico.HasValue?"Recepción confirmada":"Nueva asignación pendiente de recibir"),$"/ActivoFijo/Mantenimientos/Detalle/{o.Id}","Mantenimiento"));
   }
-  var alertas=new List<Sigav.Areas.TalentoHumano.Models.AlertaTh>();
-  if(await nav.PuedeAsync("th.alertas"))alertas=await th.Alertas();
-  else if(await nav.PuedeAsync("th.portal")){var empleado=await th.MiEmpleado();if(empleado!=null)alertas=await th.Alertas(empleado.Id);}
-  foreach(var a in alertas)lista.Add(new(Clave($"th:{a.Tipo}:{a.Destino}:{a.Fecha:yyyyMMdd}:{a.Estado}"),a.Tipo+" · "+a.Titulo,a.Detalle+$" · {a.Fecha:dd/MM/yyyy} · "+a.Estado,a.Destino,"Talento Humano"));
+  foreach(var a in await AlertasTalento())lista.Add(new(ClaveTalentoHumano(a),a.Tipo+" · "+a.Titulo,a.Detalle+$" · {a.Fecha:dd/MM/yyyy} · "+a.Estado,a.Destino,"Talento Humano"));
   foreach(var a in await db.Avisos.AsNoTracking().Where(a=>a.Activo&&a.Titulo!="Una plataforma para todos los procesos").OrderByDescending(a=>a.Fecha).ToListAsync())
    lista.Add(new(Clave($"aviso:{a.Id}:{a.Fecha:O}:{a.Titulo}:{a.Contenido}"),a.Titulo,a.Contenido+" · "+a.Fecha.ToString("dd/MM/yyyy"),"","Institucional"));
   return lista.Where(a=>!leidas.Contains(a.Clave)).DistinctBy(a=>a.Clave).ToList();

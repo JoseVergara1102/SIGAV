@@ -109,17 +109,22 @@ public class CandidatoDetalle
 }
 public record AlertaTh(string Tipo,string Titulo,string Detalle,DateOnly Fecha,string Destino,int? EmpleadoId)
 {
+ public string Modulo{get;init;}="";
+ public int RegistroId{get;init;}
  public int Dias=>Fecha.DayNumber-DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5)).DateTime).DayNumber;
  public string Estado=>Dias<0?"Vencido":Dias==0?"Hoy":"Próximo";
 }
 public class PanelTh
 {
+ public int? ContratosPorVencer{get;set;}public int? VacantesAbiertas{get;set;}public int? EvaluacionesPendientes{get;set;}public int? InduccionesPendientes{get;set;}
  public int EmpleadosActivos {get;set;} public int ContratosActivos {get;set;} public int DocumentosPendientes {get;set;}
  public int CandidatosActivos {get;set;} public List<AlertaTh> Alertas {get;set;}=[];
  public IndicadoresAusentismo? Indicadores {get;set;}
 }
 public class PortalVista
 {
+ public List<CeldaCumplimientoTh> Cumplimiento{get;set;}=[];
+ public List<ThGestionIntegral> Formacion{get;set;}=[];
  public ThEmpleado? Empleado {get;set;} public List<ThDocumento> Documentos {get;set;}=[];
  public List<ThSolicitudDocumento> Solicitudes {get;set;}=[]; public List<ThTurno> Turnos {get;set;}=[];
  public List<ThAsignacionEvaluacion> Evaluaciones {get;set;}=[];public List<ThAsignacionInduccion> Inducciones {get;set;}=[];

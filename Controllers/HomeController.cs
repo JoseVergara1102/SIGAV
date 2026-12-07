@@ -13,6 +13,7 @@ public class HomeController(NavegacionService nav,ILogger<HomeController> logger
     [HttpGet]
     public async Task<IActionResult> Index()
     {
+        if(User.IsInRole("Usuario")&&await nav.PuedeAsync("th.portal"))return RedirectToAction("Index","Portal",new{area="TalentoHumano"});
         try { return View(await nav.PanelAsync()); }
         catch(Exception ex) when(ErroresDatos.EsError(ex)) { logger.LogError(ex,"Error cargando panel.");ViewData["Error"]="No se pudo cargar toda la información del panel.";return View(new DashboardModelo()); }
     }

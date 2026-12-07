@@ -14,6 +14,19 @@ if (builder.Environment.IsDevelopment())
 }
 builder.Services.AddSeguridadSigav(builder.Configuration);
 var app = builder.Build();
+if(args.Contains("--generar-th-integral"))
+{
+    using var scope=app.Services.CreateScope();
+    var contexto=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();
+    await File.WriteAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","ActualizarTalentoIntegral.sql"),InicializadorTalentoIntegral.Generar(contexto));
+    Console.WriteLine("SQL aditivo de Talento Humano generado sin conectar a SQL Server.");return;
+}
+if(args.Contains("--actualizar-th-integral"))
+{
+    using var scope=app.Services.CreateScope();
+    await InicializadorTalentoIntegral.Actualizar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>(),app.Environment.ContentRootPath);
+    Console.WriteLine("Talento Humano integral actualizado de forma aditiva.");return;
+}
 if(args.Contains("--actualizar-control-sistemas")||args.Contains("--actualizar-plan-coordinador"))
 {
     using var scope=app.Services.CreateScope();

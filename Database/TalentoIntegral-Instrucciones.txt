@@ -1,0 +1,113 @@
+TALENTO HUMANO INTEGRAL · SIGAVCCV
+
+Esta ampliación conserva tablas, datos y funcionalidades existentes.
+Se agregan siete tablas dbo.Th*: perfil, trayectoria, requisitos,
+verificaciones, gestión integral, seguimientos y evidencias de proceso.
+No se traslada el maestro existente al esquema TH ni se duplica el personal.
+
+INSTALACIÓN
+  dotnet run -- --generar-th-integral
+  dotnet run -- --actualizar-th-integral
+El primer comando solo genera el SQL a partir del modelo, sin conexión.
+El segundo ejecuta el SQL y la navegación en una transacción.
+--actualizar-talento-humano también incorpora la ampliación.
+Una instalación posterior debe desplegar ambos SQL junto con la aplicación.
+Reiniciar la ejecución de Visual Studio para cargar las nuevas vistas y servicios.
+
+ACCESOS
+- Talento Humano > Colaboradores > Ficha integral.
+- Talento Humano > Organigrama institucional.
+- Talento Humano > Habilitación del talento humano > Matriz y requisitos.
+- Talento Humano > Gestión integral, o el acceso individual de cada proceso.
+- Inicio > Guía de módulos y procesos.
+- Portal del colaborador > Mi hoja de vida, vacaciones, documentos, turnos,
+  inducción, evaluaciones, formación publicada y activos asignados.
+El rol Usuario ingresa a su portal desde la página de inicio.
+
+FICHA INTEGRAL
+Conecta datos básicos, contratos, documentos, inducción, vacaciones y turnos.
+Añade profesión, especialidad, centro de costos, vinculación, jefe inmediato,
+contacto de emergencia, afiliaciones y fotografía del expediente aprobado.
+Permite registrar formación, experiencia, información familiar y movimientos
+internos. La jefatura impide ciclos en el organigrama.
+La actualización de cargo o dependencia en la edición normal incorpora un
+evento de movimiento interno con la referencia del cambio.
+
+REQUISITOS Y MATRIZ
+Cada requisito define código, nombre, categoría, descripción, fuente,
+cargo, servicio, profesión, exigencia de vencimiento y días de alerta.
+Los filtros de aplicabilidad se combinan; un filtro vacío no restringe.
+La institución registra las reglas efectivamente aplicables y su fuente.
+No se crean requisitos normativos obligatorios a partir de supuestos.
+Las verificaciones conservan autor, fecha, referencia y soporte aprobado,
+cuando se vincula un archivo. Una nueva verificación conserva las anteriores.
+Estados: Faltante, No cumple, Vencido, Por vencer y Cumple.
+Por vencer continúa siendo vigente y se incluye en el porcentaje, identificado
+por separado. Sin requisitos aplicables no se informa un 100 % ficticio.
+La exportación identifica claramente la página y fecha del corte.
+Las alertas de requisitos se incorporan al centro de alertas y al portal propio.
+Abrir registro consulta el contrato, póliza, curso, ficha o matriz individual
+correspondiente. La consulta autorizada marca el aviso como visto solo para
+la cuenta actual, actualizando el contador lateral y las notificaciones.
+El centro conserva el registro y distingue Visto de Por revisar. La lectura
+no modifica el vencimiento, la vigencia ni el estado de negocio.
+Cada aviso identifica el registro y su fecha; dos contratos con el mismo
+vencimiento son independientes. Un cambio de fecha o de etapa de vencimiento
+genera un aviso nuevo. Las consultas denegadas no marcan lecturas.
+Se reutiliza NavNotificacionesLeidas; no requiere una tabla adicional.
+RETHUS y las fuentes oficiales se verifican por personal autorizado;
+esta versión no realiza validación automática ni acredita habilitación externa.
+
+PROCESOS CON EXPEDIENTE Y FORMULARIO PROPIO
+1. Capacitaciones: necesidad, competencia, modalidad, población, presupuesto
+   y criterio de evaluación; soportes de asistencia y resultados.
+2. Asistencia: entrada, salida, fuente e inconsistencias de jornada.
+3. Novedades de nómina: período, concepto, cantidad, valor informado y soporte.
+4. SG-SST: riesgos, controles, inspecciones, EPP, comités y acciones.
+5. Bienestar: actividades, población, recursos y resultados.
+6. Disciplinarios: hechos, actuaciones, decisión y notificación.
+7. Retiro: motivo, fecha, entrevista y verificación de accesos, activos,
+   gestión contractual y entrega documental antes de aprobar o cerrar.
+8. Privilegios clínicos: servicio, procedimientos, competencias, vigencia y
+   restricciones; decisión institucional bajo permiso de Dirección Médica.
+9. Dimensionamiento: servicio, requerido, disponible, criterio y acción.
+
+Los estados son Programado > En ejecución > En revisión > Aprobado > Finalizado.
+La devolución a ejecución se realiza desde revisión. La anulación preserva
+el expediente. La aprobación exige soporte y usuario diferente del creador.
+Cada lectura, descarga o exportación de estos expedientes deja una referencia
+de consulta sin copiar su contenido al log general. Los archivos tienen
+huella SHA-256 y nunca se guardan en wwwroot ni en ThDocumento general.
+
+SEGURIDAD
+Permisos independientes por proceso y operación. Los permisos existentes,
+incluidas denegaciones explícitas, se conservan en la instalación.
+SG-SST, Gestión Disciplinaria y Dirección Médica son roles disponibles para
+asignación explícita. No se cambian automáticamente las cuentas a esos roles.
+Ni Talento Humano general ni Administrador reciben por defecto los nuevos
+permisos de SST, disciplinarios o privilegios clínicos; se asignan expresamente.
+Los datos clínicos ocupacionales deben conservarse en custodia clínica;
+el expediente SG-SST almacena gestión y soportes autorizados bajo su permiso.
+El portal obtiene el colaborador de la sesión, ignora identificadores ajenos
+en solicitudes y solo descarga documentos y formación publicados para él.
+Las vacaciones del portal siempre quedan pendientes de verificación.
+La programación de turnos bloquea cruces entre turnos, ausencias aprobadas
+y vacaciones aprobadas. No calcula automáticamente límites laborales.
+
+ALCANCE DE INTEGRACIONES
+Se reutilizan la mesa de ayuda y los activos existentes del colaborador.
+No se conectan biométricos, SISMA Salud, nómina, WhatsApp ni servicios de IA.
+Nómina consolida y exporta; no liquida salarios, prestaciones ni recargos.
+Asistencia registra datos y referencias; no ingiere marcaciones automáticamente.
+El retiro documenta paz y salvo; no desactiva cuentas ni libera activos sin
+las actuaciones autorizadas de las áreas responsables.
+Formación aprovecha inducción y verificación existentes; no incluye un banco
+completo de preguntas LMS ni evaluación de desempeño 360° en esta ampliación.
+No se incorpora firma electrónica certificada ni validación pública por QR.
+
+PRUEBAS
+  dotnet run --project Tests/TalentoHumano -- --integral-catalogo
+    Reglas, aplicabilidad, vigencias, transiciones, privacidad y SQL sin conexión.
+  dotnet run --project Tests/TalentoHumano -- --integral
+    Vistas, ficha, matriz, solicitudes, archivos, aprobación independiente,
+    control de acceso y limpieza de fixtures. Requiere SQL de desarrollo.

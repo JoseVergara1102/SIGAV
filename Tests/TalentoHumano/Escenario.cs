@@ -27,7 +27,7 @@ public partial class EscenarioTh:IAsyncDisposable
  private static HttpClient Cliente()=>new(new HttpClientHandler{AllowAutoRedirect=false,CookieContainer=new CookieContainer()}){BaseAddress=new Uri("http://127.0.0.1:5196")};
  public static async Task<EscenarioTh> Crear(string[] args)
  {
-  var p=new EscenarioTh{Root=Path.GetFullPath(args.Length>0?args[0]:".")};p.PrivateRoot=Path.GetFullPath(Path.Combine(Path.GetTempPath(),"SigavThTests-"+p.Tag));
+  var p=new EscenarioTh{Root=Path.GetFullPath(args.FirstOrDefault(a=>!a.StartsWith("--"))??".")};p.PrivateRoot=Path.GetFullPath(Path.Combine(Path.GetTempPath(),"SigavThTests-"+p.Tag));
   var cfg=new ConfigurationBuilder().SetBasePath(p.Root).AddJsonFile("appsettings.json").AddJsonFile("appsettings.Development.json",true).AddEnvironmentVariables().Build();
   p.Db=new SigavSeguridadContext(new DbContextOptionsBuilder<SigavSeguridadContext>().UseSqlServer(cfg.GetConnectionString("SigavSeguridadContext")).Options);p.Original=await p.Db.Instituciones.AsNoTracking().OrderBy(i=>i.Id).FirstAsync();
   var builder=WebApplication.CreateBuilder(new WebApplicationOptions{ContentRootPath=p.Root,ApplicationName=typeof(Sigav.Controllers.CuentaController).Assembly.GetName().Name,EnvironmentName="Development"});builder.Logging.ClearProviders();builder.WebHost.UseUrls("http://127.0.0.1:5196");builder.Configuration["ConnectionStrings:SigavSeguridadContext"]=cfg.GetConnectionString("SigavSeguridadContext");builder.Configuration["TalentoHumano:RutaDocumentos"]=p.PrivateRoot;
@@ -38,12 +38,13 @@ public partial class EscenarioTh:IAsyncDisposable
  private static async Task<string> Html(HttpResponseMessage r)=>WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync());
  private static async Task<HttpResponseMessage> Post(HttpClient client,string path,Dictionary<string,string> fields,string source="/")
  {
-  var page=await client.GetAsync(source);if(page.StatusCode!=HttpStatusCode.OK)throw new Exception("No se puede obtener token: "+source+" "+page.StatusCode);fields["__RequestVerificationToken"]=Input(await page.Content.ReadAsStringAsync(),"__RequestVerificationToken");return await client.PostAsync(path,new FormUrlEncodedContent(fields));
+  var page=await PaginaToken(client,source);fields["__RequestVerificationToken"]=Input(await page.Content.ReadAsStringAsync(),"__RequestVerificationToken");return await client.PostAsync(path,new FormUrlEncodedContent(fields));
  }
  private static async Task<HttpResponseMessage> Upload(HttpClient client,string path,Dictionary<string,string> fields,byte[] bytes,string filename,string field="Archivo")
  {
-  using var form=new MultipartFormDataContent();var html=await client.GetStringAsync("/");form.Add(new StringContent(Input(html,"__RequestVerificationToken")),"__RequestVerificationToken");foreach(var x in fields)form.Add(new StringContent(x.Value),x.Key);form.Add(new ByteArrayContent(bytes),field,filename);return await client.PostAsync(path,form);
+  using var form=new MultipartFormDataContent();var html=await (await PaginaToken(client,"/")).Content.ReadAsStringAsync();form.Add(new StringContent(Input(html,"__RequestVerificationToken")),"__RequestVerificationToken");foreach(var x in fields)form.Add(new StringContent(x.Value),x.Key);form.Add(new ByteArrayContent(bytes),field,filename);return await client.PostAsync(path,form);
  }
+ private static async Task<HttpResponseMessage> PaginaToken(HttpClient client,string source){var page=await client.GetAsync(source);if(page.StatusCode==HttpStatusCode.Redirect&&page.Headers.Location?.ToString()=="/TalentoHumano/Portal")page=await client.GetAsync(page.Headers.Location);if(page.StatusCode!=HttpStatusCode.OK)throw new Exception("No se puede obtener token: "+source+" "+page.StatusCode);return page;}
  private static async Task Redirigir(HttpResponseMessage r,string msg)
  {
   if(r.StatusCode!=HttpStatusCode.Redirect){var html=await Html(r);var summary=Regex.Match(html,@"<(?:div|ul)[^>]*(?:validation-summary-errors|alert-danger)[^>]*>([\s\S]*?)</(?:div|ul)>").Value;Console.WriteLine("ERROR HTTP "+(int)r.StatusCode+": "+Regex.Replace(summary,"<[^>]+>"," "));if(r.StatusCode==HttpStatusCode.InternalServerError)Console.WriteLine(html[..Math.Min(1500,html.Length)]);}

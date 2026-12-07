@@ -1,0 +1,8 @@
+@model PlanCoordinadorVista
+<section class="af-card af-section"><h2>Cronograma de trabajo · @Model.Periodo</h2><p>@Model.Programacion.Count actividades programadas por fecha de entrega. La programación describe el trabajo previsto; los resultados y evidencias se incorporarán en el seguimiento.</p>
+@foreach(var grupo in Model.Programacion.GroupBy(a=>a.Gestion.Limite.Month)){
+<h3>@System.Globalization.CultureInfo.GetCultureInfo("es-CO").DateTimeFormat.GetMonthName(grupo.Key) de @Model.Anio</h3>
+<div class="table-responsive"><table class="table"><thead><tr><th>Actividad y alcance</th><th>Responsable / fechas</th><th>Meta e indicador</th><th>Producto y apoyo</th></tr></thead><tbody>
+@foreach(var a in grupo){<tr><td><strong>@a.Gestion.Titulo</strong><p>@a.Gestion.Descripcion.Split('\n')[0]</p><small>@ProcedimientosGi.Obtener(a.Gestion.Proceso).Nombre</small></td><td>@a.Gestion.Responsable<br/>@a.Gestion.Fecha.ToString("dd/MM/yyyy") – @a.Gestion.Limite.ToString("dd/MM/yyyy")</td><td>@a.Meta<br/><small>@a.Indicador</small></td><td>@a.Entregable<br/><small>@a.Apoyo</small></td></tr>}
+</tbody></table></div>}
+</section>

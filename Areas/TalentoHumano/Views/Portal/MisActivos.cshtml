@@ -1,0 +1,4 @@
+@model List<Sigav.Areas.ActivoFijo.Models.AfEquipo>
+@{ViewData["Title"]="Mis activos asignados";}
+<div class="page-heading"><div><span class="eyebrow">MI PORTAL / CUSTODIA</span><h1>Mis activos asignados</h1><p>Equipos registrados bajo tu responsabilidad en Activo Fijo.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Mi portal</a></div>
+<section class="surface-card table-responsive"><table class="table"><thead><tr><th>Código</th><th>Equipo</th><th>Serial</th><th>Ubicación</th><th>Estado</th></tr></thead><tbody>@foreach(var equipo in Model){<tr><td>@equipo.Codigo</td><td>@equipo.Nombre</td><td>@equipo.Serie</td><td>@equipo.Ubicacion.Nombre</td><td>@equipo.Estado</td></tr>}</tbody></table>@if(Model.Count==0){<p>No tienes activos registrados bajo tu responsabilidad.</p>}<p class="ti-note">Comunica a Sistemas o Activo Fijo cualquier diferencia. La consulta no constituye un acta de devolución ni modifica la custodia.</p></section>

@@ -3,13 +3,16 @@ using Sigav.Areas.TalentoHumano.Models;
 using Sigav.Data;
 using Sigav.Models.Navegacion;
 namespace Sigav.Services.TalentoHumano;
-public class PortalThService(SigavSeguridadContext db,TalentoHumanoService th)
+public class PortalThService(SigavSeguridadContext db,TalentoHumanoService th,TalentoIntegralService integral)
 {
  public async Task<PortalVista>Inicio()
  {
   var empleado=await th.MiEmpleado();var model=new PortalVista{Empleado=empleado};
   model.Evaluaciones=await db.ThAsignacionesEvaluacion.AsNoTracking().Include(a=>a.Evaluacion).Include(a=>a.Empleado).Where(a=>a.EvaluadorId==th.UsuarioId&&a.Evaluacion.Estado!=EstadoProceso.Borrador).OrderByDescending(a=>a.Id).Take(100).ToListAsync();
   if(empleado==null)return model;
+  var perfil=await db.Set<ThPerfilColaborador>().AsNoTracking().SingleOrDefaultAsync(p=>p.EmpleadoId==empleado.Id);
+  model.Cumplimiento=await integral.Cumplimiento(empleado,perfil);
+  model.Formacion=await db.Set<ThGestionIntegral>().AsNoTracking().Include(g=>g.Evidencias).Where(g=>g.Proceso=="formacion"&&g.EmpleadoId==empleado.Id&&(g.Estado==EstadoGestionTh.Aprobado||g.Estado==EstadoGestionTh.Finalizado)).OrderByDescending(g=>g.Fecha).Take(30).ToListAsync();
   model.Documentos=await db.ThDocumentos.AsNoTracking().Where(d=>d.EmpleadoId==empleado.Id&&d.Estado!=EstadoDocumento.Anulado&&(d.Estado==EstadoDocumento.Aprobado||d.SubidoPorId==th.UsuarioId)).OrderByDescending(d=>d.Fecha).Take(100).ToListAsync();
   model.Solicitudes=await db.ThSolicitudes.AsNoTracking().Where(s=>s.EmpleadoId==empleado.Id).OrderByDescending(s=>s.Fecha).Take(50).ToListAsync();
   model.Turnos=await db.ThTurnos.AsNoTracking().Where(t=>t.EmpleadoId==empleado.Id&&!t.Anulado&&t.Fin>=RelojTh.Inicio(RelojTh.Hoy)&&t.Inicio<RelojTh.Inicio(RelojTh.Hoy.AddDays(31))).OrderBy(t=>t.Inicio).ToListAsync();

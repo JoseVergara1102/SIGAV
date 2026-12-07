@@ -26,6 +26,8 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.ActivoFijo.GestionInformacionService>();
         services.AddScoped<Sigav.Services.ActivoFijo.AdministracionActivoService>();
         services.AddScoped<Sigav.Services.TalentoHumano.AdministracionThService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.TalentoIntegralService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.GestionIntegralThService>();
         services.AddScoped<Sigav.Services.ActivoFijo.ArchivoActivoService>();
         services.AddScoped<Sigav.Services.ActivoFijo.ImportacionActivoService>();
         services.AddScoped<Sigav.Services.ActivoFijo.PanelSistemasService>();

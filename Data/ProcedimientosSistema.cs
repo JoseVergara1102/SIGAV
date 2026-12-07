@@ -33,10 +33,11 @@ public static class ProcedimientosSistema
    });
   }
  }
- public static string Generar(IModel model)
+ public static string Generar(IModel model)=>Generar(model,null);
+ public static string Generar(IModel model,IReadOnlyCollection<Type>? tipos)
  {
   var sql=new StringBuilder("-- Persistencia de todos los módulos, seguridad y configuración.\nSET XACT_ABORT ON;\n");
-  foreach(var e in model.GetEntityTypes().Where(e=>e.FindPrimaryKey()!=null&&e.ClrType.Namespace!="Sigav.Areas.ActivoFijo.Models").OrderBy(e=>e.GetTableName()))
+  foreach(var e in model.GetEntityTypes().Where(e=>e.FindPrimaryKey()!=null&&e.ClrType.Namespace!="Sigav.Areas.ActivoFijo.Models"&&(tipos==null||tipos.Contains(e.ClrType))).OrderBy(e=>e.GetTableName()))
   {
    var table=e.GetTableName()!;var props=e.GetProperties().ToArray();
    string Col(IProperty p)=>"["+p.GetColumnName()+"]";

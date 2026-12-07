@@ -16,7 +16,7 @@ public class PlanCoordinadorService(SigavSeguridadContext db,NavegacionService n
  {
   await Exigir();ValidarAnio(anio);if(mes is <1 or >12||estado.HasValue&&!Enum.IsDefined(estado.Value)||eje.HasValue&&!Enum.IsDefined(eje.Value))throw new ReglaThException("Revisa los filtros del plan.");
   var anual=db.Set<AfActividadPlanSistemas>().AsNoTracking().Where(a=>a.Anio==anio);
-  var m=new PlanCoordinadorVista{Anio=anio,Mes=mes,Estado=estado,Eje=eje,Vencidos=vencidos,TotalAnual=await anual.CountAsync(),Finalizadas=await anual.CountAsync(a=>a.Gestion.Estado==EstadoGi.Finalizado),Anuladas=await anual.CountAsync(a=>a.Gestion.Estado==EstadoGi.Anulado),Pendientes=await anual.CountAsync(a=>a.Gestion.Estado!=EstadoGi.Finalizado&&a.Gestion.Estado!=EstadoGi.Anulado&&a.Gestion.Limite<ActivoFijoService.Hoy),Lineas=PlanTrabajoSistemas.Lineas()};
+  var m=new PlanCoordinadorVista{Anio=anio,Mes=mes,Estado=estado,Eje=eje,Vencidos=vencidos,TotalAnual=await anual.CountAsync(),Finalizadas=await anual.CountAsync(a=>a.Gestion.Estado==EstadoGi.Finalizado),Anuladas=await anual.CountAsync(a=>a.Gestion.Estado==EstadoGi.Anulado),Pendientes=await anual.CountAsync(a=>a.Gestion.Estado!=EstadoGi.Finalizado&&a.Gestion.Estado!=EstadoGi.Anulado&&a.Gestion.Limite<ActivoFijoService.Hoy),Lineas=PlanTrabajoSistemas.Programacion(mes).Select(p=>p.Linea).DistinctBy(l=>l.Codigo).ToList(),Programacion=PlanTrabajoSistemas.Preparar(anio,mes)};
   var q=anual.Where(a=>(mes==null||a.Gestion.Limite.Month==mes)&&(estado==null||a.Gestion.Estado==estado)&&(eje==null||a.Gestion.Proceso==eje)&&(!vencidos||a.Gestion.Limite<ActivoFijoService.Hoy&&a.Gestion.Estado!=EstadoGi.Finalizado&&a.Gestion.Estado!=EstadoGi.Anulado));
   m.TotalFiltrado=await q.CountAsync();m.Pagina=Math.Clamp(pagina,1,m.Paginas);
   var ordenada=q.Include(a=>a.Gestion).OrderBy(a=>a.Gestion.Limite).ThenBy(a=>a.Id);
@@ -26,25 +26,40 @@ public class PlanCoordinadorService(SigavSeguridadContext db,NavegacionService n
  {
   var valores=new Dictionary<string,string>();
   foreach(var c in ProcedimientosGi.Obtener(eje).Campos)
-   valores[c.Clave]=c.Cierre||c.Clave=="rrhh"?"":c.Tipo=="operacion"?"Administración de plataforma":c.Clave=="meta"?indicador+". "+meta:c.Clave is "recursos" or "inversion"?recursos:c.Clave=="modalidad"?"Reinducción y entrenamiento":c.Clave=="instructor"?"Coordinador de Sistemas / responsable institucional por confirmar":$"Programación propuesta: {alcance} Completar el alcance específico y sus referencias antes de ejecutar.";
+   valores[c.Clave]=c.Cierre||c.Clave=="rrhh"?"":c.Clave switch
+   {
+    "operacion"=>"Administración de plataforma", "meta"=>indicador+". "+meta,
+    "recursos" or "inversion"=>recursos, "modalidad"=>"Reinducción y entrenamiento", "instructor"=>"Coordinador de Sistemas",
+    "origen"=>eje==ProcesoGi.Mejora?"Indicadores de SIGAV, tickets, auditorías, requerimientos de usuarios y compromisos con Calidad y Gerencia.":"Servidores, bases de datos, aplicaciones y archivos institucionales registrados en el control de copias de SIGAV.",
+    "destino"=>"Repositorios y ubicaciones protegidas documentados en el control de copias, sin registrar credenciales.",
+    "retencion"=>"Verificación diaria de copias, revisión mensual de incidencias y prueba trimestral de restauración; aplicación de la retención documentada para cada origen.",
+    "referencia"=>"Se relacionarán los identificadores de inventario, tickets, órdenes, licencias, movimientos o salidas de SIGAV correspondientes a la actividad.",
+    "analisis"=>alcance+" Se priorizarán criticidad, continuidad del servicio, costo documentado y trazabilidad de la intervención.",
+    "plataforma"=>"Cuentas institucionales, dominio, correo y plataformas registradas; se verificarán autorizaciones y novedades de Talento Humano.",
+    "lineaBase"=>"Se utilizarán los indicadores, reportes, incidencias y necesidades registradas en SIGAV para comparar la situación inicial y los resultados de las mejoras.",
+    "alcance"=>alcance,
+    "riesgo"=>"Se evaluarán riesgos de indisponibilidad, pérdida de información, acceso no autorizado y fallas de infraestructura; se priorizarán los servicios críticos.",
+    "causa"=>alcance+" Se analizarán causas y se registrará una acción con responsable, fecha y verificación de eficacia.",
+    _=>alcance
+   };
   return ProcedimientosGi.Validar(eje,valores,false);
  }
  private AfGestionInformacion Gestion(int anio,string titulo,ProcesoGi eje,string descripcion,string responsable,DateOnly inicio,DateOnly limite,Dictionary<string,string> datos)
  {
-  return new(){Proceso=eje,Titulo=titulo,Descripcion=descripcion,Responsable=responsable,Unidad="Sistemas",Solicitante="Coordinación de Sistemas / validación con Gerencia",Fecha=inicio,Limite=limite,DatosJson=JsonSerializer.Serialize(datos),UsuarioId=nav.UsuarioId,Registrado=ActivoFijoService.Ahora,Actualizado=ActivoFijoService.Ahora,Seguimientos=[new(){Accion="Plan del coordinador",Nota=$"Actividad propuesta del plan {anio}. No constituye ejecución ni aprobación de presupuesto.",DatosJson=JsonSerializer.Serialize(datos),UsuarioId=nav.UsuarioId,Fecha=ActivoFijoService.Ahora}]};
+  return new(){Proceso=eje,Titulo=titulo,Descripcion=descripcion,Responsable=responsable,Unidad="Sistemas",Solicitante="Coordinación de Sistemas",Fecha=inicio,Limite=limite,DatosJson=JsonSerializer.Serialize(datos),UsuarioId=nav.UsuarioId,Registrado=ActivoFijoService.Ahora,Actualizado=ActivoFijoService.Ahora,Seguimientos=[new(){Accion="Plan del coordinador",Nota=$"Actividad programada del plan {anio}. La ejecución, las autorizaciones y sus evidencias se registrarán durante el seguimiento.",DatosJson=JsonSerializer.Serialize(datos),UsuarioId=nav.UsuarioId,Fecha=ActivoFijoService.Ahora}]};
  }
- public async Task<int> Activar(int anio,string responsable)
+ public async Task<int> Activar(int anio,string responsable,int? mes=null)
  {
+  if(mes is <1 or >12)throw new ReglaThException("Selecciona un mes entre enero y diciembre.");
   await Exigir(AccionPermiso.Crear);ValidarAnio(anio);if(string.IsNullOrWhiteSpace(responsable)||responsable.Trim().Length>150)throw new ReglaThException("Indica el responsable del plan, hasta 150 caracteres.");responsable=responsable.Trim();
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
   var existentes=(await db.Set<AfActividadPlanSistemas>().Where(a=>a.Anio==anio).Select(a=>a.Codigo).ToListAsync()).ToHashSet();var creadas=0;
-  foreach(var (l,mes) in PlanTrabajoSistemas.Programacion())
+  foreach(var actividad in PlanTrabajoSistemas.Preparar(anio,mes,responsable))
   {
-   var codigo=l.Codigo+"-"+mes.ToString("D2");if(existentes.Contains(codigo))continue;
-   var inicio=new DateOnly(anio,l.Frecuencia is "Mensual" or "Trimestral"?l.Frecuencia=="Trimestral"?mes-2:mes:l.MesInicio,1);
-   var limite=new DateOnly(anio,mes,DateTime.DaysInMonth(anio,mes));var recursos="Validar dedicación del equipo, herramientas y presupuesto con Gerencia según el alcance.";
-   var descripcion=l.Objetivo+"\nApoyo y delegación: "+l.Apoyo+"\nEvidencia esperada: "+l.Entregable;
-   db.Set<AfActividadPlanSistemas>().Add(new(){Anio=anio,Codigo=codigo,Indicador=l.Indicador,Meta=l.Meta,Entregable=l.Entregable,Apoyo=l.Apoyo,Recursos=recursos,Modulo=l.Modulo,Gestion=Gestion(anio,l.Titulo,eje:l.Eje,descripcion:descripcion,responsable:responsable,inicio:inicio,limite:limite,datos:Datos(l.Eje,l.Indicador,l.Meta,recursos,l.Objetivo))});creadas++;
+   if(existentes.Contains(actividad.Codigo))continue;
+   var g=actividad.Gestion;
+   actividad.Gestion=Gestion(anio,g.Titulo,g.Proceso,g.Descripcion,responsable,g.Fecha,g.Limite,Datos(g.Proceso,actividad.Indicador,actividad.Meta,actividad.Recursos,g.Descripcion));
+   db.Set<AfActividadPlanSistemas>().Add(actividad);creadas++;
   }
   await db.SaveChangesAsync();await tx.CommitAsync();return creadas;
  }

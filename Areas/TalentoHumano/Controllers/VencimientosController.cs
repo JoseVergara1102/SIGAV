@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sigav.Areas.TalentoHumano.Models;
 using Sigav.Data;
@@ -11,12 +11,15 @@ namespace Sigav.Areas.TalentoHumano.Controllers;
 public class VencimientosController(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,ILogger<VencimientosController> logger):ThController(db,nav,th,logger)
 {
  [HttpGet]public Task<IActionResult>Index()=>Lista(false);
+ [HttpGet]public Task<IActionResult> Detalle(int id)=>DetalleRegistro(id,false);
+ [HttpGet,Modulo("th.capacitaciones")]public Task<IActionResult> DetalleCurso(int id)=>DetalleRegistro(id,true);
+ private async Task<IActionResult> DetalleRegistro(int id,bool curso){var v=await Db.ThVencimientos.AsNoTracking().Include(v=>v.Empleado).SingleOrDefaultAsync(v=>v.Id==id&&(!curso||v.Tipo==TipoVencimiento.CursoNormativo));if(v==null)return NotFound();await HttpContext.RequestServices.GetRequiredService<NotificacionesService>().MarcarRegistroTalento(v.Tipo==TipoVencimiento.CursoNormativo?"th.capacitaciones":"th.vencimientos",id);ViewBag.SoloCursos=curso;return View("Detalle",v);}
  [HttpGet,Modulo("th.capacitaciones")]public Task<IActionResult>Cursos()=>Lista(true);
  private async Task<IActionResult>Lista(bool cursos){ViewBag.SoloCursos=cursos;return View("Index",await Db.ThVencimientos.AsNoTracking().Include(v=>v.Empleado).Where(v=>!cursos||v.Tipo==TipoVencimiento.CursoNormativo).OrderBy(v=>v.FechaVencimiento).Take(500).ToListAsync());}
  [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Registrar(){await Opciones();return View("Editar",new ThVencimiento{FechaVencimiento=RelojTh.Hoy.AddDays(30)});}
  [HttpGet,Modulo("th.capacitaciones"),Permiso(AccionPermiso.Crear)]public async Task<IActionResult>RegistrarCurso(){ViewBag.SoloCursos=true;await Opciones();return View("Editar",new ThVencimiento{Tipo=TipoVencimiento.CursoNormativo,FechaVencimiento=RelojTh.Hoy.AddDays(30)});}
- [HttpGet,Modulo("th.capacitaciones"),Permiso(AccionPermiso.Editar)]public async Task<IActionResult>EditarCurso(int id){var v=await Db.ThVencimientos.AsNoTracking().SingleOrDefaultAsync(v=>v.Id==id&&v.Tipo==TipoVencimiento.CursoNormativo);if(v==null)return NotFound();ViewBag.SoloCursos=true;await Opciones();return View("Editar",v);}
- [HttpGet,Permiso(AccionPermiso.Editar)]public async Task<IActionResult>Editar(int id){var v=await Db.ThVencimientos.AsNoTracking().SingleOrDefaultAsync(v=>v.Id==id);if(v==null)return NotFound();await Opciones();return View(v);}
+ [HttpGet,Modulo("th.capacitaciones"),Permiso(AccionPermiso.Editar)]public async Task<IActionResult>EditarCurso(int id){var v=await Db.ThVencimientos.AsNoTracking().SingleOrDefaultAsync(v=>v.Id==id&&v.Tipo==TipoVencimiento.CursoNormativo);if(v==null)return NotFound();await HttpContext.RequestServices.GetRequiredService<NotificacionesService>().MarcarRegistroTalento("th.capacitaciones",id);ViewBag.SoloCursos=true;await Opciones();return View("Editar",v);}
+ [HttpGet,Permiso(AccionPermiso.Editar)]public async Task<IActionResult>Editar(int id){var v=await Db.ThVencimientos.AsNoTracking().SingleOrDefaultAsync(v=>v.Id==id);if(v==null)return NotFound();await HttpContext.RequestServices.GetRequiredService<NotificacionesService>().MarcarRegistroTalento(v.Tipo==TipoVencimiento.CursoNormativo?"th.capacitaciones":"th.vencimientos",id);await Opciones();return View(v);}
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult>Registrar([Bind("EmpleadoId,Tipo,Nombre,FechaVencimiento,DiasAnticipacion,Observacion,Activo")]ThVencimiento x)=>Guardar(x,false);
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult>Editar([Bind("Id,Version,EmpleadoId,Tipo,Nombre,FechaVencimiento,DiasAnticipacion,Observacion,Activo")]ThVencimiento x)=>Guardar(x,true);
  [HttpPost,Modulo("th.capacitaciones"),Permiso(AccionPermiso.Crear)]public Task<IActionResult>RegistrarCurso([Bind("EmpleadoId,Tipo,Nombre,FechaVencimiento,DiasAnticipacion,Observacion,Activo")]ThVencimiento x)=>Guardar(x,false,true);

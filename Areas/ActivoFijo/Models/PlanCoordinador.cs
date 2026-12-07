@@ -22,6 +22,8 @@ public class PlanCoordinadorVista
  public int TotalFiltrado{get;set;}public int Pagina{get;set;}public int Paginas=>Math.Max(1,(int)Math.Ceiling(TotalFiltrado/15d));
  public List<AfActividadPlanSistemas> Actividades{get;set;}=[];
  public List<LineaPlanSistemas> Lineas{get;set;}=[];
+ public List<AfActividadPlanSistemas> Programacion{get;set;}=[];
+ public string Periodo=>Mes.HasValue?$"{System.Globalization.CultureInfo.GetCultureInfo("es-CO").DateTimeFormat.GetMonthName(Mes.Value)} de {Anio}":Anio.ToString();
 }
 public class ActividadPlanEntrada
 {
@@ -36,5 +38,5 @@ public class ActividadPlanEntrada
  [Required,StringLength(1000)]public string Meta{get;set;}="";
  [Required,StringLength(2000)]public string Entregable{get;set;}="";
  [Required,StringLength(1000)]public string Apoyo{get;set;}="";
- [Required,StringLength(1000)]public string Recursos{get;set;}="Por definir y validar con Gerencia según la actividad.";
+ [Required,StringLength(1000)]public string Recursos{get;set;}="Coordinación de Sistemas, auxiliar técnico, herramientas de SIGAV y soporte de proveedores; las compras se tramitarán con autorización de Gerencia.";
 }

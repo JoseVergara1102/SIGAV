@@ -1,0 +1,39 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Sigav.Areas.TalentoHumano.Models;
+using Sigav.Services;
+public partial class EscenarioTh
+{
+ private async Task AlertasRegistro()
+ {
+  var fin=Hoy.AddDays(-1);
+  var contratoA=new ThContrato{EmpleadoId=EmpA,Numero=Prefix+"C1",Tipo=TipoContrato.Fijo,Inicio=Hoy.AddYears(-1),Fin=fin};
+  var contratoB=new ThContrato{EmpleadoId=EmpB,Numero=Prefix+"C2",Tipo=TipoContrato.Fijo,Inicio=Hoy.AddYears(-1),Fin=fin};
+  var poliza=new ThVencimiento{EmpleadoId=EmpA,Tipo=TipoVencimiento.Poliza,Nombre="Póliza "+Tag,FechaVencimiento=fin,DiasAnticipacion=30};
+  var curso=new ThVencimiento{EmpleadoId=EmpB,Tipo=TipoVencimiento.CursoNormativo,Nombre="Curso "+Tag,FechaVencimiento=fin,DiasAnticipacion=30};
+  Db.AddRange(contratoA,contratoB,poliza,curso);await Db.SaveChangesAsync();
+  async Task<string> Centro(HttpClient client)=>await Html(await client.GetAsync("/TalentoHumano/Alertas"));
+  int Contador(string html){var bloque=Regex.Match(html,"data-code=\"th.contratos\"[^>]*>([\\s\\S]*?)</li>").Groups[1].Value;var numero=Regex.Match(bloque,"class=\"nav-count\"[^>]*>([0-9]+)");return numero.Success?int.Parse(numero.Groups[1].Value):0;}
+  var inicial=await Centro(A);var total=Contador(inicial);
+  Check(inicial.Contains($"/TalentoHumano/Contratos/Detalle/{contratoA.Id}")&&inicial.Contains($"/TalentoHumano/Contratos/Detalle/{contratoB.Id}"),"Cada contrato tiene enlace a su propio registro");
+  Check(inicial.Contains($"/TalentoHumano/Vencimientos/Detalle/{poliza.Id}")&&inicial.Contains($"/TalentoHumano/Vencimientos/DetalleCurso/{curso.Id}"),"Póliza y curso enlazan al registro correcto");
+  var avisoA=new AlertaTh("Contrato",contratoA.Numero,"",fin,"",EmpA){Modulo="th.contratos",RegistroId=contratoA.Id};
+  var avisoB=new AlertaTh("Contrato",contratoB.Numero,"",fin,"",EmpB){Modulo="th.contratos",RegistroId=contratoB.Id};
+  var claveA=NotificacionesService.ClaveTalentoHumano(avisoA);var claveB=NotificacionesService.ClaveTalentoHumano(avisoB);
+  Check(claveA!=claveB,"Contratos con la misma fecha conservan avisos independientes");
+  var ajena=await B.GetAsync($"/TalentoHumano/Contratos/Detalle/{contratoA.Id}");Check(Denied(ajena),"Una cuenta del portal no abre el registro administrativo");
+  Check(await Db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM dbo.NavNotificacionesLeidas WHERE UsuarioId={UsrB} AND Clave={claveA}").SingleAsync()==0,"Un acceso denegado no marca el aviso");
+  var detalle=await A.GetAsync($"/TalentoHumano/Contratos/Detalle/{contratoA.Id}");var html=await Html(detalle);var contenido=Regex.Match(html,"<main[^>]*id=\"mainContent\"[^>]*>([\\s\\S]*?)</main>").Groups[1].Value;Check(detalle.StatusCode==HttpStatusCode.OK&&contenido.Contains(contratoA.Numero)&&!contenido.Contains(contratoB.Numero),"El detalle abre solo el contrato seleccionado");
+  Check(Contador(html)==total-1,"El contador lateral baja inmediatamente al entrar al registro");
+  var vistos=await Centro(A);Check(Regex.IsMatch(vistos,$"data-alert-key=\"{claveA}\" data-alert-read=\"true\""),"El centro conserva el aviso como visto");
+  Check(Regex.IsMatch(vistos,$"data-alert-key=\"{claveB}\" data-alert-read=\"false\""),"Leer un contrato no descarta otro con el mismo vencimiento");
+  Check(Contador(await Centro(Admin))==total,"La lectura de una cuenta no reduce el contador de otra");
+  await A.GetAsync($"/TalentoHumano/Contratos/Detalle/{contratoA.Id}");Check(Contador(await Centro(A))==total-1,"Volver al detalle no descuenta dos veces");
+  Db.ChangeTracker.Clear();var actual=await Db.ThContratos.AsNoTracking().SingleAsync(c=>c.Id==contratoA.Id);Check(actual.Estado==EstadoContrato.Activo&&actual.Fin==fin,"La lectura no finaliza ni modifica el contrato");
+  Check((await A.GetAsync($"/TalentoHumano/Vencimientos/Detalle/{poliza.Id}")).StatusCode==HttpStatusCode.OK&&(await A.GetAsync($"/TalentoHumano/Vencimientos/DetalleCurso/{curso.Id}")).StatusCode==HttpStatusCode.OK,"Póliza y curso se consultan directamente sin exigir edición");
+  var nuevoFin=fin.AddDays(-1);var editar=await Db.ThContratos.SingleAsync(c=>c.Id==contratoA.Id);editar.Fin=nuevoFin;await Db.SaveChangesAsync();var cambio=await Centro(A);Check(Contador(cambio)==total,"Un cambio de vencimiento vuelve a generar un aviso pendiente");
+  await B.GetAsync("/TalentoHumano/Portal/MiFicha");Check(await Db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM dbo.NavNotificacionesLeidas WHERE UsuarioId={UsrB} AND Clave={claveB}").SingleAsync()==1,"La ficha personal marca el aviso propio desde el portal");
+  Console.WriteLine("RESULTADO: enlaces directos, lectura personal, contador e independencia de avisos aprobados.");
+ }
+}

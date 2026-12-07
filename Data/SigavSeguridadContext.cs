@@ -54,6 +54,7 @@ public partial class SigavSeguridadContext(DbContextOptions<SigavSeguridadContex
         m.Entity<Favorito>().HasOne(x => x.Modulo).WithMany().HasForeignKey(x => x.ModuloId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<AvisoInstitucional>().ToTable("NavAvisos");
         ConfigurarTalentoHumano(m);
+        ConfigurarTalentoIntegral(m);
         ConfigurarActivoFijo(m);
         ConfigurarCalidad(m);
         ConfigurarTickets(m);
@@ -64,13 +65,22 @@ public partial class SigavSeguridadContext(DbContextOptions<SigavSeguridadContex
     {
         if(EspecialidadConsulta is {} especialidad)foreach(var entry in ChangeTracker.Entries().Where(e=>e.State==EntityState.Added)){switch(entry.Entity){case Sigav.Areas.ActivoFijo.Models.AfEquipo x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfProveedor x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfUbicacion x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfCategoria x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfInventario x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfImportacion x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfRepuesto x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfContratoServicio x:x.Especialidad=especialidad;break;}}
         ChangeTracker.DetectChanges();
+        foreach(var cambio in ChangeTracker.Entries<Sigav.Areas.TalentoHumano.Models.ThEmpleado>().Where(e=>e.State==EntityState.Modified).ToList())
+        {
+            var cargo=cambio.Property(e=>e.CargoId);var dependencia=cambio.Property(e=>e.DependenciaId);
+            if((cargo.IsModified&&!Equals(cargo.OriginalValue,cargo.CurrentValue))||(dependencia.IsModified&&!Equals(dependencia.OriginalValue,dependencia.CurrentValue)))
+            {
+                int.TryParse(http?.HttpContext?.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,out var actor);
+                Set<Sigav.Areas.TalentoHumano.Models.ThTrayectoriaColaborador>().Add(new(){EmpleadoId=cambio.Entity.Id,Tipo=Sigav.Areas.TalentoHumano.Models.TipoTrayectoriaTh.MovimientoInterno,Titulo="Actualización de cargo o dependencia",Institucion="Registro institucional de movimientos",Inicio=Sigav.Services.TalentoHumano.RelojTh.Hoy,Detalle=$"Cargo anterior: {cargo.OriginalValue?.ToString()??"sin asignar"}; cargo actual: {cargo.CurrentValue?.ToString()??"sin asignar"}. Dependencia anterior: {dependencia.OriginalValue?.ToString()??"sin asignar"}; dependencia actual: {dependencia.CurrentValue?.ToString()??"sin asignar"}.",RegistradoPorId=actor,Registrado=Sigav.Services.TalentoHumano.RelojTh.Ahora});
+            }
+        }
         if(ChangeTracker.Entries<Sigav.Areas.ActivoFijo.Models.AfCierreAnual>().Any(e=>e.State is EntityState.Modified or EntityState.Deleted))throw new Sigav.Services.TalentoHumano.ReglaThException("Los cierres anuales aprobados se conservan sin modificación.");
         var registros = ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .Where(e => e.Entity is Modulo or PermisoRol or Institucion or Rol or TipoIdentificacion or Sede or Dependencia or AvisoInstitucional or Usuario or Sigav.Areas.TalentoHumano.Models.IRegistroTh or Sigav.Areas.ActivoFijo.Models.IRegistroAf or Sigav.Areas.Calidad.Models.CalRegistro or Sigav.Areas.Calidad.Models.CalSeguimiento or Sigav.Areas.Calidad.Models.CalCompromiso or Sigav.Areas.Calidad.Models.CalEvidencia or Sigav.Areas.Calidad.Models.CalConfiguracion or Sigav.Areas.Tickets.Models.IRegistroTicket)
             .Where(e => e.Entity is not Usuario || e.State != EntityState.Modified || e.Properties.Any(p => p.IsModified && p.Metadata.Name != "pass")).ToList();
         foreach (var e in registros)
         {
-            string Datos(bool original) => JsonSerializer.Serialize(e.Properties.Where(p => !p.Metadata.IsPrimaryKey() && !(e.Entity is Sigav.Areas.Tickets.Models.TkTicket && new[]{"Titulo","Descripcion","ComentarioCalificacion"}.Contains(p.Metadata.Name)) && p.Metadata.Name is not "Version" and not "pass" and not "RespuestaHash" and not "ClaveArchivo" and not "Clave" and not "DatosJson" and not "Observacion" and not "Html" and not "InformeJson" and not "DetalleJson" and not "FirmaImagen" and not "FirmaTipo")
+            string Datos(bool original) => JsonSerializer.Serialize(e.Properties.Where(p => AuditoriaTalentoIntegral.Permitir(e.Entity,p.Metadata.Name) && !p.Metadata.IsPrimaryKey() && !(e.Entity is Sigav.Areas.Tickets.Models.TkTicket && new[]{"Titulo","Descripcion","ComentarioCalificacion"}.Contains(p.Metadata.Name)) && p.Metadata.Name is not "Version" and not "pass" and not "RespuestaHash" and not "ClaveArchivo" and not "Clave" and not "DatosJson" and not "Observacion" and not "Html" and not "InformeJson" and not "DetalleJson" and not "FirmaImagen" and not "FirmaTipo")
                 .ToDictionary(p => p.Metadata.Name, p => original ? p.OriginalValue : p.CurrentValue));
             Auditoria.Add(new RegistroAuditoria {
                 Fecha = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5)), Usuario = http?.HttpContext?.User.Identity?.Name ?? "Sistema",

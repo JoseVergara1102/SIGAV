@@ -17,6 +17,7 @@
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="TalentoHumano"||ViewContext.RouteData.Values["controller"]?.ToString()=="Guia"){<link rel="stylesheet" href="~/css/talento-integral.css" asp-append-version="true" />}
     <link rel="stylesheet" href="~/css/buscadores.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/indicadores-gestion.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />

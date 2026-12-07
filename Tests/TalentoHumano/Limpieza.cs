@@ -6,8 +6,19 @@ public partial class EscenarioTh
  public async ValueTask DisposeAsync()
  {
   Db.ChangeTracker.Clear();
+  await Db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM dbo.NavNotificacionesLeidas WHERE UsuarioId={UsrA} OR UsuarioId={UsrB} OR UsuarioId IN(SELECT idCliente FROM dbo.Usuarios WHERE usuario={RevisorIntegral})");
   var activosPrueba=await Db.AfEquipos.Where(e=>e.Codigo=="THAF"+Tag).Select(e=>e.Id).ToListAsync();await Db.AfMovimientos.Where(m=>activosPrueba.Contains(m.EquipoId)).ExecuteDeleteAsync();await Db.AfEquipos.Where(e=>activosPrueba.Contains(e.Id)).ExecuteDeleteAsync();await Db.AfUbicaciones.Where(u=>u.Nombre==Prefix+" AF").ExecuteDeleteAsync();await Db.AfCategorias.Where(c=>c.Nombre==Prefix+" AF").ExecuteDeleteAsync();
   var ids=await Db.ThEmpleados.Where(e=>e.NumeroIdentificacion==DocA||e.NumeroIdentificacion==DocB).Select(e=>e.Id).ToListAsync();
+  var gestiones=await Db.Set<Sigav.Areas.TalentoHumano.Models.ThGestionIntegral>().Where(g=>g.Titulo.StartsWith(Prefix)).Select(g=>g.Id).ToListAsync();
+  var soportes=await Db.Set<Sigav.Areas.TalentoHumano.Models.ThEvidenciaIntegral>().AsNoTracking().Where(f=>gestiones.Contains(f.GestionId)).ToListAsync();
+  using(var scope=App.Services.CreateScope()){var archivo=scope.ServiceProvider.GetRequiredService<ArchivoThService>();foreach(var f in soportes)archivo.Descartar(new(){ClaveArchivo=f.ClaveArchivo});}
+  await Db.Set<Sigav.Areas.TalentoHumano.Models.ThSeguimientoIntegral>().Where(s=>gestiones.Contains(s.GestionId)).ExecuteDeleteAsync();
+  await Db.Set<Sigav.Areas.TalentoHumano.Models.ThEvidenciaIntegral>().Where(s=>gestiones.Contains(s.GestionId)).ExecuteDeleteAsync();
+  await Db.Set<Sigav.Areas.TalentoHumano.Models.ThGestionIntegral>().Where(g=>gestiones.Contains(g.Id)).ExecuteDeleteAsync();
+  await Db.Set<Sigav.Areas.TalentoHumano.Models.ThPerfilColaborador>().Where(p=>ids.Contains(p.EmpleadoId)).ExecuteDeleteAsync();
+  await Db.Set<Sigav.Areas.TalentoHumano.Models.ThTrayectoriaColaborador>().Where(p=>ids.Contains(p.EmpleadoId)).ExecuteDeleteAsync();
+  await Db.Set<Sigav.Areas.TalentoHumano.Models.ThVerificacionPersonal>().Where(p=>ids.Contains(p.EmpleadoId)).ExecuteDeleteAsync();
+  await Db.Set<Sigav.Areas.TalentoHumano.Models.ThRequisitoPersonal>().Where(p=>p.Codigo==Prefix).ExecuteDeleteAsync();
   await Db.ThCertificados.Where(c=>ids.Contains(c.EmpleadoId)).ExecuteDeleteAsync();
   await Db.ThAbonosPrestamo.Where(a=>ids.Contains(a.Prestamo.EmpleadoId)).ExecuteDeleteAsync();
   await Db.ThPrestamos.Where(p=>ids.Contains(p.EmpleadoId)).ExecuteDeleteAsync();
@@ -24,6 +35,8 @@ public partial class EscenarioTh
   var files=await Db.ThDocumentos.AsNoTracking().Where(d=>ids.Contains(d.EmpleadoId??0)||candidatos.Contains(d.CandidatoId??0)).ToListAsync();using(var scope=App.Services.CreateScope()){var svc=scope.ServiceProvider.GetRequiredService<ArchivoThService>();foreach(var f in files)svc.Descartar(f);}
   await Db.ThDocumentos.Where(d=>ids.Contains(d.EmpleadoId??0)||candidatos.Contains(d.CandidatoId??0)).ExecuteDeleteAsync();await Db.ThMovimientosCandidato.Where(m=>candidatos.Contains(m.CandidatoId)).ExecuteDeleteAsync();await Db.ThCandidatos.Where(c=>candidatos.Contains(c.Id)).ExecuteDeleteAsync();await Db.ThVacantes.Where(v=>vacantes.Contains(v.Id)).ExecuteDeleteAsync();
   await Db.ThEmpleados.Where(e=>ids.Contains(e.Id)).ExecuteDeleteAsync();await Db.Usuarios.Where(u=>u.usuario==UserA||u.usuario==UserB).ExecuteDeleteAsync();await Db.ThImportaciones.Where(i=>Importaciones.Contains(i.Id)||i.DatosJson.Contains(Prefix)).ExecuteDeleteAsync();await Db.Dependencias.Where(d=>d.Nombre=="Dependencia "+Tag).ExecuteDeleteAsync();await Db.Sedes.Where(s=>s.Codigo==Prefix.ToUpper()||s.Codigo==Prefix.ToUpper()+"R").ExecuteDeleteAsync();await Db.ThCargos.Where(c=>c.Nombre=="Cargo "+Tag).ExecuteDeleteAsync();await Db.ThMotivos.Where(m=>m.Codigo=="THM"+Tag).ExecuteDeleteAsync();
+  await Db.Usuarios.Where(u=>u.usuario==RevisorIntegral).ExecuteDeleteAsync();
+  var rolesIntegral=await Db.Roles.Where(r=>r.nombre=="THI_"+Tag).Select(r=>r.idRol).ToListAsync();await Db.Permisos.Where(p=>rolesIntegral.Contains(p.RolId)).ExecuteDeleteAsync();await Db.Roles.Where(r=>rolesIntegral.Contains(r.idRol)).ExecuteDeleteAsync();
   Db.ChangeTracker.Clear();var actual=await Db.Instituciones.SingleAsync(i=>i.Id==Original.Id);
   if(VersionInstitucion!=null&&actual.Version.SequenceEqual(VersionInstitucion))
   {
