@@ -77,6 +77,7 @@ public partial class SigavSeguridadContext(DbContextOptions<SigavSeguridadContex
         if(ChangeTracker.Entries<Sigav.Areas.ActivoFijo.Models.AfCierreAnual>().Any(e=>e.State is EntityState.Modified or EntityState.Deleted))throw new Sigav.Services.TalentoHumano.ReglaThException("Los cierres anuales aprobados se conservan sin modificación.");
         var registros = ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .Where(e => e.Entity is Modulo or PermisoRol or Institucion or Rol or TipoIdentificacion or Sede or Dependencia or AvisoInstitucional or Usuario or Sigav.Areas.TalentoHumano.Models.IRegistroTh or Sigav.Areas.ActivoFijo.Models.IRegistroAf or Sigav.Areas.Calidad.Models.CalRegistro or Sigav.Areas.Calidad.Models.CalSeguimiento or Sigav.Areas.Calidad.Models.CalCompromiso or Sigav.Areas.Calidad.Models.CalEvidencia or Sigav.Areas.Calidad.Models.CalConfiguracion or Sigav.Areas.Tickets.Models.IRegistroTicket)
+            .Concat(ChangeTracker.Entries<Sigav.Areas.Calidad.Models.CalVinculo>().Where(e=>e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
             .Where(e => e.Entity is not Usuario || e.State != EntityState.Modified || e.Properties.Any(p => p.IsModified && p.Metadata.Name != "pass")).ToList();
         foreach (var e in registros)
         {

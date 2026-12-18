@@ -1,2 +1,14 @@
 @inject Sigav.Services.NavegacionService NavThAdmin
-@if(Context.GetRouteValue("area")?.ToString()=="TalentoHumano"&&Context.GetRouteValue("controller")?.ToString()!="Administracion"&&User.IsInRole("Administrador")&&await NavThAdmin.PuedeAsync("th.administracion")){<nav class="d-flex justify-content-end mb-3" aria-label="Administración de Talento Humano"><a asp-area="TalentoHumano" asp-controller="Administracion" asp-action="Index" class="btn btn-sm btn-outline-secondary">Administrar registros de Talento Humano</a></nav>}
+@if(Context.GetRouteValue("area")?.ToString()=="TalentoHumano")
+{
+ var controller=Context.GetRouteValue("controller")?.ToString();
+ var formatos=controller!="Formatos";
+ if(formatos){formatos=false;foreach(var modulo in Sigav.Services.TalentoHumano.FormatosInstitucionalesTh.Todos.Select(f=>f.Modulo).Distinct()){if(await NavThAdmin.PuedeAsync(modulo)){formatos=true;break;}}}
+ var manual=controller!="Documentacion"&&await NavThAdmin.PuedeAsync("th.documentacion");
+ var admin=controller!="Administracion"&&User.IsInRole("Administrador")&&await NavThAdmin.PuedeAsync("th.administracion");
+ if(manual||admin||formatos){<nav class="d-flex flex-wrap gap-2 justify-content-end mb-3" aria-label="Herramientas de Talento Humano">
+ @if(formatos){<a asp-area="TalentoHumano" asp-controller="Formatos" asp-action="Index" class="btn btn-sm btn-outline-primary">Formatos institucionales</a>}
+ @if(manual){<a asp-area="TalentoHumano" asp-controller="Documentacion" asp-action="Index" class="btn btn-sm btn-outline-primary">Documentación y manual</a>}
+ @if(admin){<a asp-area="TalentoHumano" asp-controller="Administracion" asp-action="Index" class="btn btn-sm btn-outline-secondary">Administrar registros de Talento Humano</a>}
+ </nav>}
+}

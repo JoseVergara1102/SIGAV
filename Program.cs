@@ -14,6 +14,13 @@ if (builder.Environment.IsDevelopment())
 }
 builder.Services.AddSeguridadSigav(builder.Configuration);
 var app = builder.Build();
+if(args.Contains("--actualizar-documentacion-th"))
+{
+    using var scope=app.Services.CreateScope();var contexto=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();
+    await using var tx=await contexto.Database.BeginTransactionAsync();
+    await contexto.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","AgregarDocumentacionTH.sql")));
+    await tx.CommitAsync();Console.WriteLine("Documentación de Talento Humano habilitada sin modificar expedientes ni permisos existentes.");return;
+}
 if(args.Contains("--generar-th-integral"))
 {
     using var scope=app.Services.CreateScope();

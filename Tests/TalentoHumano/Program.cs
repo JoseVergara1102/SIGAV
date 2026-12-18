@@ -1,6 +1,9 @@
 using Microsoft.Extensions.Hosting;
+if(args.Contains("--formatos")){var root=args.FirstOrDefault(a=>!a.StartsWith("--"))??".";FormatosTh.Validar(root);await FormatosWeb.Validar(root);return;}
+if(args.Contains("--documentacion")){await DocumentacionManualTh.Validar();return;}
 if(args.Contains("--integral-catalogo")){IntegralCatalogoTh.Validar();return;}
 await using var prueba=await EscenarioTh.Crear(args);
+if(args.Contains("--documentacion-web")){await prueba.DocumentacionWeb();return;}
 if(args.Contains("--integral")){await prueba.Integral();if(args.Contains("--servir"))await prueba.App.WaitForShutdownAsync();return;}
 if(args.Contains("--servir")){Console.WriteLine("Pruebas visuales TH: http://127.0.0.1:5196");await prueba.App.WaitForShutdownAsync();return;}
 if(args.Contains("--administracion")){await prueba.Administracion();Console.WriteLine("RESULTADO: administración de Talento Humano aprobada.");return;}

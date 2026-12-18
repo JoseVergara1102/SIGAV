@@ -7,19 +7,21 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
 using Sigav.Areas.Calidad.Models;
 using Sigav.Data;
 using Sigav.Services.Calidad;
 using Sigav.Models;
 using Sigav.Models.Navegacion;
 
-var root=Path.GetFullPath(args.FirstOrDefault()??".");
+if(args.Contains("--catalogo")){CatalogoIntegralCalidad.Validar();return;}
+var root=Path.GetFullPath(args.FirstOrDefault(a=>!a.StartsWith("--"))??".");
 var config=new ConfigurationBuilder().SetBasePath(root).AddJsonFile("appsettings.json").AddJsonFile("appsettings.Development.json",true).AddEnvironmentVariables().Build();
 var builder=WebApplication.CreateBuilder(new WebApplicationOptions{ContentRootPath=root,ApplicationName=typeof(Sigav.Controllers.CuentaController).Assembly.GetName().Name,EnvironmentName="Development"});
 builder.Logging.ClearProviders();builder.WebHost.UseUrls("http://127.0.0.1:5198");
 builder.Configuration["ConnectionStrings:SigavSeguridadContext"]=config.GetConnectionString("SigavSeguridadContext");
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();builder.Services.AddSeguridadSigav(builder.Configuration);
-await using var app=builder.Build();app.UseDeveloperExceptionPage();app.UseStaticFiles();app.UseRouting();app.UseAuthentication();app.UseAuthorization();app.MapRutasSigav();await app.StartAsync();
+await using var app=builder.Build();var fin="/__pruebas/calidad/fin/"+Guid.NewGuid().ToString("N");if(args.Contains("--servir"))app.MapPost(fin,()=>{app.Lifetime.StopApplication();return Microsoft.AspNetCore.Http.Results.Ok();});app.UseDeveloperExceptionPage();app.UseStaticFiles();app.UseRouting();app.UseAuthentication();app.UseAuthorization();app.MapRutasSigav();await app.StartAsync();
 await using var db=new SigavSeguridadContext(new DbContextOptionsBuilder<SigavSeguridadContext>().UseSqlServer(config.GetConnectionString("SigavSeguridadContext")).Options);
 HttpClient Client()=>new(new HttpClientHandler{AllowAutoRedirect=false,CookieContainer=new CookieContainer()}){BaseAddress=new Uri("http://127.0.0.1:5198")};
 using var admin=Client();using var anon=Client();
@@ -44,7 +46,7 @@ try
     await InicializadorCalidad.ActualizarAsync(db,root);await InicializadorCalidad.ActualizarAsync(db,root);
     Check(await db.CalRegistros.CountAsync()==before,"Instalación repetible conserva datos");
     var menuCalidad=await db.Modulos.Where(x=>x.Area=="Calidad"&&x.Controlador!=null&&x.Implementado&&x.Visible).OrderBy(x=>x.Orden).Select(x=>x.Nombre).ToListAsync();
-    Check(menuCalidad.Count==20&&menuCalidad[0]=="Dashboard de calidad"&&menuCalidad[1]=="Gestión de procesos"&&menuCalidad[19]=="Configuración de calidad","20 apartados ordenados y operativos");
+    Check(menuCalidad.Count==CatalogoCalidad.Modulos.Count+6&&menuCalidad[0]=="Dashboard de calidad"&&menuCalidad[1]=="Gestión de procesos"&&menuCalidad[^1]=="Documentación y manual","27 apartados ordenados y operativos");
     Check((await anon.GetAsync("/Calidad/Panel")).StatusCode==HttpStatusCode.Redirect,"Acceso anónimo requiere sesión");
     Check((await Post("/Cuenta/Login",new(){["usuario"]="admin",["pass"]="123"},"/Cuenta/Login")).StatusCode==HttpStatusCode.Redirect,"Administrador autenticado");
     foreach(var tipo in CatalogoCalidad.Modulos.Keys)
@@ -124,10 +126,11 @@ try
     var configAntes=await db.CalConfiguraciones.AsNoTracking().SingleAsync();
     Check((await Post("/Calidad/Configuracion",new(){["DiasAlerta"]="0",["DiasPqrsf"]="15",["MaxArchivoMb"]="100",["Version"]=Convert.ToBase64String(configAntes.Version)})).StatusCode==HttpStatusCode.OK&&(await db.CalConfiguraciones.AsNoTracking().SingleAsync()).MaxArchivoMb==configAntes.MaxArchivoMb,"Configuración rechaza límites inválidos sin modificar parámetros");
     Check((await admin.GetAsync("/Calidad/Reportes/Exportar?desde=2026-12-31&hasta=2026-01-01")).StatusCode==HttpStatusCode.BadRequest,"Reportes validan intervalo de fechas");
+    await CalidadIntegralPruebas.Validar(admin,db,tag,root,Post,Check);
     var rol=new Rol{nombre=tag,estado=true};db.Roles.Add(rol);await db.SaveChangesAsync();rolId=rol.idRol;
     var usuario=new Usuario{usuario=tag,nombre="Prueba permisos calidad",numeroIdentificacion=tag,idTipoIdentificacion=await db.TiposIdentificacion.Select(x=>x.idTipoIdentificacion).FirstAsync(),idRol=rolId,estado=true,pass=BCrypt.Net.BCrypt.HashPassword("PruebaCalidad123!")};
     db.Usuarios.Add(usuario);await db.SaveChangesAsync();usuarioId=usuario.idCliente;
-    var modules=await db.Modulos.Where(x=>x.Codigo=="cal.dashboard"||x.Codigo=="cal.reportes"||x.Codigo=="cal.riesgos").ToListAsync();
+    var modules=await db.Modulos.Where(x=>x.Codigo=="cal.dashboard"||x.Codigo=="cal.reportes"||x.Codigo=="cal.riesgos"||x.Codigo=="cal.integracion"||x.Codigo=="cal.agenda"||x.Codigo=="cal.documentacion").ToListAsync();
     foreach(var m in modules)db.Permisos.Add(new PermisoRol{RolId=rolId,ModuloId=m.Id,Consultar=true});await db.SaveChangesAsync();
     using var limitado=Client();var loginHtml=await limitado.GetStringAsync("/Cuenta/Login");
     var login=await limitado.PostAsync("/Cuenta/Login",new FormUrlEncodedContent(new Dictionary<string,string>{{"usuario",tag},{"pass","PruebaCalidad123!"},{"__RequestVerificationToken",Input(loginHtml,"__RequestVerificationToken")}}));
@@ -141,10 +144,16 @@ try
     Check(!reporteLimitado.Contains("<td>Gestión documental</td>")&&reporteLimitado.Contains("<td>Gestión de riesgos</td>"),"Reportes excluyen submódulos no autorizados");
     Check(Denegado(await limitado.GetAsync("/Calidad/Reportes/Exportar")),"Exportación requiere permiso específico");
     Check(Denegado(await limitado.GetAsync("/Calidad/Configuracion")),"Configuración exige autorización propia");
+    Check((await limitado.GetAsync("/Calidad/Documentacion")).StatusCode==HttpStatusCode.OK,"Consulta del manual autorizada sin operaciones adicionales");
+    Check(Denegado(await limitado.GetAsync("/Calidad/Documentacion/Imprimir?pdf=1")),"PDF del manual exige Imprimir");
+    Check(Denegado(await limitado.GetAsync("/Calidad/Riesgos/Expediente/"+riesgo.Id+"?pdf=1")),"PDF del expediente exige Exportar");
+    var controlLimitado=await limitado.GetStringAsync("/Calidad/Integracion");Check(controlLimitado.Contains("No hay fuentes operativas autorizadas")&&!controlLimitado.Contains("cal-control-number"),"Control integrado no expone cifras sin permiso de origen");
+    var detalleLimitado=WebUtility.HtmlDecode(await limitado.GetStringAsync("/Calidad/Riesgos/Detalle/"+riesgo.Id));Check(detalleLimitado.Contains("Origen no disponible o sin permiso actual")&&!detalleLimitado.Contains("Documento revisado"),"Vínculo oculta título de origen no autorizado");
     Check(Denegado(await limitado.GetAsync("/Calidad/Documentos/DescargarEvidencia/"+doc+"?evidenciaId="+evidencia.Id)),"Descarga impide acceso cruzado a submódulos no autorizados");
     var notaLimitada=new Dictionary<string,string>{{"nota","Intento sin permiso"},{"estado","En revisión"},{"__RequestVerificationToken",Input(panelLimitado,"__RequestVerificationToken")}};
     Check(Denegado(await limitado.PostAsync("/Calidad/Riesgos/Seguimiento/"+(await db.CalRegistros.Where(x=>x.Codigo==tag+"-riesgos").Select(x=>x.Id).SingleAsync()),new FormUrlEncodedContent(notaLimitada))),"Consulta no permite modificar seguimiento");
     Console.WriteLine("RESULTADO: Calidad verificada.");
+    if(args.Contains("--servir")){var output=Path.Combine(root,"artifacts","calidad-integral");Directory.CreateDirectory(output);await File.WriteAllTextAsync(Path.Combine(output,"sesion.json"),System.Text.Json.JsonSerializer.Serialize(new{baseUrl="http://127.0.0.1:5198",fin}));Console.WriteLine("HOST VISUAL LISTO");await app.WaitForShutdownAsync();}
 }
 finally
 {
@@ -153,6 +162,7 @@ finally
     await db.Usuarios.Where(x=>x.idCliente==usuarioId).ExecuteDeleteAsync();
     await db.Roles.Where(x=>x.idRol==rolId).ExecuteDeleteAsync();
     var ids=await db.CalRegistros.Where(x=>x.Codigo.StartsWith(tag)).Select(x=>x.Id).ToListAsync();
+    await db.CalVinculos.Where(x=>ids.Contains(x.RegistroId)).ExecuteDeleteAsync();
     await db.CalCompromisos.Where(x=>ids.Contains(x.RegistroId)).ExecuteDeleteAsync();
     await db.CalRevisiones.Where(x=>ids.Contains(x.RegistroId)).ExecuteDeleteAsync();
     var evidencias=await db.CalEvidencias.Where(x=>ids.Contains(x.RegistroId)).ToListAsync();

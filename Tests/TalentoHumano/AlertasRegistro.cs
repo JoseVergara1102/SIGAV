@@ -26,13 +26,20 @@ public partial class EscenarioTh
   Check(await Db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM dbo.NavNotificacionesLeidas WHERE UsuarioId={UsrB} AND Clave={claveA}").SingleAsync()==0,"Un acceso denegado no marca el aviso");
   var detalle=await A.GetAsync($"/TalentoHumano/Contratos/Detalle/{contratoA.Id}");var html=await Html(detalle);var contenido=Regex.Match(html,"<main[^>]*id=\"mainContent\"[^>]*>([\\s\\S]*?)</main>").Groups[1].Value;Check(detalle.StatusCode==HttpStatusCode.OK&&contenido.Contains(contratoA.Numero)&&!contenido.Contains(contratoB.Numero),"El detalle abre solo el contrato seleccionado");
   Check(Contador(html)==total-1,"El contador lateral baja inmediatamente al entrar al registro");
-  var vistos=await Centro(A);Check(Regex.IsMatch(vistos,$"data-alert-key=\"{claveA}\" data-alert-read=\"true\""),"El centro conserva el aviso como visto");
+  var vistos=await Centro(A);Check(!vistos.Contains($"data-alert-key=\"{claveA}\""),"El centro oculta el aviso vencido que ya fue visto");
   Check(Regex.IsMatch(vistos,$"data-alert-key=\"{claveB}\" data-alert-read=\"false\""),"Leer un contrato no descarta otro con el mismo vencimiento");
   Check(Contador(await Centro(Admin))==total,"La lectura de una cuenta no reduce el contador de otra");
   await A.GetAsync($"/TalentoHumano/Contratos/Detalle/{contratoA.Id}");Check(Contador(await Centro(A))==total-1,"Volver al detalle no descuenta dos veces");
   Db.ChangeTracker.Clear();var actual=await Db.ThContratos.AsNoTracking().SingleAsync(c=>c.Id==contratoA.Id);Check(actual.Estado==EstadoContrato.Activo&&actual.Fin==fin,"La lectura no finaliza ni modifica el contrato");
   Check((await A.GetAsync($"/TalentoHumano/Vencimientos/Detalle/{poliza.Id}")).StatusCode==HttpStatusCode.OK&&(await A.GetAsync($"/TalentoHumano/Vencimientos/DetalleCurso/{curso.Id}")).StatusCode==HttpStatusCode.OK,"Póliza y curso se consultan directamente sin exigir edición");
   var nuevoFin=fin.AddDays(-1);var editar=await Db.ThContratos.SingleAsync(c=>c.Id==contratoA.Id);editar.Fin=nuevoFin;await Db.SaveChangesAsync();var cambio=await Centro(A);Check(Contador(cambio)==total,"Un cambio de vencimiento vuelve a generar un aviso pendiente");
+  foreach(var fecha in new[]{Hoy,Hoy.AddDays(1)})
+  {
+   var vigente=await Db.ThContratos.SingleAsync(c=>c.Id==contratoA.Id);vigente.Fin=fecha;await Db.SaveChangesAsync();
+   var claveVigente=NotificacionesService.ClaveTalentoHumano(avisoA with{Fecha=fecha});
+   await A.GetAsync($"/TalentoHumano/Contratos/Detalle/{contratoA.Id}");var centro=await Centro(A);
+   Check(Regex.IsMatch(centro,$"data-alert-key=\"{claveVigente}\" data-alert-read=\"true\""),fecha==Hoy?"El aviso de hoy sigue visible aunque esté visto":"El aviso próximo sigue visible aunque esté visto");
+  }
   await B.GetAsync("/TalentoHumano/Portal/MiFicha");Check(await Db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM dbo.NavNotificacionesLeidas WHERE UsuarioId={UsrB} AND Clave={claveB}").SingleAsync()==1,"La ficha personal marca el aviso propio desde el portal");
   Console.WriteLine("RESULTADO: enlaces directos, lectura personal, contador e independencia de avisos aprobados.");
  }

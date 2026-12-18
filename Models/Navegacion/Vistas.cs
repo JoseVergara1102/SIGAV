@@ -3,6 +3,9 @@ namespace Sigav.Models.Navegacion;
 public class NodoMenu
 {
     public Modulo Modulo { get; set; } = null!;
+    public string? NombrePresentacion { get; set; }
+    public string Nombre => NombrePresentacion ?? Modulo.Nombre;
+    public bool EsSeccion { get; set; }
     public List<NodoMenu> Hijos { get; set; } = [];
     public bool Seleccionado { get; set; }
     public bool PuedeAbrir { get; set; }
@@ -16,7 +19,7 @@ public class EntornoVista
     public string? CodigoModuloSeleccionado { get; set; }
     public Modulo? ModuloSeleccionado => Menu.FirstOrDefault(n=>n.Modulo.Codigo==CodigoModuloSeleccionado)?.Modulo;
     public NodoMenu? RaizSeleccionada => Menu.FirstOrDefault(n=>n.Modulo.Codigo==CodigoModuloSeleccionado);
-    public List<NodoMenu> MenuLateral => RaizSeleccionada is { Hijos.Count:0, PuedeAbrir:true } raiz ? [raiz] : RaizSeleccionada?.Hijos ?? [];
+    public List<NodoMenu> MenuLateral => RaizSeleccionada is { Hijos.Count:0, PuedeAbrir:true } raiz ? [raiz] : MenuModulos.Organizar(RaizSeleccionada?.Hijos ?? [],RaizSeleccionada?.Modulo.Codigo);
     public List<Modulo> FavoritosDelModulo => Favoritos.Where(m=>RaizSeleccionada?.Descendientes.Any(n=>n.Modulo.Id==m.Id)==true).ToList();
     public Dictionary<string,int> Contadores { get; set; }=[];
     public bool ContadoresDisponibles { get; set; }=true;

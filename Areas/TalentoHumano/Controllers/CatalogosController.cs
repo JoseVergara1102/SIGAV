@@ -10,8 +10,8 @@ namespace Sigav.Areas.TalentoHumano.Controllers;
 public class CatalogosController(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,ILogger<CatalogosController> logger):ThController(db,nav,th,logger)
 {
  [HttpGet,Modulo("th.cargos"),Permiso(AccionPermiso.Consultar)]public Task<IActionResult>Cargos(string? estado,int pagina=1,string? q=null)=>Lista("Cargos",estado,pagina,q);
- [HttpGet,Modulo("th.dependencias"),Permiso(AccionPermiso.Consultar)]public Task<IActionResult>Dependencias(int pagina=1,string? q=null)=>Lista("Dependencias",null,pagina,q);
- [HttpGet,Modulo("th.sedes"),Permiso(AccionPermiso.Consultar)]public Task<IActionResult>Sedes(int pagina=1,string? q=null)=>Lista("Sedes",null,pagina,q);
+ [HttpGet,Modulo("cfg.dependencias"),Permiso(AccionPermiso.Consultar)]public IActionResult Dependencias()=>RedirectToAction("Index","Dependencias",new{area="Configuracion"});
+ [HttpGet,Modulo("cfg.sedes"),Permiso(AccionPermiso.Consultar)]public IActionResult Sedes()=>RedirectToAction("Index","Sedes",new{area="Configuracion"});
  [HttpGet,Modulo("th.ausentismo"),Permiso(AccionPermiso.Consultar)]public Task<IActionResult>Motivos(int pagina=1,string? q=null)=>Lista("Motivos",null,pagina,q);
  private async Task<IActionResult> Lista(string tipo,string? estado,int pagina,string? q)
  {
@@ -26,8 +26,8 @@ public class CatalogosController(SigavSeguridadContext db,NavegacionService nav,
   return View("Catalogo",new CatalogoVista{Tipo=tipo,Titulo=tipo=="Motivos"?"Motivos de ausentismo":tipo,Filas=rows,Sedes=await Db.Sedes.AsNoTracking().OrderBy(s=>s.Nombre).ToListAsync()});
  }
  [HttpPost,Modulo("th.cargos"),Permiso(AccionPermiso.Crear)]public Task<IActionResult>Cargos(CatalogoEntrada x)=>Crear(x,"Cargos");
- [HttpPost,Modulo("th.sedes"),Permiso(AccionPermiso.Crear)]public Task<IActionResult>Sedes(CatalogoEntrada x)=>Crear(x,"Sedes");
- [HttpPost,Modulo("th.dependencias"),Permiso(AccionPermiso.Crear)]public Task<IActionResult>Dependencias(CatalogoEntrada x)=>Crear(x,"Dependencias");
+ [HttpPost,Modulo("cfg.sedes"),Permiso(AccionPermiso.Crear)]public Task<IActionResult>Sedes(CatalogoEntrada x)=>Crear(x,"Sedes");
+ [HttpPost,Modulo("cfg.dependencias"),Permiso(AccionPermiso.Crear)]public Task<IActionResult>Dependencias(CatalogoEntrada x)=>Crear(x,"Dependencias");
  [HttpPost,Modulo("th.ausentismo"),Permiso(AccionPermiso.Crear)]public Task<IActionResult>Motivos(CatalogoEntrada x)=>Crear(x,"Motivos");
  private Task<IActionResult> Crear(CatalogoEntrada x,string tipo)=>Ejecutar(async()=>{
   var codigoAutomatico=tipo is "Cargos" or "Dependencias";
@@ -44,8 +44,8 @@ public class CatalogosController(SigavSeguridadContext db,NavegacionService nav,
   else{if(x.Nombre.Length>100)throw new ReglaThException("El nombre admite hasta 100 caracteres.");Db.ThMotivos.Add(new(){Codigo=x.Codigo,Nombre=x.Nombre,Activo=x.Activo});}
   await Db.SaveChangesAsync();},"Registro creado correctamente.",tipo);
  [HttpPost,Modulo("th.cargos"),Permiso(AccionPermiso.Editar)]public Task<IActionResult>EstadoCargo(int id,bool activo)=>Ejecutar(async()=>{var c=await Db.ThCargos.SingleOrDefaultAsync(c=>c.Id==id)??throw new ReglaThException("Registro no encontrado.");c.Activo=activo;await Db.SaveChangesAsync();},"Estado actualizado.","Cargos");
- [HttpPost,Modulo("th.sedes"),Permiso(AccionPermiso.Editar)]public Task<IActionResult>EstadoSede(int id,bool activo)=>Ejecutar(async()=>{var c=await Db.Sedes.SingleOrDefaultAsync(c=>c.Id==id)??throw new ReglaThException("Registro no encontrado.");c.Activa=activo;await Db.SaveChangesAsync();},"Estado actualizado.","Sedes");
- [HttpPost,Modulo("th.dependencias"),Permiso(AccionPermiso.Editar)]public Task<IActionResult>EstadoDependencia(int id,bool activo)=>Ejecutar(async()=>{var c=await Db.Dependencias.SingleOrDefaultAsync(c=>c.Id==id)??throw new ReglaThException("Registro no encontrado.");c.Activa=activo;await Db.SaveChangesAsync();},"Estado actualizado.","Dependencias");
+ [HttpPost,Modulo("cfg.sedes"),Permiso(AccionPermiso.Editar)]public Task<IActionResult>EstadoSede(int id,bool activo)=>Ejecutar(async()=>{var c=await Db.Sedes.SingleOrDefaultAsync(c=>c.Id==id)??throw new ReglaThException("Registro no encontrado.");c.Activa=activo;await Db.SaveChangesAsync();},"Estado actualizado.","Sedes");
+ [HttpPost,Modulo("cfg.dependencias"),Permiso(AccionPermiso.Editar)]public Task<IActionResult>EstadoDependencia(int id,bool activo)=>Ejecutar(async()=>{var c=await Db.Dependencias.SingleOrDefaultAsync(c=>c.Id==id)??throw new ReglaThException("Registro no encontrado.");c.Activa=activo;await Db.SaveChangesAsync();},"Estado actualizado.","Dependencias");
  [HttpPost,Modulo("th.ausentismo"),Permiso(AccionPermiso.Editar)]public Task<IActionResult>EstadoMotivo(int id,bool activo)=>Ejecutar(async()=>{var c=await Db.ThMotivos.SingleOrDefaultAsync(c=>c.Id==id)??throw new ReglaThException("Registro no encontrado.");c.Activo=activo;await Db.SaveChangesAsync();},"Estado actualizado.","Motivos");
 }
 

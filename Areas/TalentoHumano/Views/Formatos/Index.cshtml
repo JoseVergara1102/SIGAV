@@ -1,0 +1,20 @@
+@model List<FormatoInstitucionalTh>
+@{ViewData["Title"]="Formatos de Talento Humano";}
+<header class="ti-hero"><div><span class="eyebrow">TALENTO HUMANO / FORMATOS INSTITUCIONALES</span><h1>Formatos de uso frecuente</h1><p>Diligencia, revisa y conserva los formatos con sus soportes y responsables.</p><span class="ti-status">28 plantillas · Versión digital 1</span></div></header>
+<partial name="_Mensajes"/>
+<form method="get" class="surface-card row g-3 my-3"><div class="col-md-6"><label for="buscarFormato">Buscar por nombre o código</label><input id="buscarFormato" name="q" value="@ViewBag.Q" maxlength="120" class="form-control" type="search"/></div><div class="col-md-4"><label for="grupoFormato">Proceso</label><select id="grupoFormato" name="grupo" class="form-select"><option value="">Todos los procesos autorizados</option>@foreach(string grupo in ViewBag.Grupos){<option selected="@(grupo==(string?)ViewBag.Grupo)">@grupo</option>}</select></div><div class="col-md-2 align-self-end"><button class="btn btn-primary">Buscar</button></div></form>
+<p>La versión digital conserva campos y evidencias. Las vacaciones, novedades, turnos, cuentas y activos se gestionan también en su módulo operativo. La aprobación del expediente documental no ejecuta esos cambios.</p>
+@foreach(var grupo in Model.GroupBy(f=>f.Grupo)){
+ <h2 class="mt-4">@grupo.Key</h2><div class="row g-3">
+ @foreach(var f in grupo){<div class="col-lg-6"><article class="surface-card h-100"><small>@f.Codigo · @f.Version</small><h3>@f.Nombre</h3><p>@f.Campos.Length campos · @(f.Individual?"Vinculado a colaborador":"Institucional o de aspirante")</p>
+ @if(f.Observacion.Length>0){<details class="mb-3"><summary>Observaciones de validación</summary><p>@f.Observacion</p></details>}
+ <div class="d-flex flex-wrap gap-2">
+ @if(await Nav.PuedeAsync(f.Modulo,AccionPermiso.Crear)){<a asp-controller="GestionIntegral" asp-action="Nueva" asp-route-proceso="@f.Proceso.Codigo" class="btn btn-primary">Diligenciar</a>}
+ <a asp-controller="GestionIntegral" asp-action="Index" asp-route-proceso="@f.Proceso.Codigo" class="btn btn-outline-secondary">Registros y seguimiento</a>
+ <a asp-controller="@f.Controlador" asp-action="Index" asp-route-proceso="@f.ProcesoOperativo" class="btn btn-outline-secondary">Abrir proceso operativo</a>
+ @if(await Nav.PuedeAsync(f.Modulo,AccionPermiso.Imprimir)){<a asp-action="Imprimir" asp-route-id="@f.Id" target="_blank" rel="noopener" class="btn btn-outline-primary">Formato en blanco</a><a asp-action="Imprimir" asp-route-id="@f.Id" asp-route-pdf="1" asp-route-descargar="1" class="btn btn-outline-primary">PDF en blanco</a>}
+ @if(await Nav.PuedeAsync(f.Modulo,AccionPermiso.Exportar)){<a asp-action="Original" asp-route-id="@f.Id" class="btn btn-outline-secondary">Archivo original</a>}
+ </div></article></div>}
+ </div>
+}
+@if(Model.Count==0){<p class="surface-card">No se encontraron formatos con esos filtros.</p>}

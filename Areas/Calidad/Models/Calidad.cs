@@ -22,7 +22,11 @@ public static class CatalogoCalidad
         ["guias"] = ("Guías y protocolos clínicos", "Control de versiones, revisión y adopción institucional.", "heart-pulse"),
         ["vigilancia"] = ("Vigilancia y control sanitario", "Visitas, requerimientos, conceptos y compromisos sanitarios.", "shield-check"),
         ["capacitaciones"] = ("Capacitaciones y socializaciones", "Sesiones, cobertura, asistencia y evaluación de aprendizaje.", "users"),
-        ["comites"] = ("Comités institucionales", "Sesiones, actas, decisiones y seguimiento de compromisos.", "users-round")
+        ["comites"] = ("Comités institucionales", "Sesiones, actas, decisiones y seguimiento de compromisos.", "users-round"),
+        ["hallazgos"] = ("Hallazgos y no conformidades", "Criterios incumplidos, causas, contención y verificación de eficacia.", "search"),
+        ["cambios"] = ("Gestión de cambios", "Impacto, autorización, pruebas, reversión y evaluación de cambios institucionales.", "settings"),
+        ["continuidad"] = ("Continuidad de la operación", "Escenarios de interrupción, contingencias, recuperación y simulacros.", "shield-check"),
+        ["direccion"] = ("Revisión por la dirección", "Resultados, recursos, decisiones y compromisos del sistema de gestión.", "users-round")
     };
     public static readonly string[] Estados = ["Borrador", "En gestión", "En revisión", "Cerrado", "Anulado"];
     public static readonly string[] Prioridades = ["Baja", "Media", "Alta", "Crítica"];

@@ -23,6 +23,7 @@ public static class InicializadorTalentoIntegral
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
   await db.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(Path.Combine(root,"Database","ActualizarTalentoIntegral.sql")));
   await db.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(Path.Combine(root,"Database","TalentoIntegral-Navegacion.sql")));
+  await db.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(Path.Combine(root,"Database","AgregarDocumentacionTH.sql")));
   await tx.CommitAsync();
  }
 }

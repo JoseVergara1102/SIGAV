@@ -33,7 +33,7 @@ public partial class SigavSeguridadContext
   m.Entity<AfCategoria>().HasIndex(e=>new{e.Especialidad,e.Nombre}).IsUnique();m.Entity<AfProveedor>().HasIndex(e=>new{e.Especialidad,e.Nit}).IsUnique().HasFilter("[Nit] IS NOT NULL");m.Entity<AfUbicacion>().HasIndex(e=>new{e.Especialidad,e.DependenciaId,e.Nombre}).IsUnique();
   m.Entity<AfPlanMantenimiento>().HasIndex(e=>new{e.EquipoId,e.Nombre}).IsUnique();m.Entity<AfMantenimiento>().HasIndex(e=>new{e.PlanId,e.Programada}).IsUnique().HasFilter("[PlanId] IS NOT NULL AND [Estado]<>'Cancelado'");
   m.Entity<AfIncidencia>().HasIndex(e=>e.Codigo).IsUnique();m.Entity<AfLicencia>().HasIndex(e=>new{e.Producto,e.Referencia}).IsUnique();m.Entity<AfInstalacion>().HasIndex(e=>new{e.EquipoId,e.LicenciaId}).IsUnique().HasFilter("[Retirada]=0");
-  m.Entity<AfConteo>().HasIndex(e=>new{e.InventarioId,e.EquipoId}).IsUnique();m.Entity<AfBaja>().HasIndex(e=>e.EquipoId).IsUnique().HasFilter("[Estado]='Pendiente'");m.Entity<AfImportacion>().HasIndex(e=>e.Sha256).IsUnique().HasFilter("[Confirmada]=1");
+  m.Entity<AfConteo>().HasIndex(e=>new{e.InventarioId,e.EquipoId}).IsUnique();m.Entity<AfBaja>().HasIndex(e=>new{e.EquipoId,e.Elemento,e.ComponenteId}).IsUnique().HasFilter("[Estado]='Pendiente' AND [EquipoId] IS NOT NULL");m.Entity<AfImportacion>().HasIndex(e=>e.Sha256).IsUnique().HasFilter("[Confirmada]=1");
   m.Entity<AfComprobacion>().HasIndex(e=>new{e.OrdenId,e.Actividad}).IsUnique();
   m.Entity<AfComprobacion>().ToTable("AfComprobacion",t=>t.HasCheckConstraint("CK_AfComprobacion_Resultado","[Resultado] IN('Pendiente','Cumple','NoCumple','NoAplica')"));
   m.Entity<AfEquipo>().ToTable("AfEquipo",t=>t.HasCheckConstraint("CK_AfEquipo_Valores","[Costo]>=0 AND [ValorResidual]>=0 AND [ValorResidual]<=[Costo] AND [VidaUtilMeses] BETWEEN 1 AND 600 AND [RamGb]>=0 AND [AlmacenamientoGb]>=0"));
@@ -53,7 +53,7 @@ public partial class SigavSeguridadContext
   m.Entity<AfMantenimiento>().HasQueryFilter(e=>!e.Eliminado&&(EspecialidadConsulta==null||e.Equipo.Especialidad==EspecialidadConsulta));
   m.Entity<AfIncidencia>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Equipo.Especialidad==EspecialidadConsulta);
   m.Entity<AfAdjunto>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Equipo.Especialidad==EspecialidadConsulta);
-  m.Entity<AfBaja>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Equipo.Especialidad==EspecialidadConsulta);
+  m.Entity<AfBaja>().HasQueryFilter(e=>EspecialidadConsulta==null||(e.EquipoId==null?e.Especialidad==EspecialidadConsulta:e.Equipo!.Especialidad==EspecialidadConsulta));
   m.Entity<AfConteo>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Equipo.Especialidad==EspecialidadConsulta);
   m.Entity<AfComprobacion>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Orden.Equipo.Especialidad==EspecialidadConsulta);
   m.Entity<AfInstalacion>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Equipo.Especialidad==EspecialidadConsulta);

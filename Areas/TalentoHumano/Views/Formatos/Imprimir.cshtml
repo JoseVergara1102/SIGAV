@@ -1,0 +1,7 @@
+@model ReporteInstitucional
+@{Layout="~/Views/Shared/Reportes/_LayoutReporte.cshtml";ViewData["Title"]=Model.Titulo;}
+<style>.formato-th td{white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top}.formato-th td:first-child{width:30%;font-weight:600}.formato-th td:last-child{min-height:32px}.formato-th th{background:#e9f0f4}.formato-th-nota{margin-top:24px;white-space:pre-line}</style>
+<section class="report-title"><h2>@Model.Titulo</h2><p>@Model.Subtitulo</p></section>
+@foreach(var p in Model.Parrafos){<p class="report-paragraph">@p</p>}
+<table class="formato-th"><thead><tr>@foreach(var c in Model.Columnas){<th>@c</th>}</tr></thead><tbody>@foreach(var fila in Model.Filas){<tr>@foreach(var dato in fila){<td>@dato</td>}</tr>}</tbody></table>
+<p class="formato-th-nota">@Model.Nota</p>

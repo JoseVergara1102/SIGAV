@@ -1,6 +1,6 @@
 @model CatalogoVista
 <nav class="catalogo-grupos" aria-label="Catálogos de Talento Humano">
-@foreach(var grupo in new[]{("Cargos","th.cargos"),("Sedes","th.sedes"),("Dependencias","th.dependencias"),("Motivos","th.ausentismo")}){if(await Nav.PuedeAsync(grupo.Item2)){<a asp-action="@grupo.Item1" aria-current="@(Model.Tipo==grupo.Item1?"page":null)">@(grupo.Item1=="Motivos"?"Motivos de ausencia":grupo.Item1)</a>}}
+@foreach(var grupo in new[]{("Cargos","th.cargos"),("Motivos","th.ausentismo")}){if(await Nav.PuedeAsync(grupo.Item2)){<a asp-action="@grupo.Item1" aria-current="@(Model.Tipo==grupo.Item1?"page":null)">@(grupo.Item1=="Motivos"?"Motivos de ausencia":grupo.Item1)</a>}}
 </nav>
 @{ViewData["Title"]=Model.Titulo;var codigo=Model.Tipo switch{"Cargos"=>"th.cargos","Sedes"=>"th.sedes","Dependencias"=>"th.dependencias",_=>"th.ausentismo"};var estado=Model.Tipo switch{"Cargos"=>"EstadoCargo","Sedes"=>"EstadoSede","Dependencias"=>"EstadoDependencia",_=>"EstadoMotivo"};}
 <div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO · CATÁLOGOS</div><h1>@Model.Titulo</h1><p>Registra los datos reales de tu institución.</p></div></div><partial name="_Mensajes" />

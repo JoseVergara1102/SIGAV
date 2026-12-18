@@ -1,0 +1,19 @@
+Bajas de accesorios de Sistemas
+
+La actualización habitual --actualizar-activo-fijo incluye ActualizarBajasAccesorios.sql
+y los procedimientos de inserción y actualización. El script también puede ejecutarse
+por separado en la base de datos de SIGAV. Es aditivo y admite ejecuciones repetidas.
+Reiniciar la aplicación con la compilación actual después de actualizar el esquema.
+
+En Sistemas > Bajas, elegir "Dar de baja accesorio suelto". Seleccionar Teclado,
+Mouse, Monitor u Otro accesorio / componente, dejar el equipo vacío y describir
+el accesorio, incluyendo marca, modelo, serie si existe y ubicación. No se requiere
+registro previo en inventario. Completar motivo, concepto técnico y disposición.
+La solicitud queda pendiente hasta la decisión del usuario autorizado.
+
+También se admite la baja de accesorios asociados: seleccionar su equipo y el
+tipo de accesorio. Para otro componente asociado, elegir el componente registrado.
+La aprobación actualiza únicamente ese accesorio y conserva el equipo y licencias.
+
+Verificación de integración:
+dotnet run --project Tests/ActivoFijo/ActivoFijoTests.csproj -- --bajas-accesorios

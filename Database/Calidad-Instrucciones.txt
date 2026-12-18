@@ -1,12 +1,37 @@
 ﻿MÓDULO DE CALIDAD — OPERACIÓN Y DESPLIEGUE
 
-Alcance: los veinte apartados aparecen en el nombre y orden solicitado:
+Alcance: 27 apartados, con 21 procesos de gestión y seis herramientas de control.
 Dashboard de calidad; Gestión de procesos; Gestión documental; Habilitación de
 servicios; Acreditación en salud; Seguridad del paciente; PAMEC; Auditorías;
 Indicadores de gestión; Gestión de riesgos; Planes de mejoramiento; PQRSF;
 Humanización y experiencia del paciente; Gestión normativa; Guías y protocolos
 clínicos; Vigilancia y control sanitario; Capacitaciones y socializaciones;
 Comités institucionales; Informes y reportes; Configuración de calidad.
+Se incorporan Hallazgos y no conformidades, Gestión de cambios, Continuidad de
+la operación, Revisión por la dirección, Control integrado, Agenda de compromisos
+y Documentación y manual. Se conservan los registros y permisos existentes.
+
+INTEGRACIÓN Y DOCUMENTACIÓN
+El control integrado consulta fuentes reales y autorizadas de Tickets, inventario
+y mantenimiento de Sistemas, copias y datos administrativos de Talento Humano.
+Cada métrica declara su población y corte. Las fuentes sin permiso se omiten.
+Tickets conserva las restricciones por área; sus abiertos y vencidos actuales
+incluyen todas las fechas de creación, sin limitarse a la cohorte de indicadores.
+Los expedientes permiten vincular fuentes mediante búsquedas, con justificación,
+control de concurrencia y retiro motivado. Los datos del origen no se duplican.
+Cada consulta comprueba de nuevo el permiso del origen. Los expedientes SST y
+disciplinarios no se incorporan al catálogo de fuentes. Los permisos de Calidad
+son por submódulo, sin segregación por fila.
+Se admiten 30 vínculos activos y 60 históricos por expediente; un registro no
+puede vincularse consigo mismo. El retiro no borra la historia ni el origen.
+Hallazgos exige causa y eficacia antes del cierre; Cambios, autorización
+referenciada y resultado; Continuidad, prueba no futura y resultado; Dirección,
+evaluación de cumplimiento. Las reglas comunes de revisión y compromisos aplican.
+Exportar expediente PDF requiere Exportar en el proceso; el archivo relaciona
+evidencias pero no incorpora sus binarios. El manual de 30 guías permite búsqueda,
+grupos, temas individuales y PDF completo o filtrado; PDF requiere Imprimir.
+La instalación agrega CalVinculos y sus procedimientos mediante el generador
+central de persistencia. No necesita crear maestros paralelos de activos o personas.
 
 INSTALACIÓN Y ACTUALIZACIÓN
 1. Compilar/publicar la aplicación para el entorno de destino.
@@ -83,6 +108,8 @@ dashboard se conserva por usuario; incluye filtro de procesos. Favoritos y desti
 se obtienen de los permisos del servidor. El navegador solo conserva IDs de recientes.
 
 VERIFICACIÓN REPRODUCIBLE
+- dotnet run --project Tests/Calidad/CalidadTests.csproj -- --catalogo
+  Comprueba cobertura del manual, campos, búsqueda y reglas específicas de cierre.
 - dotnet build SigavCCV.csproj --no-restore
 - dotnet run --project Tests/Calidad/CalidadTests.csproj -- .
   Usa la base configurada, registros CALTEST y un rol/usuario temporal. Elimina estos

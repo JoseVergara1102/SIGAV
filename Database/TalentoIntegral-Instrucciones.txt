@@ -106,6 +106,13 @@ completo de preguntas LMS ni evaluación de desempeño 360° en esta ampliación
 No se incorpora firma electrónica certificada ni validación pública por QR.
 
 PRUEBAS
+  dotnet run -- --actualizar-documentacion-th --environment Development
+    Habilita el menú Documentación y manual. Es idempotente; conserva permisos
+    existentes y no modifica expedientes. También se aplica al inicializar TH.
+    El manual incluye 41 temas, siete grupos, búsqueda, guías individuales,
+    controles de acceso y PDF completo o filtrado según los permisos.
+  dotnet run --project Tests/TalentoHumano -- --documentacion
+    Valida el catálogo y genera PDF completo e individual sin consultar SQL.
   dotnet run --project Tests/TalentoHumano -- --integral-catalogo
     Reglas, aplicabilidad, vigencias, transiciones, privacidad y SQL sin conexión.
   dotnet run --project Tests/TalentoHumano -- --integral

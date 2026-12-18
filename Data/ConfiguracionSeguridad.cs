@@ -39,6 +39,7 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.Tickets.TicketsService>();
         services.AddScoped<Sigav.Services.NavegacionActividadService>();
         services.AddScoped<Sigav.Services.Calidad.ConsultaCalidad>();
+        services.AddScoped<Sigav.Services.Calidad.IntegracionCalidadService>();
         services.AddScoped<Sigav.Security.PermisoFiltro>();
         services.AddScoped<Sigav.Services.TalentoHumano.TalentoHumanoService>();
         services.AddScoped<Sigav.Services.TalentoHumano.GeneracionUsuariosService>();

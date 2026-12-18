@@ -38,6 +38,12 @@ public static class FichaCalidadService
         registro.CargarCampos();
         if(registro.Tipo=="pqrsf"&&(string.IsNullOrWhiteSpace(registro.Campos.GetValueOrDefault("respuesta"))||string.IsNullOrWhiteSpace(registro.Campos.GetValueOrDefault("fechaRespuesta"))))return "Registra la respuesta y su fecha antes de cerrar la solicitud.";
         if(registro.Tipo=="comites"&&registro.Campos.GetValueOrDefault("quorum")!="Con quórum")return "Verifica el quórum antes de cerrar el acta.";
+        var requeridos=registro.Tipo switch{
+            "hallazgos"=>new[]{"causa","eficacia"},"cambios"=>["autorizacion","resultado"],
+            "continuidad"=>["fechaPrueba","resultado"],"direccion"=>["evaluacion"],_=>[]};
+        foreach(var clave in requeridos)if(string.IsNullOrWhiteSpace(registro.Campos.GetValueOrDefault(clave)))
+            return "Antes de cerrar, completa: "+FichasCalidad.Campos[registro.Tipo].Single(c=>c.Clave==clave).Nombre+".";
+        if(registro.Tipo=="continuidad"&&DateTime.TryParseExact(registro.Campos.GetValueOrDefault("fechaPrueba"),"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var prueba)&&prueba.Date>RelojCalidad.Hoy)return "La prueba de continuidad debe haberse realizado antes del cierre.";
         return null;
     }
 }

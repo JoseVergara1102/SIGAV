@@ -18,12 +18,13 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="TalentoHumano"||ViewContext.RouteData.Values["controller"]?.ToString()=="Guia"){<link rel="stylesheet" href="~/css/talento-integral.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="TalentoHumano"&&ViewContext.RouteData.Values["controller"]?.ToString()=="Documentacion"){<link rel="stylesheet" href="~/css/documentacion-th.css" asp-append-version="true" />}
     <link rel="stylesheet" href="~/css/buscadores.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/indicadores-gestion.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/sidebar.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/listados-compactos.css" asp-append-version="true" />
     @if(ViewContext.RouteData.Values["area"]?.ToString() is "Tickets" or "Configuracion"){<link rel="stylesheet" href="~/css/gestion-servicio.css" asp-append-version="true" />}
-    @if(ViewContext.RouteData.Values["area"]?.ToString()=="Calidad"){<link rel="stylesheet" href="~/css/calidad.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="Calidad"){<link rel="stylesheet" href="~/css/calidad.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/calidad-integral.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<link rel="stylesheet" href="~/css/activo-fijo.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<link rel="stylesheet" href="~/css/sistemas-cmms.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo" && ViewContext.RouteData.Values["controller"]?.ToString()=="GestionInformacion"){<link rel="stylesheet" href="~/css/gestion-informacion.css" asp-append-version="true" />}
@@ -40,7 +41,7 @@
     @await Component.InvokeAsync("Navegacion")
     <div class="app-workspace">
         @await Component.InvokeAsync("Topbar")
-        <div class="workspace-inner"><partial name="_Breadcrumbs" model="entorno" /><main id="mainContent" class="main-content" tabindex="-1"><partial name="_HerramientasActivo"/><partial name="_HerramientasTalentoHumano"/>@RenderBody()</main><partial name="_Footer" /></div>
+        <div class="workspace-inner"><partial name="_Breadcrumbs" model="entorno" /><main id="mainContent" class="main-content" tabindex="-1"><partial name="_HerramientasActivo"/><partial name="_HerramientasTalentoHumano"/><partial name="_HerramientasCalidad"/>@RenderBody()</main><partial name="_Footer" /></div>
     </div>
 }
 else

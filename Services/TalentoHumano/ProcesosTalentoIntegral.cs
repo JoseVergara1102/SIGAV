@@ -34,7 +34,7 @@ public static class ProcesosTalentoIntegral
    ["Definir servicio y período de análisis.","Documentar criterio y demanda observada.","Registrar personal requerido y disponible.","Sustentar la brecha y la necesidad de contratación."],
    [new("servicio","Servicio y sede","Unidad objeto del análisis."),new("requerido","Personal requerido","Cantidad sustentada por el responsable del servicio.","number"),new("disponible","Personal disponible","Cantidad verificada para el período.","number"),new("criterio","Criterio y fuente","Camas, ocupación, carga u otra fuente verificable; no impone relaciones normativas."),new("accion","Acción sobre la brecha","Contratación, redistribución u otra medida propuesta.")])
  ];
- public static ProcesoIntegralTh Obtener(string codigo)=>Todos.SingleOrDefault(p=>p.Codigo==codigo)??throw new ReglaThException("Selecciona un proceso válido de Talento Humano.");
+ public static ProcesoIntegralTh Obtener(string codigo)=>Todos.Concat(FormatosInstitucionalesTh.Todos.Select(f=>f.Proceso)).SingleOrDefault(p=>p.Codigo==codigo)??throw new ReglaThException("Selecciona un proceso válido de Talento Humano.");
  public static string Estado(EstadoGestionTh e)=>e switch{EstadoGestionTh.EnCurso=>"En ejecución",EstadoGestionTh.EnRevision=>"En revisión",_=>e.ToString()};
  public static Dictionary<string,string> Validar(ProcesoIntegralTh proceso,Dictionary<string,string>? datos)
  {
@@ -49,9 +49,11 @@ public static class ProcesosTalentoIntegral
    if(c.Tipo=="month"&&v.Length>0&&(!DateOnly.TryParseExact(v+"-01","yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var m)||m.Year is <1900 or >2100))throw new ReglaThException("Período inválido.");
    if(c.Tipo=="datetime-local"&&v.Length>0&&(!DateTime.TryParseExact(v,new[]{"yyyy-MM-ddTHH:mm","yyyy-MM-ddTHH:mm:ss"},CultureInfo.InvariantCulture,DateTimeStyles.None,out var f)||f.Year is <1900 or >2100))throw new ReglaThException($"{c.Nombre}: fecha y hora inválidas.");
    if(c.Tipo=="checkbox")v=v is "true" or "on"?"true":"false";
+   if(c.Tipo.StartsWith("select:")&&v.Length>0&&!c.Tipo[7..].Split('|').Contains(v))throw new ReglaThException($"Selecciona una opción válida en {c.Nombre}.");
    result[c.Clave]=v;
   }
   if(proceso.Codigo=="asistencia"&&DateTime.Parse(result["salida"],CultureInfo.InvariantCulture)<=DateTime.Parse(result["entrada"],CultureInfo.InvariantCulture))throw new ReglaThException("La salida debe ser posterior a la entrada.");
+  FormatosInstitucionalesTh.Validar(proceso.Codigo,result);
   return result;
  }
  public static void ValidarTransicion(EstadoGestionTh anterior,EstadoGestionTh siguiente,bool evidencia,bool esAutor,bool retiroCompleto)

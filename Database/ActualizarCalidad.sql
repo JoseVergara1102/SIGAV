@@ -33,7 +33,7 @@ IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_CalRegistros_D
  EXEC(N'ALTER TABLE dbo.CalRegistros WITH CHECK ADD CONSTRAINT CK_CalRegistros_DatosJson CHECK(ISJSON(DatosJson)=1)');
 IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_CalRegistros_Tipo' AND parent_object_id=OBJECT_ID(N'dbo.CalRegistros'))
  ALTER TABLE dbo.CalRegistros DROP CONSTRAINT CK_CalRegistros_Tipo;
-ALTER TABLE dbo.CalRegistros WITH CHECK ADD CONSTRAINT CK_CalRegistros_Tipo CHECK(Tipo IN(N'procesos',N'documentos',N'habilitacion',N'acreditacion',N'seguridad',N'pamec',N'auditorias',N'indicadores',N'riesgos',N'mejoramiento',N'pqrsf',N'humanizacion',N'normativa',N'guias',N'vigilancia',N'capacitaciones',N'comites'));
+ALTER TABLE dbo.CalRegistros WITH CHECK ADD CONSTRAINT CK_CalRegistros_Tipo CHECK(Tipo IN(N'procesos',N'documentos',N'habilitacion',N'acreditacion',N'seguridad',N'pamec',N'auditorias',N'indicadores',N'riesgos',N'mejoramiento',N'pqrsf',N'humanizacion',N'normativa',N'guias',N'vigilancia',N'capacitaciones',N'comites',N'hallazgos',N'cambios',N'continuidad',N'direccion'));
 IF OBJECT_ID(N'dbo.CalCompromisos',N'U') IS NULL
 BEGIN
  CREATE TABLE dbo.CalCompromisos(Id int IDENTITY PRIMARY KEY,RegistroId int NOT NULL,Descripcion nvarchar(250) NOT NULL,
@@ -83,6 +83,10 @@ INSERT @nav VALUES
 (N'cal.vigilancia',N'Vigilancia y control sanitario',N'cal',N'shield-check',150,N'Vigilancia'),
 (N'cal.capacitaciones',N'Capacitaciones y socializaciones',N'cal',N'users',160,N'Capacitaciones'),
 (N'cal.comites',N'Comités institucionales',N'cal',N'users-round',170,N'Comites'),
+(N'cal.hallazgos',N'Hallazgos y no conformidades',N'cal',N'search',172,N'Hallazgos'),
+(N'cal.cambios',N'Gestión de cambios',N'cal',N'settings',174,N'Cambios'),
+(N'cal.continuidad',N'Continuidad de la operación',N'cal',N'shield-check',176,N'Continuidad'),
+(N'cal.direccion',N'Revisión por la dirección',N'cal',N'users-round',178,N'Direccion'),
 (N'cal.reportes',N'Informes y reportes',N'cal',N'chart-no-axes-combined',180,N'Reportes'),
 (N'cal.configuracion',N'Configuración de calidad',N'cal',N'settings',190,N'Configuracion');
 INSERT dbo.NavModulos(Codigo,Nombre,Icono,Orden,Implementado,Activo,Visible)

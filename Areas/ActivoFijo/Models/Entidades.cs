@@ -140,9 +140,15 @@ public class AfConteo:IRegistroAf
  [StringLength(1000)]public string? Observacion{get;set;}public DateTimeOffset? Verificado{get;set;}public int? UsuarioId{get;set;}public Usuario? Usuario{get;set;}
  [Timestamp]public byte[] Version{get;set;}=[];string IRegistroAf.ReferenciaAuditoria=>$"conteo:{InventarioId}:{EquipoId}";
 }
+public enum ElementoBajaAf { Equipo, Monitor, Teclado, Mouse, Componente }
 public class AfBaja:IRegistroAf
 {
- public int Id{get;set;}public int EquipoId{get;set;}public AfEquipo Equipo{get;set;}=null!;[Required,StringLength(1000)]public string Motivo{get;set;}="";
+ public EspecialidadAf Especialidad{get;set;}
+ public ElementoBajaAf Elemento{get;set;}
+ public int? ComponenteId{get;set;}public AfComponente? Componente{get;set;}
+ [StringLength(2000)]public string? DetalleElemento{get;set;}
+ [System.ComponentModel.DataAnnotations.Schema.NotMapped]public string ElementoNombre=>Elemento==ElementoBajaAf.Componente?"Otro accesorio / componente":Elemento.ToString();
+ public int Id{get;set;}public int? EquipoId{get;set;}public AfEquipo? Equipo{get;set;}[Required,StringLength(1000)]public string Motivo{get;set;}="";
  [Required,StringLength(2000)]public string ConceptoTecnico{get;set;}="";[Required,StringLength(500)]public string Disposicion{get;set;}="";
  [StringLength(1000)]public string? SaneamientoDatos{get;set;}public decimal ValorRecuperacion{get;set;}public EstadoBajaAf Estado{get;set;}
  public int SolicitanteId{get;set;}public Usuario Solicitante{get;set;}=null!;public int? AprobadorId{get;set;}public Usuario? Aprobador{get;set;}

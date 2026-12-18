@@ -125,17 +125,28 @@ public partial class ActivoFijoService
  public async Task SolicitarBaja(AfBaja x)
  {
   Validar(x);if(x.ValorRecuperacion<0||decimal.Round(x.ValorRecuperacion,2)!=x.ValorRecuperacion)throw new ReglaThException("Registra un valor de recuperación no negativo con máximo dos decimales.");
-  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);await Equipo(x.EquipoId);
-  if(await db.AfBajas.AnyAsync(b=>b.EquipoId==x.EquipoId&&b.Estado==EstadoBajaAf.Pendiente))throw new ReglaThException("El equipo ya tiene una solicitud de baja pendiente.");
-  db.AfBajas.Add(new(){EquipoId=x.EquipoId,Motivo=x.Motivo.Trim(),ConceptoTecnico=x.ConceptoTecnico.Trim(),Disposicion=x.Disposicion.Trim(),SaneamientoDatos=x.SaneamientoDatos,ValorRecuperacion=x.ValorRecuperacion,SolicitanteId=UsuarioId,Fecha=Ahora});await db.SaveChangesAsync();await tx.CommitAsync();
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  if(x.EquipoId==0)x.EquipoId=null;
+  var equipo=x.EquipoId.HasValue?await Equipo(x.EquipoId.Value):null;
+  if(x.Elemento==ElementoBajaAf.Equipo&&equipo==null)throw new ReglaThException("Selecciona el equipo para dar de baja un equipo completo.");
+  if(x.Elemento!=ElementoBajaAf.Equipo&&(equipo?.Especialidad??contexto.Especialidad)!=EspecialidadAf.Sistemas)throw new ReglaThException("La baja de accesorios está disponible en Sistemas.");
+  if(equipo==null&&(string.IsNullOrWhiteSpace(x.DetalleElemento)||x.ComponenteId.HasValue))throw new ReglaThException("Describe el accesorio independiente: tipo, marca, modelo, serie si tiene y ubicación. No selecciones un componente de otro equipo.");
+  if(x.Elemento!=ElementoBajaAf.Componente)x.ComponenteId=null;
+  var detalle=equipo==null?x.DetalleElemento!.Trim():x.Elemento==ElementoBajaAf.Equipo?null:await DetalleAccesorio(equipo,x);
+  if(equipo!=null&&await db.AfBajas.AnyAsync(b=>b.EquipoId==x.EquipoId&&b.Estado==EstadoBajaAf.Pendiente&&(b.Elemento==ElementoBajaAf.Equipo||x.Elemento==ElementoBajaAf.Equipo||b.Elemento==x.Elemento&&b.ComponenteId==x.ComponenteId)))throw new ReglaThException("El equipo o accesorio ya tiene una solicitud de baja pendiente. Resuélvela antes de continuar.");
+  db.AfBajas.Add(new(){Especialidad=equipo?.Especialidad??contexto.Especialidad,EquipoId=x.EquipoId,Elemento=x.Elemento,ComponenteId=x.ComponenteId,DetalleElemento=detalle,Motivo=x.Motivo.Trim(),ConceptoTecnico=x.ConceptoTecnico.Trim(),Disposicion=x.Disposicion.Trim(),SaneamientoDatos=x.SaneamientoDatos,ValorRecuperacion=x.ValorRecuperacion,SolicitanteId=UsuarioId,Fecha=Ahora});await db.SaveChangesAsync();await tx.CommitAsync();
  }
  public async Task ResolverBaja(int id,string version,bool aprobar,string observacion)
  {
   if(string.IsNullOrWhiteSpace(observacion)||observacion.Length>1000)throw new ReglaThException("Registra el concepto de aprobación o rechazo (hasta 1000 caracteres).");
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);var b=await db.AfBajas.SingleOrDefaultAsync(b=>b.Id==id&&b.Estado==EstadoBajaAf.Pendiente)??throw new ReglaThException("La solicitud ya fue resuelta.");Version(b,version);
-  if(aprobar)
+  if(aprobar&&b.Elemento!=ElementoBajaAf.Equipo)
   {
-   var e=await Equipo(b.EquipoId);await SinSalidaExterna(e.Id);if(await db.AfMantenimientos.AnyAsync(o=>o.EquipoId==e.Id&&(o.Estado==EstadoMantenimientoAf.EnCurso||o.Estado==EstadoMantenimientoAf.Programado)))throw new ReglaThException("Finaliza o cancela las órdenes de mantenimiento pendientes antes de aprobar la baja.");
+   if(b.EquipoId.HasValue)await AprobarBajaAccesorio(b);
+  }
+  else if(aprobar)
+  {
+   var e=await Equipo(b.EquipoId??0);await SinSalidaExterna(e.Id);if(await db.AfMantenimientos.AnyAsync(o=>o.EquipoId==e.Id&&(o.Estado==EstadoMantenimientoAf.EnCurso||o.Estado==EstadoMantenimientoAf.Programado)))throw new ReglaThException("Finaliza o cancela las órdenes de mantenimiento pendientes antes de aprobar la baja.");
    if(await db.AfIncidencias.AnyAsync(i=>i.EquipoId==e.Id&&i.Estado!=EstadoIncidenciaAf.Cerrada))throw new ReglaThException("Cierra las incidencias del equipo antes de aprobar la baja.");
    if(string.IsNullOrWhiteSpace(b.SaneamientoDatos))throw new ReglaThException("Registra el tratamiento de la información y los medios de almacenamiento antes de aprobar la baja.");
    if(await db.AfEventos.AnyAsync(v=>v.EquipoId==e.Id&&v.Estado!=EstadoEventoAf.Cerrado))throw new ReglaThException("Resuelve los eventos de seguridad pendientes antes de aprobar la baja.");

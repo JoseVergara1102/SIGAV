@@ -1,0 +1,5 @@
+@inject Sigav.Services.NavegacionService NavCalidad
+@if(Context.GetRouteValue("area")?.ToString()=="Calidad"){
+<nav class="d-flex flex-wrap justify-content-end gap-2 mb-3" aria-label="Herramientas de Calidad">
+@foreach(var item in new[]{("cal.dashboard","Panel","Dashboard"),("cal.integracion","Integracion","Control integrado"),("cal.agenda","Agenda","Agenda de compromisos"),("cal.documentacion","Documentacion","Documentación y manual")}){if(Context.GetRouteValue("controller")?.ToString()!=item.Item2&&await NavCalidad.PuedeAsync(item.Item1)){<a asp-area="Calidad" asp-controller="@item.Item2" asp-action="Index" class="btn btn-sm btn-outline-primary">@item.Item3</a>}}
+</nav>}

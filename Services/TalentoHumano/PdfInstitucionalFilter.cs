@@ -10,7 +10,7 @@ public class PdfInstitucionalFilter(IRazorViewEngine vistas,ITempDataProvider te
 {
  public async Task OnResultExecutionAsync(ResultExecutingContext contexto,ResultExecutionDelegate siguiente)
  {
-  if(contexto.HttpContext.Request.Query["pdf"]=="1"&&contexto.Result is ViewResult resultado&&resultado.ViewData.Model is ReporteInstitucional or CertificadoImpresion or PlanCoordinadorVista)
+  if(contexto.HttpContext.Request.Query["pdf"]=="1"&&contexto.Result is ViewResult resultado&&resultado.ViewData.Model is ReporteInstitucional or CertificadoImpresion or PlanCoordinadorVista or ManualTalentoHumanoVista or Sigav.Areas.Calidad.Models.ManualCalidadVista or Sigav.Areas.Calidad.Models.CalExpedienteVista)
   {
    try
    {
@@ -20,7 +20,9 @@ public class PdfInstitucionalFilter(IRazorViewEngine vistas,ITempDataProvider te
     using var texto=new StringWriter();
     var render=new ViewContext(contexto,vista.View,resultado.ViewData,resultado.TempData??new TempDataDictionary(contexto.HttpContext,temporales),texto,new HtmlHelperOptions());await vista.View.RenderAsync(render);
     var bytes=await pdf.Generar(texto.ToString(),contexto.HttpContext.RequestAborted);
-    var archivo=resultado.ViewData.Model is PlanCoordinadorVista plan?$"Plan-Trabajo-Sistemas-{plan.Anio}"+(plan.Mes.HasValue?$"-{plan.Mes.Value:D2}":"-Anual")+".pdf":"documento-institucional.pdf";
+    var archivo=resultado.ViewData.Model is ManualTalentoHumanoVista?$"Manual-Talento-Humano-v{ManualTalentoHumanoVista.Version}.pdf":resultado.ViewData.Model is PlanCoordinadorVista plan?$"Plan-Trabajo-Sistemas-{plan.Anio}"+(plan.Mes.HasValue?$"-{plan.Mes.Value:D2}":"-Anual")+".pdf":"documento-institucional.pdf";
+    if(resultado.ViewData.Model is Sigav.Areas.Calidad.Models.ManualCalidadVista)archivo="Manual-Calidad-v"+Sigav.Areas.Calidad.Models.ManualCalidadVista.Version+".pdf";
+    if(resultado.ViewData.Model is Sigav.Areas.Calidad.Models.CalExpedienteVista expediente)archivo="Expediente-Calidad-"+expediente.Detalle.Registro.Id+".pdf";
     contexto.HttpContext.Response.Headers.CacheControl="private, no-store";
     var descargar=contexto.HttpContext.Request.Query["descargar"]=="1";
     if(!descargar)contexto.HttpContext.Response.Headers.ContentDisposition=$"inline; filename=\"{archivo}\"";

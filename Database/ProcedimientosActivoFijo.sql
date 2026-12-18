@@ -36,17 +36,17 @@ BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[AfBackupNas] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_AfBaja_Insertar @AprobadorId int,@ConceptoTecnico nvarchar(2000),@Disposicion nvarchar(500),@EquipoId int,@Estado nvarchar(30),@Fecha datetimeoffset,@Motivo nvarchar(1000),@Observacion nvarchar(1000),@Resolucion datetimeoffset,@SaneamientoDatos nvarchar(1000),@SolicitanteId int,@ValorRecuperacion decimal(18,2)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_AfBaja_Insertar @AprobadorId int,@ComponenteId int,@ConceptoTecnico nvarchar(2000),@DetalleElemento nvarchar(2000),@Disposicion nvarchar(500),@Elemento nvarchar(30),@EquipoId int,@Especialidad nvarchar(30),@Estado nvarchar(30),@Fecha datetimeoffset,@Motivo nvarchar(1000),@Observacion nvarchar(1000),@Resolucion datetimeoffset,@SaneamientoDatos nvarchar(1000),@SolicitanteId int,@ValorRecuperacion decimal(18,2)
 AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- INSERT dbo.[AfBaja] ([AprobadorId],[ConceptoTecnico],[Disposicion],[EquipoId],[Estado],[Fecha],[Motivo],[Observacion],[Resolucion],[SaneamientoDatos],[SolicitanteId],[ValorRecuperacion]) OUTPUT INSERTED.[Id],INSERTED.[Version] VALUES (@AprobadorId,@ConceptoTecnico,@Disposicion,@EquipoId,@Estado,@Fecha,@Motivo,@Observacion,@Resolucion,@SaneamientoDatos,@SolicitanteId,@ValorRecuperacion);
+ INSERT dbo.[AfBaja] ([AprobadorId],[ComponenteId],[ConceptoTecnico],[DetalleElemento],[Disposicion],[Elemento],[EquipoId],[Especialidad],[Estado],[Fecha],[Motivo],[Observacion],[Resolucion],[SaneamientoDatos],[SolicitanteId],[ValorRecuperacion]) OUTPUT INSERTED.[Id],INSERTED.[Version] VALUES (@AprobadorId,@ComponenteId,@ConceptoTecnico,@DetalleElemento,@Disposicion,@Elemento,@EquipoId,@Especialidad,@Estado,@Fecha,@Motivo,@Observacion,@Resolucion,@SaneamientoDatos,@SolicitanteId,@ValorRecuperacion);
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_AfBaja_Actualizar @Id int,@AprobadorId int,@ConceptoTecnico nvarchar(2000),@Disposicion nvarchar(500),@EquipoId int,@Estado nvarchar(30),@Fecha datetimeoffset,@Motivo nvarchar(1000),@Observacion nvarchar(1000),@Resolucion datetimeoffset,@SaneamientoDatos nvarchar(1000),@SolicitanteId int,@ValorRecuperacion decimal(18,2),@Version_Original binary(8)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_AfBaja_Actualizar @Id int,@AprobadorId int,@ComponenteId int,@ConceptoTecnico nvarchar(2000),@DetalleElemento nvarchar(2000),@Disposicion nvarchar(500),@Elemento nvarchar(30),@EquipoId int,@Especialidad nvarchar(30),@Estado nvarchar(30),@Fecha datetimeoffset,@Motivo nvarchar(1000),@Observacion nvarchar(1000),@Resolucion datetimeoffset,@SaneamientoDatos nvarchar(1000),@SolicitanteId int,@ValorRecuperacion decimal(18,2),@Version_Original binary(8)
 AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- UPDATE dbo.[AfBaja] SET [AprobadorId]=@AprobadorId,[ConceptoTecnico]=@ConceptoTecnico,[Disposicion]=@Disposicion,[EquipoId]=@EquipoId,[Estado]=@Estado,[Fecha]=@Fecha,[Motivo]=@Motivo,[Observacion]=@Observacion,[Resolucion]=@Resolucion,[SaneamientoDatos]=@SaneamientoDatos,[SolicitanteId]=@SolicitanteId,[ValorRecuperacion]=@ValorRecuperacion OUTPUT INSERTED.[Version] WHERE [Id]=@Id AND [Version]=@Version_Original;
+ UPDATE dbo.[AfBaja] SET [AprobadorId]=@AprobadorId,[ComponenteId]=@ComponenteId,[ConceptoTecnico]=@ConceptoTecnico,[DetalleElemento]=@DetalleElemento,[Disposicion]=@Disposicion,[Elemento]=@Elemento,[EquipoId]=@EquipoId,[Especialidad]=@Especialidad,[Estado]=@Estado,[Fecha]=@Fecha,[Motivo]=@Motivo,[Observacion]=@Observacion,[Resolucion]=@Resolucion,[SaneamientoDatos]=@SaneamientoDatos,[SolicitanteId]=@SolicitanteId,[ValorRecuperacion]=@ValorRecuperacion OUTPUT INSERTED.[Version] WHERE [Id]=@Id AND [Version]=@Version_Original;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_AfBaja_Eliminar @Id int,@Version_Original binary(8)
 AS

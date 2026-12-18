@@ -9,6 +9,7 @@ public partial class SigavSeguridadContext
     public DbSet<CalEvidencia> CalEvidencias => Set<CalEvidencia>();
     public DbSet<CalConfiguracion> CalConfiguraciones => Set<CalConfiguracion>();
     public DbSet<CalRevision> CalRevisiones => Set<CalRevision>();
+    public DbSet<CalVinculo> CalVinculos => Set<CalVinculo>();
     private static void ConfigurarCalidad(ModelBuilder m)
     {
         var r = m.Entity<CalRegistro>(); r.ToTable("CalRegistros");
@@ -30,5 +31,8 @@ public partial class SigavSeguridadContext
         var revision=m.Entity<CalRevision>();revision.ToTable("CalRevisiones");
         revision.HasOne(x=>x.Registro).WithMany().HasForeignKey(x=>x.RegistroId).OnDelete(DeleteBehavior.Restrict);
         revision.HasIndex(x=>new{x.RegistroId,x.Fecha});
+        var vinculo=m.Entity<CalVinculo>();vinculo.ToTable("CalVinculos");
+        vinculo.HasOne(x=>x.Registro).WithMany().HasForeignKey(x=>x.RegistroId).OnDelete(DeleteBehavior.Restrict);
+        vinculo.HasIndex(x=>new{x.RegistroId,x.Fuente,x.OrigenId}).IsUnique().HasFilter("[Retirado] = 0");
     }
 }

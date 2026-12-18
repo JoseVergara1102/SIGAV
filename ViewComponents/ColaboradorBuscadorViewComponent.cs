@@ -7,9 +7,9 @@ using Sigav.Services.TalentoHumano;
 namespace Sigav.ViewComponents;
 public class ColaboradorBuscadorViewComponent(BusquedaColaboradoresService buscador,NavegacionService nav):ViewComponent
 {
- public async Task<IViewComponentResult> InvokeAsync(string campo="EmpleadoId",int? valor=null,bool multiple=false,bool soloActivos=true,bool conCuenta=false,bool valorUsuario=false,bool obligatorio=true,string textoVacio="Ningún colaborador elegido")
+ public async Task<IViewComponentResult> InvokeAsync(string campo="EmpleadoId",int? valor=null,bool multiple=false,bool soloActivos=true,bool conCuenta=false,bool valorUsuario=false,bool obligatorio=true,string textoVacio="Ningún colaborador elegido",string? modulo=null)
  {
-  var modulo=HttpContext.GetEndpoint()?.Metadata.GetOrderedMetadata<ModuloAttribute>().LastOrDefault()?.Codigo
+  modulo??=HttpContext.GetEndpoint()?.Metadata.GetOrderedMetadata<ModuloAttribute>().LastOrDefault()?.Codigo
    ??await nav.ResolverCodigo(ViewContext.RouteData.Values["area"]?.ToString(),ViewContext.RouteData.Values["controller"]?.ToString()??"",ViewContext.RouteData.Values["action"]?.ToString()??"")??"";
   if(!await buscador.Autorizado(modulo))return Content("");
   var valores=Array.Empty<string>();

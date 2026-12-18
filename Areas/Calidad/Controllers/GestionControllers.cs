@@ -75,6 +75,7 @@ public abstract partial class GestionCalidadController(SigavSeguridadContext db,
     {
         var r=await Consulta.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id); if(r==null)return NotFound();
         r.CargarCampos();
+        ViewBag.Vinculos=await HttpContext.RequestServices.GetRequiredService<IntegracionCalidadService>().Vinculos(id);
         return View(Carpeta+"Detalle.cshtml",new CalDetalle(r,await db.CalSeguimientos.AsNoTracking().Where(x=>x.RegistroId==id).OrderByDescending(x=>x.Fecha).ThenByDescending(x=>x.Id).ToListAsync(),await db.CalCompromisos.AsNoTracking().Where(x=>x.RegistroId==id).OrderBy(x=>x.Completado).ThenBy(x=>x.Vencimiento).ToListAsync(),await db.CalEvidencias.AsNoTracking().Where(x=>x.RegistroId==id).OrderByDescending(x=>x.Fecha).ToListAsync(),await db.CalRevisiones.AsNoTracking().Where(x=>x.RegistroId==id).OrderByDescending(x=>x.Fecha).Select(x=>new CalRevision{Id=x.Id,RegistroId=x.RegistroId,Fecha=x.Fecha,Usuario=x.Usuario}).ToListAsync()));
     }
     [HttpPost, Permiso(AccionPermiso.Editar)] public Task<IActionResult> Seguimiento(int id,string nota,string estado,byte[] version) => Cambiar(id,nota,estado,version,false,false);
@@ -136,3 +137,7 @@ public abstract partial class GestionCalidadController(SigavSeguridadContext db,
 [Modulo("cal.vigilancia")] public class VigilanciaController(SigavSeguridadContext db):GestionCalidadController(db,"vigilancia");
 [Modulo("cal.capacitaciones")] public class CapacitacionesController(SigavSeguridadContext db):GestionCalidadController(db,"capacitaciones");
 [Modulo("cal.comites")] public class ComitesController(SigavSeguridadContext db):GestionCalidadController(db,"comites");
+[Modulo("cal.hallazgos")] public class HallazgosController(SigavSeguridadContext db):GestionCalidadController(db,"hallazgos");
+[Modulo("cal.cambios")] public class CambiosController(SigavSeguridadContext db):GestionCalidadController(db,"cambios");
+[Modulo("cal.continuidad")] public class ContinuidadController(SigavSeguridadContext db):GestionCalidadController(db,"continuidad");
+[Modulo("cal.direccion")] public class DireccionController(SigavSeguridadContext db):GestionCalidadController(db,"direccion");

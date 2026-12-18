@@ -515,7 +515,7 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.AfBaja')
 CREATE INDEX [IX_AfBaja_AprobadorId] ON [AfBaja] ([AprobadorId]);
 END;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.AfBaja') AND name=N'IX_AfBaja_EquipoId') BEGIN
-CREATE UNIQUE INDEX [IX_AfBaja_EquipoId] ON [AfBaja] ([EquipoId]) WHERE [Estado]='Pendiente';
+CREATE INDEX [IX_AfBaja_EquipoId] ON [AfBaja] ([EquipoId]) WHERE [Estado]='Pendiente';
 END;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.AfBaja') AND name=N'IX_AfBaja_SolicitanteId') BEGIN
 CREATE INDEX [IX_AfBaja_SolicitanteId] ON [AfBaja] ([SolicitanteId]);

@@ -1,0 +1,5 @@
+@model TemaManualTh
+@{ViewData["Title"]=Model.Titulo;}
+<header class="ti-hero"><div><span class="eyebrow">MANUAL DE TALENTO HUMANO / @Model.Grupo</span><h1>@Model.Titulo</h1><p>Guía funcional · Versión @ManualTalentoHumanoVista.Version</p></div></header>
+<div class="th-actions mb-3"><a asp-action="Index" asp-fragment="@Model.Id" class="btn btn-outline-secondary">Volver al índice</a>@if(await Nav.PuedeAsync("th.documentacion",AccionPermiso.Imprimir)){<a asp-action="Imprimir" asp-route-tema="@Model.Id" asp-route-pdf="1" asp-route-descargar="1" class="btn btn-outline-primary">Descargar guía en PDF</a>}</div>
+<article class="surface-card th-manual-body"><partial name="_Tema" model="Model"/></article>
