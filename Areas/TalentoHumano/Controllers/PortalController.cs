@@ -55,7 +55,7 @@ public class PortalController(SigavSeguridadContext db,NavegacionService nav,Tal
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult>SolicitarDocumento(string tipo,string? detalle)=>Ejecutar(async()=>{
   var e=await Th.ExigirMiEmpleado();if(string.IsNullOrWhiteSpace(tipo)||tipo.Length>100||detalle?.Length>500)throw new ReglaThException("Ingresa un tipo de documento y una descripción de hasta 500 caracteres.");
   if(await Db.ThSolicitudes.CountAsync(s=>s.EmpleadoId==e.Id&&s.Estado=="Pendiente")>=20)throw new ReglaThException("Ya tienes 20 solicitudes pendientes. Espera su atención antes de registrar otra.");
-  Db.ThSolicitudes.Add(new(){EmpleadoId=e.Id,Tipo=tipo.Trim(),Detalle=detalle,Fecha=RelojTh.Ahora});await Db.SaveChangesAsync();},"Solicitud enviada a Talento Humano.");
+  try{await HttpContext.RequestServices.GetRequiredService<Sigav.Services.Tickets.TicketsService>().SolicitarDesdePortal(tipo.Trim(),detalle);}catch(Sigav.Services.Tickets.TicketException ex){throw new ReglaThException(ex.Message);}},"Solicitud enviada a Talento Humano y registrada en Mis solicitudes de tickets.");
  [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>SolicitarAusencia(){try{var e=await Th.ExigirMiEmpleado();await Opciones();ViewBag.Portal=true;return View("~/Areas/TalentoHumano/Views/Ausentismo/Registrar.cshtml",new AusenciaEntrada{EmpleadoId=e.Id,Inicio=RelojTh.Hoy.ToDateTime(new TimeOnly(7,0)),Fin=RelojTh.Hoy.ToDateTime(new TimeOnly(15,0)),Horas=8});}catch(ReglaThException ex){TempData["Error"]=ex.Message;return RedirectToAction(nameof(Index));}}
  [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>SolicitarAusencia(AusenciaEntrada x)
  {

@@ -1,0 +1,20 @@
+@model ComunicacionEntrada
+@{ ViewData["Title"]="Nueva comunicación"; }
+<div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO · CORREO</div><h1>Nueva comunicación</h1><p>Completa la plantilla y revisa el borrador antes de enviar.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Volver</a></div>
+<partial name="_Mensajes" />
+<form asp-action="Crear" method="post" enctype="multipart/form-data" class="surface-card" id="comunicacion-form">
+<div asp-validation-summary="All" class="text-danger"></div><input asp-for="Solicitud" type="hidden" />
+<div class="mb-3"><label asp-for="Tipo" class="form-label">Tipo de comunicación</label><select asp-for="Tipo" class="form-select" id="comunicacion-tipo">@foreach(var p in PlantillasComunicacionTh.Todas){<option value="@p.Codigo">@p.Nombre</option>}</select></div>
+<p class="form-text">Al cambiar el tipo se conserva el texto escrito. Usa «Cargar plantilla» para sustituirlo.</p><button type="button" class="btn btn-outline-secondary mb-3" id="cargar-plantilla">Cargar plantilla del tipo seleccionado</button>
+<div class="mb-3"><label asp-for="Asunto" class="form-label">Asunto</label><input asp-for="Asunto" class="form-control" maxlength="200" required /></div>
+<div class="mb-3"><label asp-for="Cuerpo" class="form-label">Mensaje</label><textarea asp-for="Cuerpo" rows="12" class="form-control" maxlength="12000" required></textarea><p class="form-text">Reemplaza los textos entre corchetes con los datos reales. El marcador {nombre} se sustituye por el nombre de cada colaborador. El correo utiliza texto sin formato.</p></div>
+<fieldset class="mb-3"><legend class="h5">Destinatarios</legend>
+<div id="opcion-grupo" class="form-check mb-3"><input asp-for="Grupo" class="form-check-input" id="comunicacion-grupo" /><label asp-for="Grupo" class="form-check-label">Enviar a un grupo de colaboradores activos</label></div>
+<div id="destino-individual"><label class="form-label">Colaborador</label>@await Component.InvokeAsync("ColaboradorBuscador",new{campo="EmpleadoId",valor=Model.EmpleadoId,obligatorio=false,soloActivos=false})<p class="form-text">Incluye colaboradores inactivos para comunicaciones de retiro. Se usará el correo registrado en su ficha.</p></div>
+<div id="destino-grupo" hidden><label asp-for="DependenciaId" class="form-label">Dependencia</label><select asp-for="DependenciaId" asp-items="ViewBag.Dependencias" class="form-select"><option value="">Todos los colaboradores activos</option></select><p class="form-text">Hasta 500 personas. Todos deben tener un correo válido. Podrás revisar la lista completa antes de autorizar.</p></div>
+</fieldset>
+<div class="mb-3"><label asp-for="Adjunto" class="form-label">Adjunto opcional del colaborador</label><input asp-for="Adjunto" type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx" /><p class="form-text">Hasta 10 MB: PDF, PNG, JPG, DOCX o XLSX. Solo para un destinatario. Verifica que el documento corresponda a la persona seleccionada. Si hay errores al guardar, selecciona nuevamente el archivo.</p></div>
+<button type="submit" class="btn btn-primary">Guardar borrador y revisar</button>
+</form>
+<script type="application/json" id="plantillas-comunicacion">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(PlantillasComunicacionTh.Todas))</script>
+<script src="~/js/comunicaciones-th.js" asp-append-version="true" defer></script>

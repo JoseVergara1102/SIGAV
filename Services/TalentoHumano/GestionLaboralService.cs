@@ -96,6 +96,7 @@ public class GestionLaboralService(SigavSeguridadContext db,TalentoHumanoService
   certificado.FirmaImagen=firmante.FirmaImagen?.ToArray();certificado.FirmaTipo=firmante.FirmaTipo;
   db.ThCertificados.Add(certificado);
   if(solicitud!=null){solicitud.Estado="Atendida";solicitud.Respuesta="Documento emitido. Disponible en Mis certificados y cartas del portal.";}
+  if(solicitud!=null)await Sigav.Services.Tickets.SincronizacionSolicitudTh.Responder(db,solicitud,nav.UsuarioId);
   await db.SaveChangesAsync();await tx.CommitAsync();return certificado;
  }
  public static CertificadoImpresion Impresion(ThCertificado c)=>new(){Certificado=c,Institucion=JsonSerializer.Deserialize<Institucion>(c.InstitucionJson)??new()};

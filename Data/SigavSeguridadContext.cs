@@ -58,6 +58,8 @@ public partial class SigavSeguridadContext(DbContextOptions<SigavSeguridadContex
         ConfigurarActivoFijo(m);
         ConfigurarCalidad(m);
         ConfigurarTickets(m);
+        ConfigurarCorreoTalento(m);
+        ConfigurarComunicacionesTalento(m);
         ProcedimientosSistema.Configurar(m);
     }
 

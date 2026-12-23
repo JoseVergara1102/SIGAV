@@ -1,37 +1,51 @@
-@model Sigav.Areas.Configuracion.Models.PermisosLista
+﻿@model Sigav.Areas.Configuracion.Models.PermisosLista
 @inject Sigav.Services.NavegacionService Nav
 @using Sigav.Models.Navegacion
 @{
-    ViewData["Title"]="Módulos y permisos por rol";
-    var editar=await Nav.PuedeAsync("cfg.permisos",AccionPermiso.Editar);
-    var filas=new List<(Modulo Modulo,int Nivel)>();
-    var vistos=new HashSet<int>();
-    void Agregar(int? padre,int nivel)
-    {
-        foreach(var modulo in Model.Modulos.Where(m=>m.PadreId==padre).OrderBy(m=>m.Orden).ThenBy(m=>m.Nombre))
-        {if(vistos.Add(modulo.Id)){filas.Add((modulo,nivel));Agregar(modulo.Id,nivel+1);}}
+    ViewData["Title"] = "Módulos y permisos por rol";
+    var editar = await Nav.PuedeAsync("cfg.permisos", AccionPermiso.Editar);
+    var filas = new List<(Modulo Modulo, int Nivel)>();
+    var vistos = new HashSet<int>();
+    void Agregar(Modulo m, int nivel) {
+        if (!vistos.Add(m.Id)) return;
+        filas.Add((m, nivel));
+        foreach(var hijo in Model.Modulos.Where(x => x.PadreId == m.Id).OrderBy(x => x.Orden).ThenBy(x => x.Nombre)) Agregar(hijo, nivel + 1);
     }
-    Agregar(null,0);
-    foreach(var modulo in Model.Modulos.Where(m=>!vistos.Contains(m.Id))){if(vistos.Add(modulo.Id))filas.Add((modulo,0));}
+    foreach(var m in Model.Modulos.Where(x => x.PadreId == null).OrderBy(x => x.Orden).ThenBy(x => x.Nombre)) Agregar(m, 0);
+    foreach(var m in Model.Modulos.Where(x => !vistos.Contains(x.Id))) Agregar(m, 0);
+    var grupos = Enumerable.Range(0, filas.Count).Where(i => filas[i].Nivel == 0).ToList();
 }
-<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · SEGURIDAD</div><h1>Módulos y permisos por rol</h1><p>Habilita los módulos y submódulos de cada rol y configura sus acciones.</p></div></div>
+<link rel="stylesheet" href="~/css/permisos-rol.css" asp-append-version="true" />
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · SEGURIDAD</div><h1>Módulos y permisos por rol</h1><p>Organiza los accesos de cada equipo, módulo por módulo.</p></div></div>
 <partial name="_Mensajes" />
-<form asp-action="Index" method="get" class="surface-card mb-4"><label for="rolId" class="form-label">Selecciona un rol</label><div class="d-flex gap-2"><select id="rolId" name="rolId" class="form-select">@foreach(var r in Model.Roles){<option value="@r.idRol" selected="@(r.idRol==Model.RolId)">@r.nombre @(r.estado?"":"(inactivo)")</option>}</select><button class="btn btn-primary" type="submit">Consultar</button></div></form>
-<form asp-action="GuardarAccesos" method="post" id="accesosRol" class="surface-card p-0">
+<div class="permissions-overview">
+<form asp-action="Index" method="get" class="surface-card"><label for="rolId" class="form-label">¿Qué rol quieres configurar?</label><div class="d-flex gap-2"><select id="rolId" name="rolId" class="form-select">@foreach(var r in Model.Roles){<option value="@r.idRol" selected="@(r.idRol == Model.RolId)">@r.nombre @(r.estado ? "" : "(inactivo)")</option>}</select><button class="btn btn-primary" type="submit">Consultar</button></div></form>
+<div class="surface-card permissions-stat"><strong id="permissionsEnabled">@filas.Count(f => Model.Permisos.GetValueOrDefault(f.Modulo.Id)?.Consultar == true)</strong><span>de @filas.Count accesos habilitados</span></div>
+</div>
+<form asp-action="GuardarAccesos" method="post" id="accesosRol">
 <input type="hidden" name="RolId" value="@Model.RolId" />
-<div class="table-toolbar"><div><strong>Módulos y submódulos</strong><p class="text-muted small mb-0">Al habilitar un módulo se incluyen sus submódulos. Puedes desmarcar los que no correspondan. Editar permite asignar las demás acciones. Los módulos inactivos o pendientes requieren su activación general para estar disponibles.</p></div></div>
-<div class="table-responsive"><table class="table permission-table align-middle"><thead><tr><th>Módulo / submódulo</th><th>Habilitado</th>@foreach(var a in Enum.GetValues<AccionPermiso>().Where(a=>a!=AccionPermiso.Consultar)){<th>@a</th>}<th>Acciones</th></tr></thead><tbody>
-@for(var i=0;i<filas.Count;i++)
-{
-    var (m,nivel)=filas[i];var p=Model.Permisos.GetValueOrDefault(m.Id);
-    <tr data-modulo="@m.Id" data-padre="@m.PadreId">
-    <td><div style="padding-left:@(nivel*20)px"><strong>@m.Nombre</strong><small class="d-block text-muted">@(nivel==0?"Módulo":"Submódulo") @(!m.Activo?" · Inactivo":!m.Implementado?" · Pendiente":"")</small></div></td>
-    <td><input type="hidden" name="Modulos[@i].ModuloId" value="@m.Id" /><input type="hidden" name="Modulos[@i].Version" value="@(p==null?"":Convert.ToBase64String(p.Version))" /><input type="checkbox" name="Modulos[@i].Habilitado" value="true" checked="@(p?.Consultar==true)" disabled="@(!editar)" class="form-check-input acceso-modulo" aria-label="Habilitar @m.Nombre" /><input type="hidden" name="Modulos[@i].Habilitado" value="false" /></td>
-    @foreach(var a in Enum.GetValues<AccionPermiso>().Where(a=>a!=AccionPermiso.Consultar)){<td class="@(p?.Permite(a)==true?"permission-yes":"permission-no")">@(p?.Permite(a)==true?"✓":"—")</td>}
-    <td>@if(editar){<a asp-action="Editar" asp-route-rolId="@Model.RolId" asp-route-moduloId="@m.Id" class="btn btn-sm btn-outline-secondary">Editar</a>}</td>
-    </tr>
+<div class="permissions-tools"><div><h2>Explora los módulos</h2><p class="text-muted small mb-0">Despliega un módulo para revisar sus accesos y acciones.</p></div><div class="permissions-filters" id="permissionsFilters" hidden><input type="search" id="permissionsSearch" class="form-control" placeholder="Buscar módulo o submódulo…" aria-label="Buscar módulo o submódulo" /><button type="button" class="btn btn-outline-secondary" id="permissionsExpand" aria-expanded="false">Expandir todos</button></div></div>
+<p class="small text-muted">Habilitar un módulo incluye sus submódulos; puedes desmarcar los que no correspondan. Los módulos inactivos o pendientes requieren activación general.</p>
+<div class="permissions-grid">
+@for(var g = 0; g < grupos.Count; g++) {
+    var inicio = grupos[g]; var fin = g + 1 < grupos.Count ? grupos[g + 1] : filas.Count; var raiz = filas[inicio].Modulo;
+    <details class="surface-card permission-group" open="@(grupos.Count == 1)">
+    <summary><span class="quicklink-icon"><partial name="_Icon" model="raiz.Icono" /></span><span class="permission-group-title"><strong>@raiz.Nombre</strong><small><span data-group-count></span> · @(fin - inicio) accesos</small></span><span class="permission-chevron" aria-hidden="true">⌄</span></summary>
+    <div class="permission-group-body">
+    @for(var i = inicio; i < fin; i++) {
+        var (m, nivel) = filas[i]; var p = Model.Permisos.GetValueOrDefault(m.Id);
+        <div class="permission-item" data-modulo="@m.Id" data-padre="@m.PadreId" data-search="@($"{m.Nombre} {m.Codigo}")" style="--permission-level:@Math.Min(nivel, 3)">
+        <div class="permission-item-heading"><div><strong>@m.Nombre</strong><small class="d-block text-muted">@m.Codigo</small></div><div class="form-check form-switch"><input type="hidden" name="Modulos[@i].ModuloId" value="@m.Id" /><input type="hidden" name="Modulos[@i].Version" value="@(p == null ? "" : Convert.ToBase64String(p.Version))" /><input type="checkbox" id="acceso-@m.Id" name="Modulos[@i].Habilitado" value="true" checked="@(p?.Consultar == true)" disabled="@(!editar)" class="form-check-input acceso-modulo" /><label for="acceso-@m.Id" class="form-check-label small">Habilitado</label><input type="hidden" name="Modulos[@i].Habilitado" value="false" /></div></div>
+        @if(!m.Activo || !m.Implementado){<span class="badge badge-pending">@(!m.Activo ? "Inactivo" : "Pendiente")</span>}
+        <div class="permission-actions">@foreach(var a in Enum.GetValues<AccionPermiso>().Where(a => a != AccionPermiso.Consultar)){<span class="permission-chip @(p?.Permite(a) == true ? "is-allowed" : "")"><span aria-hidden="true">@(p?.Permite(a) == true ? "✓" : "—")</span> @a<span class="visually-hidden">: @(p?.Permite(a) == true ? "Permitido" : "No permitido")</span></span>}
+        @if(editar){<a asp-action="Editar" asp-route-rolId="@Model.RolId" asp-route-moduloId="@m.Id" class="permission-edit" aria-label="Configurar acciones de @m.Nombre">Editar acciones →</a>}</div>
+        </div>
+    }
+    </div></details>
 }
-</tbody></table></div>
-@if(editar&&Model.Roles.Any()){<div class="p-3"><button class="btn btn-primary" type="submit">Guardar módulos y submódulos</button><p class="form-text mb-0">Deshabilitar retira también las acciones del módulo. Los accesos se actualizan al guardar.</p></div>}
+</div>
+<p id="permissionsEmpty" class="surface-card text-center text-muted" hidden>No hay módulos que coincidan con tu búsqueda.</p>
+@if(filas.Count == 0){<p class="surface-card text-center text-muted">No hay módulos disponibles para configurar.</p>}
+@if(editar && Model.Roles.Any()){<div class="surface-card permissions-save"><div><strong>Configuración del rol</strong><p id="permissionsChanges" class="form-text mb-0" aria-live="polite">Los cambios se aplican al guardar. Deshabilitar retira también las acciones.</p></div><button class="btn btn-primary" type="submit">Guardar accesos</button></div>}
 </form>
-@section Scripts{<script src="~/js/permisos-rol.js" asp-append-version="true"></script>}
+@section Scripts {<script src="~/js/permisos-rol.js" asp-append-version="true"></script>}

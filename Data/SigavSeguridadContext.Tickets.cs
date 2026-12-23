@@ -23,6 +23,9 @@ public partial class SigavSeguridadContext
         m.Entity<TkPoliticaRol>().HasOne(x=>x.Rol).WithMany().HasForeignKey(x=>x.RolId);
         m.Entity<TkRolArea>().ToTable("TkRolArea").HasIndex(x=>new{x.RolId,x.AreaId}).IsUnique();
         m.Entity<TkArea>().HasIndex(x=>x.Codigo).IsUnique();
+        m.Entity<TkArea>().HasOne(x=>x.Dependencia).WithMany().HasForeignKey(x=>x.DependenciaId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<Sigav.Areas.TalentoHumano.Models.ThSolicitudDocumento>().HasOne(x=>x.Ticket).WithMany().HasForeignKey(x=>x.TicketId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<Sigav.Areas.TalentoHumano.Models.ThSolicitudDocumento>().HasIndex(x=>x.TicketId).IsUnique().HasFilter("[TicketId] IS NOT NULL");
         m.Entity<TkCategoria>().HasIndex(x=>new{x.AreaId,x.Nombre}).IsUnique();
         m.Entity<TkCategoria>().HasAlternateKey(x=>new{x.Id,x.AreaId});
         m.Entity<TkTicket>().HasOne(x=>x.Categoria).WithMany().HasForeignKey(x=>new{x.CategoriaId,x.AreaId}).HasPrincipalKey(x=>new{x.Id,x.AreaId});

@@ -1,0 +1,49 @@
+INTEGRACIÓN DE TICKETS CON TALENTO HUMANO Y SISTEMAS
+
+Instalar después de los esquemas de Tickets y Talento Humano, con el código actualizado:
+  dotnet run --project SigavCCV.csproj -- --integrar-tickets-th-sistemas
+Para generar el SQL sin conectar a la base:
+  dotnet run --project SigavCCV.csproj -- --generar-integracion-tickets
+El archivo IntegrarTicketsTalentoSistemas.sql también puede ejecutarse dentro de una
+transacción serializable. Conservar juntos el código y la actualización de esquema/SP.
+Reiniciar la aplicación al publicar.
+La actualización general de tickets también aplica esta integración cuando el esquema
+de Talento Humano ya está instalado.
+
+El área de atención TH o SIS determina la dependencia y sede, tanto en pantalla como
+en servidor. La instalación relaciona automáticamente nombres institucionales cuando
+existe una única coincidencia activa. Si no puede hacerlo, elegir la relación desde
+Configuración / Mesa de servicio / Dependencias de atención por área.
+
+Talento Humano dispone de 17 servicios específicos y de campos según el servicio:
+período para nómina e ingresos, fechas para vacaciones/permisos/incapacidades y
+destinatario opcional para certificados. La radicación no aprueba vacaciones, licencias
+o documentos. Se conservan las categorías anteriores para los tickets históricos.
+
+Cada ticket TH de una cuenta con ficha activa genera una solicitud documental única.
+Se muestra en Documentos y solicitudes y en el portal del colaborador. Los casos sin
+ficha se mantienen visibles en la bandeja TH; no se crean fichas ficticias.
+Las solicitudes documentales nuevas del portal también generan su ticket.
+Responder con un documento aprobado o emitir un certificado resuelve el ticket.
+Cancelar, resolver, reabrir o trasladar un ticket actualiza el estado de su solicitud.
+Los adjuntos y la conversación se consultan en el ticket de origen, respetando su acceso.
+
+El panel general y Control y seguimiento de Sistemas muestran los pendientes SIS y conservan la
+vinculación existente de tickets con equipos y órdenes correctivas.
+Talento Humano, Sistemas y Coordinador de Sistemas mantienen/reciben atención de su
+área; Auxiliar de Sistemas recibe perfil Agente en Sistemas. Los demás permisos y
+los perfiles superiores se conservan. La matriz puede administrarse desde Accesos de
+tickets por rol. No se concede consulta de casos laborales a Sistemas ni viceversa.
+
+Los avisos llegan a la campana de los agentes autorizados del área. Los agentes ven
+casos sin asignar o propios; los administradores del área ven todos los pendientes.
+Un cambio genera un nuevo aviso; la lectura es individual. El solicitante recibe
+aviso de las respuestas públicas. Los casos finalizados salen de los pendientes.
+Esta integración utiliza avisos de la aplicación; no envía correos electrónicos.
+
+Pruebas sin correos reales y con transacción revertida:
+  dotnet build Tests/IntegracionTickets/IntegracionTicketsTests.csproj -o artifacts/integracion-tickets-tests
+  dotnet artifacts/integracion-tickets-tests/IntegracionTicketsTests.dll .
+  node Tests/IntegracionTickets/verificar-formulario.cjs
+La última prueba utiliza Chrome instalado, un perfil temporal propio y el formulario
+Razor exportado por la prueba de integración; no radica casos en la aplicación.

@@ -7,7 +7,7 @@ using Sigav.Data;
 using Sigav.Models;
 namespace Sigav.Areas.Configuracion.Controllers;
 [Area("Configuracion"), Modulo("cfg.roles")]
-public class RolesController(SigavSeguridadContext db, ILogger<RolesController> logger) : Controller
+public class RolesController(SigavSeguridadContext db, ILogger<RolesController> logger, Sigav.Services.AccesosUsuarioService accesos) : Controller
 {
     [HttpGet, Permiso(AccionPermiso.Consultar)]
     public async Task<IActionResult> Index()
@@ -27,14 +27,18 @@ public class RolesController(SigavSeguridadContext db, ILogger<RolesController> 
                 ModelState.AddModelError(nameof(registro.nombre), "Ya existe un rol con ese nombre.");
             if (ModelState.IsValid)
             {
-                db.Roles.Add(new Rol { nombre = registro.nombre, estado = registro.estado });
+                await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+                var nuevo = new Rol { nombre = registro.nombre, estado = registro.estado };
+                db.Roles.Add(nuevo);
                 await db.SaveChangesAsync();
-                TempData["Mensaje"] = "Rol registrado correctamente.";
+                await accesos.Aplicar(nuevo.idRol);
+                await tx.CommitAsync();
+                TempData["Mensaje"] = "Rol registrado con los accesos básicos de Usuario. Puedes agregar sus permisos específicos.";
                 return RedirectToAction(nameof(Index));
             }
             ViewData["Error"] = "No se pudo registrar el rol. Revisa los campos indicados.";
         }
-        catch (Exception ex) when (ErroresDatos.EsError(ex)) { ErrorDatos(ex); }
+        catch (Exception ex) when (ErroresDatos.EsError(ex) || ex is Sigav.Services.TalentoHumano.ReglaThException) { ErrorDatos(ex); }
         return View(registro);
     }
     [HttpGet, Authorize(Roles="Administrador")]

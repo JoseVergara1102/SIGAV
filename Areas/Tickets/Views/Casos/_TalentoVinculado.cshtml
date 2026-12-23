@@ -1,0 +1,12 @@
+@model Sigav.Areas.Tickets.Models.TkTicket
+@inject Sigav.Data.SigavSeguridadContext DbIntegracionTh
+@using Microsoft.EntityFrameworkCore
+@if(Model.Area.Codigo=="TH"){
+ var solicitud=await DbIntegracionTh.ThSolicitudes.AsNoTracking().SingleOrDefaultAsync(s=>s.TicketId==Model.Id);
+ <section class="surface-card mb-3"><h2>Solicitud de Talento Humano</h2>
+ @if(solicitud!=null){<p>@solicitud.Tipo · Estado documental: <strong>@solicitud.Estado</strong></p>
+ @if(await Nav.PuedeAsync("th.documentos")){<a asp-area="TalentoHumano" asp-controller="Documentos" asp-action="Index" asp-route-empleadoId="@solicitud.EmpleadoId" asp-fragment="solicitud-@solicitud.Id" class="btn btn-outline-primary">Abrir en Documentos y solicitudes</a>}
+ @if(Model.SolicitanteId==Nav.UsuarioId&&await Nav.PuedeAsync("th.portal")){<a asp-area="TalentoHumano" asp-controller="Portal" asp-action="Index" class="btn btn-outline-primary">Consultar mis documentos y respuestas</a>}
+ }else{<p>El caso está en la bandeja de Talento Humano. La cuenta solicitante necesita una ficha activa vinculada para asociar documentos personales.</p>}
+ </section>
+}

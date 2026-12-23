@@ -17,6 +17,8 @@ public class TkArea:IRegistroTicket
     [Required,StringLength(30)] public string Codigo {get;set;}="";
     [Required,StringLength(100)] public string Nombre {get;set;}="";
     public bool Activa {get;set;}=true;
+    public int? DependenciaId {get;set;}
+    public Dependencia? Dependencia {get;set;}
     [Timestamp] public byte[] Version {get;set;}=[];
 }
 public class TkCategoria:IRegistroTicket
@@ -26,6 +28,7 @@ public class TkCategoria:IRegistroTicket
     public TkArea Area {get;set;}=null!;
     [Required,StringLength(120)] public string Nombre {get;set;}="";
     [StringLength(500)] public string? Ayuda {get;set;}
+    [StringLength(50)] public string? ServicioCodigo {get;set;}
     public bool Activa {get;set;}=true;
     [Timestamp] public byte[] Version {get;set;}=[];
 }

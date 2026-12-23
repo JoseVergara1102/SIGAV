@@ -9,6 +9,8 @@ public static class InicializadorTickets
         await db.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(Path.Combine(root,"Database","ActualizarTicketsRoles.sql")));
         await db.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(Path.Combine(root,"Database","ActualizarCuentasBuscadores.sql")));
         await db.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(Path.Combine(root,"Database","TrasladarOrganizacionConfiguracion.sql")));
+        if(await db.Database.SqlQueryRaw<int>("SELECT CASE WHEN OBJECT_ID(N'dbo.ThSolicitudDocumento',N'U') IS NULL THEN 0 ELSE 1 END AS [Value]").SingleAsync()==1)
+            await db.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(Path.Combine(root,"Database","IntegrarTicketsTalentoSistemas.sql")));
         await tx.CommitAsync();
     }
 }

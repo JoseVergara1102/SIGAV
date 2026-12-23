@@ -7,7 +7,7 @@ using Sigav.Areas.ActivoFijo.Models;
 using Sigav.Services.TalentoHumano;
 using Sigav.Areas.TalentoHumano.Models;
 namespace Sigav.Services;
-public class NotificacionesService(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th)
+public class NotificacionesService(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,Sigav.Services.Tickets.TicketsService tickets)
 {
  private static string Clave(string texto)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
  public static string ClaveTalentoHumano(AlertaTh a)=>Clave($"th:{a.Modulo}:{a.RegistroId}:{a.EmpleadoId}:{a.Tipo}:{a.Fecha:yyyyMMdd}:{a.Estado}");
@@ -28,11 +28,25 @@ public class NotificacionesService(SigavSeguridadContext db,NavegacionService na
   foreach(var a in alertas.Where(a=>a.Modulo==modulo&&(!registroId.HasValue||a.RegistroId==registroId)&&(!empleadoId.HasValue||a.EmpleadoId==empleadoId)))
   {var clave=ClaveTalentoHumano(a);if(leidas.Add(clave))await db.Database.ExecuteSqlInterpolatedAsync($"EXEC dbo.usp_NavNotificacion_MarcarLeida @UsuarioId={nav.UsuarioId},@Clave={clave}");}
  }
+ private async Task<List<NotificacionPendienteVista>> VotacionesAbiertas()
+ {
+  if(!await nav.PuedeAsync("th.votacion"))return [];
+  var empleadoId=await db.ThEmpleados.AsNoTracking().Where(e=>e.UsuarioId==nav.UsuarioId&&e.Activo).Select(e=>(int?)e.Id).SingleOrDefaultAsync();
+  if(empleadoId==null)return [];
+  var hoy=RelojTh.Hoy;
+  var elecciones=await db.ThElecciones.AsNoTracking().Where(e=>e.Estado==EstadoProceso.Abierto&&e.Inicio<=hoy&&e.Fin>=hoy&&!db.ThVotos.Any(v=>v.EleccionId==e.Id&&v.VotanteId==empleadoId)).OrderBy(e=>e.Fin).ThenByDescending(e=>e.Id).Select(e=>new{e.Id,e.Titulo,e.Fin}).ToListAsync();
+  return elecciones.Select(e=>new NotificacionPendienteVista(Clave($"votacion-abierta:{e.Id}"),$"Votación abierta · {e.Titulo}",$"Se abrió una votación interna. Puedes participar hasta el {e.Fin:dd/MM/yyyy}.",$"/TalentoHumano/Elecciones/Participar/{e.Id}","Votaciones internas")).ToList();
+ }
  public async Task<List<NotificacionPendienteVista>> Pendientes()
  {
   var usuario=nav.UsuarioId;
   var leidas=(await db.Database.SqlQuery<string>($"SELECT Clave AS [Value] FROM dbo.NavNotificacionesLeidas WHERE UsuarioId={usuario}").ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
   var lista=new List<NotificacionPendienteVista>();
+  lista.AddRange(await VotacionesAbiertas());
+  foreach(var t in await tickets.AvisosArea())lista.Add(new(Clave($"ticket-area:{t.Id}:{Convert.ToHexString(t.Version)}"),$"{t.Codigo} · {t.Area.Nombre}",$"{t.Categoria.Nombre} · {t.Estado} · {t.Titulo}",$"/Tickets/Casos/Detalle/{t.Id}",t.Area.Nombre));
+  var propios=await tickets.Consulta(propios:true);
+  var respuestas=await propios.Where(t=>db.TkMensajes.Any(m=>m.TicketId==t.Id&&!m.Interno&&m.AutorId!=usuario)).Select(t=>new{t.Id,t.Titulo,t.Creado,t.Estado,Mensaje=db.TkMensajes.Where(m=>m.TicketId==t.Id&&!m.Interno&&m.AutorId!=usuario).Max(m=>m.Id)}).OrderByDescending(t=>t.Mensaje).ThenByDescending(t=>t.Id).Take(100).ToListAsync();
+  foreach(var t in respuestas)lista.Add(new(Clave($"ticket-respuesta:{t.Id}:{t.Mensaje}"),$"Respuesta a TK-{t.Creado.Year}-{t.Id:D7}",$"{t.Titulo} · {t.Estado}",$"/Tickets/Casos/Detalle/{t.Id}","Mis tickets"));
   var recepciones=await db.Set<AfAceptacionMovimiento>().AsNoTracking().Where(a=>a.UsuarioDestinatarioId==usuario&&a.Estado=="Pendiente").Select(a=>new{a.Id,a.Movimiento.Equipo.Codigo}).ToListAsync();
   foreach(var a in recepciones)lista.Add(new(Clave($"aceptacion:{a.Id}"),"Confirmar entrega · "+a.Codigo,"Revisa el equipo y confirma conformidad u observaciones.",$"/ActivoFijo/ControlSistemas/Aceptacion/{a.Id}","Activo fijo"));
   if(await nav.PuedeAsync("af.sistemas.control")){

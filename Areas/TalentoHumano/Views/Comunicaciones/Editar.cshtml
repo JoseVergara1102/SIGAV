@@ -1,0 +1,7 @@
+@model ComunicacionEdicion
+@{ ViewData["Title"]="Editar borrador"; }
+<div class="page-heading"><div><h1>Editar borrador</h1><p>Completa el mensaje antes de autorizarlo.</p></div><a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Volver al detalle</a></div>
+<form asp-action="Editar" method="post" class="surface-card"><div asp-validation-summary="All" class="text-danger"></div><input asp-for="Id" type="hidden" /><input asp-for="Version" type="hidden" />
+<div class="mb-3"><label asp-for="Asunto" class="form-label">Asunto</label><input asp-for="Asunto" class="form-control" maxlength="200" required /></div>
+<div class="mb-3"><label asp-for="Cuerpo" class="form-label">Mensaje</label><textarea asp-for="Cuerpo" class="form-control" rows="14" maxlength="12000" required></textarea><p class="form-text">Completa los textos entre corchetes. {nombre} se sustituye por el nombre de cada destinatario.</p></div>
+<p class="form-text">Para cambiar destinatarios o adjunto, anula el borrador y crea una nueva comunicación.</p><button class="btn btn-primary">Guardar cambios</button></form>

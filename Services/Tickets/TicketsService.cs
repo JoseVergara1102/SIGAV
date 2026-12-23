@@ -21,7 +21,7 @@ public partial class TicketsService(SigavSeguridadContext db,NavegacionService n
     public async Task<TicketOpciones> Opciones(int[]? permitidas=null)
     {
         permitidas??=await Global()?await db.TkAreas.Select(a=>a.Id).ToArrayAsync():(await Accesos()).Where(a=>a.Perfil!=PerfilesTicket.Ninguno&&a.PuedeCrear).Select(a=>a.AreaId).ToArray();
-        return new(await db.TkAreas.AsNoTracking().Where(x=>x.Activa&&permitidas.Contains(x.Id)).OrderBy(x=>x.Nombre).ToListAsync(),await db.TkCategorias.AsNoTracking().Where(x=>x.Activa&&x.Area.Activa&&permitidas.Contains(x.AreaId)).OrderBy(x=>x.Nombre).ToListAsync(),await db.TkPrioridades.AsNoTracking().Where(x=>x.Activa).OrderBy(x=>x.Nivel).ToListAsync(),await db.Sedes.AsNoTracking().Where(x=>x.Activa).OrderBy(x=>x.Nombre).ToListAsync(),await db.Dependencias.AsNoTracking().Where(x=>x.Activa&&x.Sede.Activa).OrderBy(x=>x.Nombre).ToListAsync(),await db.ParametrosSistema.AsNoTracking().SingleAsync());
+        return new(await db.TkAreas.AsNoTracking().Include(x=>x.Dependencia).Where(x=>x.Activa&&permitidas.Contains(x.Id)).OrderBy(x=>x.Nombre).ToListAsync(),await db.TkCategorias.AsNoTracking().Where(x=>x.Activa&&x.Area.Activa&&permitidas.Contains(x.AreaId)).OrderBy(x=>x.Nombre).ToListAsync(),await db.TkPrioridades.AsNoTracking().Where(x=>x.Activa).OrderBy(x=>x.Nivel).ToListAsync(),await db.Sedes.AsNoTracking().Where(x=>x.Activa).OrderBy(x=>x.Nombre).ToListAsync(),await db.Dependencias.AsNoTracking().Where(x=>x.Activa&&x.Sede.Activa).OrderBy(x=>x.Nombre).ToListAsync(),await db.ParametrosSistema.AsNoTracking().SingleAsync());
     }
     private async Task<TkSla> Politica(int area,int categoria,int prioridad)
     {
@@ -36,12 +36,15 @@ public partial class TicketsService(SigavSeguridadContext db,NavegacionService n
         Texto(x.Titulo,180,"el título");Texto(x.Descripcion,8000,"la descripción");
         if(!await PuedeCrearEn(x.AreaId))throw new TicketException(403,"Tu rol no permite crear solicitudes en esta área.");
         var sla=await Politica(x.AreaId,x.CategoriaId,x.PrioridadId);
+        await DependenciaAtencion(x);
+        var descripcion=await DescripcionSolicitud(x);
         if(x.SedeId!=null&&!await db.Sedes.AnyAsync(s=>s.Id==x.SedeId&&s.Activa))throw new TicketException(400,"La sede no está disponible.");
         if(x.DependenciaId!=null&&!await db.Dependencias.AnyAsync(d=>d.Id==x.DependenciaId&&d.SedeId==x.SedeId&&d.Activa&&d.Sede.Activa))throw new TicketException(400,"La dependencia debe pertenecer a la sede seleccionada.");
         var ahora=DateTimeOffset.UtcNow;
-        var t=new TkTicket{Titulo=x.Titulo.Trim(),Descripcion=x.Descripcion.Trim(),SolicitanteId=UsuarioId,AreaId=x.AreaId,CategoriaId=x.CategoriaId,PrioridadId=x.PrioridadId,SedeId=x.SedeId,DependenciaId=x.DependenciaId,ReferenciaActivo=x.ReferenciaActivo?.Trim(),Creado=ahora,Actualizado=ahora,VenceRespuesta=ahora.AddHours(sla.RespuestaHoras),VenceResolucion=ahora.AddHours(sla.ResolucionHoras)};
+        var t=new TkTicket{Titulo=x.Titulo.Trim(),Descripcion=descripcion,SolicitanteId=UsuarioId,AreaId=x.AreaId,CategoriaId=x.CategoriaId,PrioridadId=x.PrioridadId,SedeId=x.SedeId,DependenciaId=x.DependenciaId,ReferenciaActivo=x.ReferenciaActivo?.Trim(),Creado=ahora,Actualizado=ahora,VenceRespuesta=ahora.AddHours(sla.RespuestaHoras),VenceResolucion=ahora.AddHours(sla.ResolucionHoras)};
+        await using var tx=db.Database.CurrentTransaction==null?await db.Database.BeginTransactionAsync():null;
         var archivos=await PrepararArchivos(t,x.Archivos,false,parametros);
-        try{db.TkTickets.Add(t);db.TkAdjuntos.AddRange(archivos);Evento(t,"Caso radicado.");await db.SaveChangesAsync();}
+        try{db.TkTickets.Add(t);db.TkAdjuntos.AddRange(archivos);Evento(t,"Caso radicado.");await db.SaveChangesAsync();await SincronizarSolicitud(t);await db.SaveChangesAsync();if(tx!=null)await tx.CommitAsync();}
         catch{BorrarPreparados(archivos);throw;}
         return t.Id;
     }
@@ -67,6 +70,7 @@ public partial class TicketsService(SigavSeguridadContext db,NavegacionService n
         var sla=reclasifica?await Politica(areaId,categoriaId,prioridadId):null;
         if(asignadoId!=null&&!(await AgentesAsignables([areaId])).Any(x=>x.UsuarioId==asignadoId))throw new TicketException(400,"Selecciona un agente activo y autorizado para el área de destino.");
         Version(t,version);t.AreaId=areaId;t.CategoriaId=categoriaId;t.PrioridadId=prioridadId;t.AsignadoId=asignadoId;
+        if(reclasifica){var destino=new TicketEntrada{AreaId=areaId};await DependenciaAtencion(destino);if(destino.DependenciaId!=null){t.DependenciaId=destino.DependenciaId;t.SedeId=destino.SedeId;}}
         if(sla!=null){t.VenceRespuesta=t.Creado.AddHours(sla.RespuestaHoras);t.VenceResolucion=t.Creado.AddHours(sla.ResolucionHoras);}
         if(t.Estado is EstadosTicket.Nuevo or EstadosTicket.Asignado)t.Estado=asignadoId==null?EstadosTicket.Nuevo:EstadosTicket.Asignado;
         Evento(t,"Clasificación y asignación actualizadas. Los plazos se calculan desde la radicación original.");await Guardar();
@@ -109,5 +113,5 @@ public partial class TicketsService(SigavSeguridadContext db,NavegacionService n
     private static void Abierto(TkTicket t){if(EstadosTicket.Final(t.Estado))throw new TicketException(400,"El caso ya está finalizado. Usa la reapertura si corresponde.");}
     private static void Texto(string? valor,int max,string campo){if(string.IsNullOrWhiteSpace(valor)||valor.Length>max)throw new TicketException(400,"Completa "+campo+" (hasta "+max+" caracteres).");}
     private void Evento(TkTicket t,string texto)=>db.TkEventos.Add(new TkEvento{Ticket=t,AutorId=UsuarioId,Detalle=texto});
-    private async Task Guardar(){try{await db.SaveChangesAsync();}catch(DbUpdateConcurrencyException){throw new TicketException(409,"Otro usuario actualizó el caso. Recarga la página antes de continuar.");}}
+    private async Task Guardar(){try{foreach(var e in db.ChangeTracker.Entries<TkTicket>().Where(e=>e.State==EntityState.Modified).ToList())await SincronizarSolicitud(e.Entity);await db.SaveChangesAsync();}catch(DbUpdateConcurrencyException){throw new TicketException(409,"Otro usuario actualizó el caso. Recarga la página antes de continuar.");}}
 }

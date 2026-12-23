@@ -13,6 +13,10 @@ public class TicketEntrada
     public int? DependenciaId {get;set;}
     [StringLength(80)] public string? ReferenciaActivo {get;set;}
     public List<IFormFile> Archivos {get;set;}=[];
+    [StringLength(30)] public string? PeriodoSolicitado {get;set;}
+    public DateOnly? FechaDesde {get;set;}
+    public DateOnly? FechaHasta {get;set;}
+    [StringLength(150)] public string? DirigidoA {get;set;}
 }
 public record TicketOpciones(List<TkArea> Areas,List<TkCategoria> Categorias,List<TkPrioridad> Prioridades,List<Sede> Sedes,List<Dependencia> Dependencias,SistemaParametros Parametros);
 public record TicketFormulario(TicketEntrada Entrada,TicketOpciones Opciones);

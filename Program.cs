@@ -14,6 +14,49 @@ if (builder.Environment.IsDevelopment())
 }
 builder.Services.AddSeguridadSigav(builder.Configuration);
 var app = builder.Build();
+if(args.Contains("--generar-integracion-tickets"))
+{
+    using var scope=app.Services.CreateScope();
+    await File.WriteAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","IntegrarTicketsTalentoSistemas.sql"),InicializadorIntegracionTickets.Generar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>()));
+    Console.WriteLine("SQL de integración de tickets generado.");return;
+}
+if(args.Contains("--integrar-tickets-th-sistemas"))
+{
+    using var scope=app.Services.CreateScope();
+    await InicializadorIntegracionTickets.Actualizar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>(),app.Environment.ContentRootPath);
+    Console.WriteLine("Tickets integrados con Talento Humano y Sistemas.");return;
+}
+if(args.Contains("--aplicar-accesos-usuario"))
+{
+    using var scope=app.Services.CreateScope();
+    var resultado=await scope.ServiceProvider.GetRequiredService<Sigav.Services.AccesosUsuarioService>().Aplicar();
+    Console.WriteLine($"Accesos de Usuario agregados a {resultado.Roles} roles. Permisos nuevos: {resultado.PermisosAgregados}; ampliados: {resultado.PermisosAmpliados}. Áreas de tickets nuevas: {resultado.AreasAgregadas}; ampliadas: {resultado.AreasAmpliadas}.");
+    return;
+}
+if(args.Contains("--generar-comunicaciones-th"))
+{
+    using var scope=app.Services.CreateScope();
+    await File.WriteAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","ActualizarComunicacionesTalento.sql"),InicializadorComunicacionesTalento.Generar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>()));
+    Console.WriteLine("SQL de comunicaciones de Talento Humano generado.");return;
+}
+if(args.Contains("--actualizar-comunicaciones-th"))
+{
+    using var scope=app.Services.CreateScope();
+    await InicializadorComunicacionesTalento.Actualizar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>(),app.Environment.ContentRootPath);
+    Console.WriteLine("Comunicaciones de Talento Humano habilitadas.");return;
+}
+if(args.Contains("--generar-correo-th"))
+{
+    using var scope=app.Services.CreateScope();
+    await File.WriteAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","ActualizarCorreoTalento.sql"),InicializadorCorreoTalento.Generar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>()));
+    Console.WriteLine("SQL de correo de Talento Humano generado.");return;
+}
+if(args.Contains("--actualizar-correo-th"))
+{
+    using var scope=app.Services.CreateScope();
+    await InicializadorCorreoTalento.Actualizar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>(),app.Environment.ContentRootPath);
+    Console.WriteLine("Correo de Talento Humano: esquema y configuración habilitados.");return;
+}
 if(args.Contains("--actualizar-documentacion-th"))
 {
     using var scope=app.Services.CreateScope();var contexto=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();

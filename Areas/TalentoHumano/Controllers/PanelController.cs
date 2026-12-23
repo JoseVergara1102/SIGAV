@@ -12,6 +12,7 @@ public class PanelController(SigavSeguridadContext db,NavegacionService nav,Tale
 {
  [HttpGet]public async Task<IActionResult>Index()
  {
+  ViewBag.TicketsArea=await HttpContext.RequestServices.GetRequiredService<Sigav.Services.Tickets.TicketsService>().PendientesArea("TH");
   var model=new PanelTh();if(await Nav.PuedeAsync("th.empleados"))model.EmpleadosActivos=await Db.ThEmpleados.CountAsync(e=>e.Activo);
   if(await Nav.PuedeAsync("th.contratos")){var hoy=RelojTh.Hoy;model.ContratosPorVencer=await Db.ThContratos.CountAsync(c=>c.Estado==EstadoContrato.Activo&&c.Fin>=hoy&&c.Fin<=hoy.AddDays(90));}
   if(await Nav.PuedeAsync("th.candidatos"))model.VacantesAbiertas=await Db.ThVacantes.CountAsync(v=>v.Abierta&&(v.Cierre==null||v.Cierre>=RelojTh.Hoy));

@@ -1,0 +1,38 @@
+CORREO DE TALENTO HUMANO
+
+Instalación aditiva (no modifica certificados ni permisos existentes):
+  dotnet run --project SigavCCV.csproj -- --actualizar-correo-th
+También se pueden ejecutar, en la misma transacción, ActualizarCorreoTalento.sql
+y CorreoTalento-Navegacion.sql con el usuario de instalación de la base.
+El código nuevo debe cargarse reiniciando la aplicación después de compilar/publicar.
+
+Configuración > Correo de Talento Humano:
+  Habilitar el envío y registrar remitente, servidor, puerto, seguridad y usuario.
+  STARTTLS suele utilizar 587; TLS desde la conexión suele utilizar 465.
+  Usar la contraseña o clave de aplicación admitida por el proveedor SMTP.
+  Esta versión usa autenticación SMTP con contraseña, no OAuth interactivo.
+  Una contraseña vacía al editar conserva la guardada. Nunca se devuelve al navegador.
+  Las claves se protegen con ASP.NET Core Data Protection: conservar su almacén de
+  claves y la identidad de la aplicación al publicar o trasladar el servidor.
+  Administrador recibe acceso inicial. Otros administradores autorizados pueden
+  recibir Consultar y Editar del módulo cfg.correo-th desde Módulos y permisos.
+
+Talento Humano > Certificados y cartas > Correo / historial:
+  Requiere Consultar, Aprobar e Imprimir del módulo th.certificados.
+  Confirmar el correo de la ficha del colaborador y enviar el PDF institucional.
+  Se usa el documento ya emitido, con su contenido, institución y firma conservados.
+  No se permite cambiar el destinatario desde el formulario de envío.
+  Los certificados anulados no pueden enviarse.
+  El sistema registra solicitudes y estados y bloquea solicitudes duplicadas.
+  Enviado significa aceptación del servidor SMTP, no confirmación de entrega.
+  Enviando o Por confirmar requiere verificar la recepción antes de reenviar.
+  Fallido significa que falló la preparación, conexión o autenticación antes de enviar.
+  Comprobar conexión en Configuración verifica la cuenta guardada sin enviar mensajes.
+  No hay reintentos automáticos. Un nuevo envío requiere una nueva confirmación.
+  La confirmación muestra hasta 50 intentos recientes; el historial completo se conserva.
+
+Pruebas (transporte simulado, transacción revertida, sin correos reales):
+  dotnet build Tests/CorreoTalento/CorreoTalentoTests.csproj -o artifacts/correo-tests
+  dotnet artifacts/correo-tests/CorreoTalentoTests.dll . --pdf
+La prueba PDF requiere Chrome/Edge o Impresion:ChromiumPath configurado.
+La biblioteca SMTP utilizada es MailKit: https://www.nuget.org/packages/MailKit/5.1.1

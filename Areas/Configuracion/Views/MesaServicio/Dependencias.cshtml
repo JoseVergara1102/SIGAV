@@ -1,0 +1,5 @@
+@model List<Sigav.Areas.Tickets.Models.TkArea>
+@{ViewData["Title"]="Dependencias de atención";var dependencias=(List<Sigav.Models.Navegacion.Dependencia>)ViewBag.Dependencias;}
+<div class="page-heading"><div><h1>Dependencias de atención</h1><p>Relaciona cada área de la ticketera con su dependencia institucional. Talento Humano y Sistemas asignan estos datos automáticamente al radicar una solicitud.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Volver a Mesa de servicio</a></div>
+<partial name="_Mensajes" />
+@foreach(var a in Model){<form asp-action="Dependencia" method="post" class="surface-card mb-3"><h2>@a.Nombre</h2><input name="id" type="hidden" value="@a.Id" /><input name="version" type="hidden" value="@Convert.ToBase64String(a.Version)" /><label for="dep-@a.Id" class="form-label">Dependencia institucional y sede</label><select name="dependenciaId" id="dep-@a.Id" class="form-select mb-3"><option value="">Sin relación</option>@foreach(var d in dependencias){<option value="@d.Id" selected="@(a.DependenciaId==d.Id)">@d.Nombre · @d.Sede.Nombre</option>}</select><button class="btn btn-primary">Guardar dependencia</button></form>}

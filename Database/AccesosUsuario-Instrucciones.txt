@@ -1,0 +1,31 @@
+ACCESOS BÁSICOS DE USUARIO PARA TODOS LOS ROLES
+
+Desde el proyecto:
+  dotnet run --project SigavCCV.csproj -- --aplicar-accesos-usuario
+Desde una publicación:
+  dotnet SigavCCV.dll --aplicar-accesos-usuario
+Seleccionar el entorno y la conexión correspondientes al despliegue.
+
+Agrega a todos los roles (incluidos los inactivos) los módulos y acciones que
+tenga habilitados el rol Usuario y sus grupos superiores. Conserva los permisos
+que ya tiene cada rol, la asignación de usuarios y los cargos de colaboradores.
+Incluye Inicio, portal del colaborador, votaciones y documentación según Usuario.
+
+También combina la matriz de áreas de tickets de Usuario: habilita sus áreas
+de solicitud sin reducir perfiles de agentes, administradores o permisos específicos.
+Se conserva la administración global de tickets existente.
+La operación es transaccional, auditable y repetible; una segunda ejecución sin
+cambios no modifica registros. No crea tickets, votos ni fichas de colaboradores.
+
+Los roles nuevos registrados desde Configuración / Roles reciben automáticamente
+estos accesos básicos, dentro de la misma transacción de creación del rol.
+Los ajustes posteriores a Usuario pueden compartirse repitiendo el comando.
+Los permisos siguen siendo editables desde la administración existente.
+
+El acceso personal de Talento Humano requiere una ficha activa vinculada a la
+cuenta. Votar sigue sujeto a elección abierta, candidato válido y un voto por persona.
+Las sesiones abiertas reciben los permisos actualizados en la siguiente petición.
+
+Pruebas con datos temporales y transacción revertida:
+  dotnet build Tests/AccesosUsuario/AccesosUsuarioTests.csproj -o artifacts/accesos-usuario-tests
+  dotnet artifacts/accesos-usuario-tests/AccesosUsuarioTests.dll .

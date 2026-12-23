@@ -78,7 +78,9 @@ public class ThSolicitudDocumento : IRegistroTh
 {
  public int Id {get;set;} public int EmpleadoId {get;set;} public ThEmpleado Empleado {get;set;}=null!;
  [Required,StringLength(100)] public string Tipo {get;set;}="";
- [StringLength(500)] public string? Detalle {get;set;} public DateTimeOffset Fecha {get;set;}
+ [StringLength(8000)] public string? Detalle {get;set;} public DateTimeOffset Fecha {get;set;}
+ public int? TicketId {get;set;}
+ public Sigav.Areas.Tickets.Models.TkTicket? Ticket {get;set;}
  [StringLength(20)] public string Estado {get;set;}="Pendiente";
  public int? DocumentoId {get;set;} public ThDocumento? Documento {get;set;}
  [StringLength(500)] public string? Respuesta {get;set;}

@@ -16,6 +16,7 @@ public static class ConfiguracionSeguridad
             o.Filters.Add<Sigav.Services.Tickets.TicketExceptionFilter>();
         });
         services.AddHttpContextAccessor();
+        services.AddScoped<Sigav.Services.AccesosUsuarioService>();
         services.AddScoped<Sigav.Services.ActivoFijo.ContextoAf>();
         services.Configure<Microsoft.AspNetCore.Mvc.Razor.RazorViewEngineOptions>(o=>o.ViewLocationExpanders.Add(new Sigav.Services.ActivoFijo.VistasEspecialidadAf()));
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.Replace(services,ServiceDescriptor.Singleton<Microsoft.AspNetCore.Mvc.Routing.IUrlHelperFactory,Sigav.Services.ActivoFijo.UrlEspecialidadAfFactory>());
@@ -46,6 +47,12 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.TalentoHumano.GestionLaboralService>();
         services.AddScoped<Sigav.Services.TalentoHumano.BusquedaColaboradoresService>();
         services.AddScoped<Sigav.Services.TalentoHumano.PdfInstitucionalService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.CorreoTalentoService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.EnvioCertificadoService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.ComunicacionesTalentoService>();
+        services.AddHostedService<Sigav.Services.TalentoHumano.ComunicacionesTalentoWorker>();
+        services.AddScoped<Sigav.Services.TalentoHumano.IPdfCertificado,Sigav.Services.TalentoHumano.PdfCertificadoService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.ITransporteCorreoTalento,Sigav.Services.TalentoHumano.TransporteCorreoTalento>();
         services.AddScoped<Sigav.Services.TalentoHumano.PdfInstitucionalFilter>();
         services.AddScoped<Sigav.Services.TalentoHumano.ArchivoThService>();
         services.AddScoped<Sigav.Services.TalentoHumano.ExcelThService>();

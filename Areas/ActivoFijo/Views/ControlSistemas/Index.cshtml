@@ -2,6 +2,7 @@
 @{ViewData["Title"]="Control y seguimiento de Sistemas";}
 <section class="af-hero"><span class="af-eyebrow">Sistemas / Control</span><h1>Control y seguimiento de Sistemas</h1><p>Revisión del trabajo técnico, renovación, verificaciones y cierres aprobados.</p></section>
 <partial name="_Avisos"/>
+<partial name="~/Views/Shared/_TicketsArea.cshtml" model="@((List<Sigav.Areas.Tickets.Models.TkTicket>?)ViewBag.TicketsArea??new())" />
 <div class="af-actions"><a asp-controller="Mantenimientos" asp-action="Index" class="btn btn-outline-primary">Órdenes y responsables</a><a asp-action="Escanear" class="btn btn-outline-primary">Leer etiqueta con el celular</a><a asp-controller="Reportes" asp-action="Renovacion" class="btn btn-outline-primary">Evaluación tecnológica</a></div>
 <section class="af-card af-section"><h2>@(Model.Supervisa?"Seguimiento del equipo":"Mis entregas técnicas")</h2><div class="systems-mini-stats"><div><strong>@Model.Entregadas</strong><span>Entregas pendientes de revisión</span></div><div><strong>@Model.Aprobadas</strong><span>Entregas aprobadas</span></div><div><strong>@Model.Devueltas</strong><span>Devoluciones registradas</span></div></div>
 <p>Tiempo medio desde el inicio registrado hasta la primera entrega: <strong>@(Model.HorasEjecucionPromedio?.ToString("N1")??"Sin muestras")</strong> horas (@Model.MuestrasEjecucion muestras). Incluye el tiempo transcurrido entre ambos registros.</p>

@@ -12,7 +12,8 @@ public class DocumentosController(SigavSeguridadContext db,NavegacionService nav
 {
  [HttpGet]public async Task<IActionResult>Index(int? empleadoId)
  {
-  await Opciones();ViewBag.EmpleadoId=empleadoId;ViewBag.Solicitudes=await Db.ThSolicitudes.AsNoTracking().Include(s=>s.Empleado).Where(s=>s.Estado=="Pendiente").OrderBy(s=>s.Fecha).Take(100).ToListAsync();
+  await Opciones();ViewBag.EmpleadoId=empleadoId;ViewBag.Solicitudes=await Db.ThSolicitudes.AsNoTracking().Include(s=>s.Empleado).Include(s=>s.Ticket).Where(s=>s.Estado=="Pendiente"&&(empleadoId==null||s.EmpleadoId==empleadoId)).OrderBy(s=>s.Fecha).Take(100).ToListAsync();
+  ViewBag.TicketsArea=await HttpContext.RequestServices.GetRequiredService<Sigav.Services.Tickets.TicketsService>().PendientesArea("TH",empleadoId:empleadoId);
   ViewBag.Respuestas=await Db.ThDocumentos.AsNoTracking().Where(d=>d.EmpleadoId!=null&&d.Estado==EstadoDocumento.Aprobado).Select(d=>new{d.Id,d.EmpleadoId,d.Titulo}).ToListAsync();
   return View(await Db.ThDocumentos.AsNoTracking().Include(d=>d.Empleado).Where(d=>d.EmpleadoId!=null&&(empleadoId==null||d.EmpleadoId==empleadoId)).OrderByDescending(d=>d.Fecha).Take(300).ToListAsync());
  }
@@ -39,5 +40,5 @@ public class DocumentosController(SigavSeguridadContext db,NavegacionService nav
   var s=await Db.ThSolicitudes.SingleOrDefaultAsync(s=>s.Id==id&&s.Estado=="Pendiente")??throw new ReglaThException("La solicitud ya fue atendida o no existe.");Th.Version(s,version);
   if(documentoId!=null&&!await Db.ThDocumentos.AnyAsync(d=>d.Id==documentoId&&d.EmpleadoId==s.EmpleadoId&&d.Estado==EstadoDocumento.Aprobado))throw new ReglaThException("Selecciona un documento aprobado del mismo colaborador.");
   if(documentoId==null&&string.IsNullOrWhiteSpace(respuesta))throw new ReglaThException("Adjunta una respuesta o un documento.");
-  s.DocumentoId=documentoId;s.Respuesta=respuesta;s.Estado=documentoId==null?"Rechazada":"Atendida";await Db.SaveChangesAsync();},"Solicitud respondida.");
+  s.DocumentoId=documentoId;s.Respuesta=respuesta;s.Estado=documentoId==null?"Rechazada":"Atendida";await Sigav.Services.Tickets.SincronizacionSolicitudTh.Responder(Db,s,Nav.UsuarioId);await Db.SaveChangesAsync();},"Solicitud respondida y ticket actualizado.");
 }

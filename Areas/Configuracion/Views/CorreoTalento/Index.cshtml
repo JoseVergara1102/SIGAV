@@ -1,0 +1,23 @@
+@model CorreoTalentoEntrada
+@{ViewData["Title"]="Correo de Talento Humano";var editar=await Nav.PuedeAsync("cfg.correo-th",AccionPermiso.Editar);}
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · COMUNICACIONES</div><h1>Correo de Talento Humano</h1><p>Configura la cuenta institucional para enviar comunicaciones, documentos, certificados y cartas a los colaboradores.</p></div></div>
+<partial name="_Mensajes" />
+<form asp-action="Index" method="post" class="surface-card ops-form">
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<input asp-for="Version" type="hidden" />
+<fieldset disabled="@(!editar)">
+<label class="ops-check mb-4"><input asp-for="Activo" class="form-check-input" /> Habilitar el correo de Talento Humano</label>
+<h2>Cuenta remitente</h2><div class="ops-fields">
+<div><label asp-for="NombreRemitente">Nombre visible</label><input asp-for="NombreRemitente" class="form-control" maxlength="120" required /></div>
+<div><label asp-for="Remitente">Correo de Talento Humano</label><input asp-for="Remitente" type="email" class="form-control" maxlength="150" required /></div>
+</div><h2 class="mt-4">Servidor de correo</h2><div class="ops-fields">
+<div><label asp-for="Servidor">Servidor SMTP</label><input asp-for="Servidor" class="form-control" placeholder="smtp.institucion.com" maxlength="200" required /></div>
+<div><label asp-for="Puerto">Puerto</label><input asp-for="Puerto" type="number" class="form-control" min="1" max="65535" required /></div>
+<div><label asp-for="Seguridad">Seguridad de la conexión</label><select asp-for="Seguridad" class="form-select"><option value="StartTls">STARTTLS (habitualmente puerto 587)</option><option value="SslOnConnect">TLS desde la conexión (habitualmente puerto 465)</option></select></div>
+<div><label asp-for="Usuario">Usuario de autenticación</label><input asp-for="Usuario" class="form-control" maxlength="200" autocomplete="off" required /></div>
+<div><label for="Clave">Contraseña o clave de aplicación</label><input id="Clave" name="Clave" type="password" class="form-control" maxlength="500" autocomplete="new-password" /><small>@(Model.TieneClave?"Hay una clave guardada. Deja este campo vacío para conservarla.":"Escribe la clave de la cuenta. Si tu proveedor lo requiere, usa una contraseña de aplicación.")</small></div>
+</div><p class="form-text mt-3">La cuenta debe permitir autenticación SMTP con contraseña o clave de aplicación. Los certificados se envían como PDF al correo registrado en la ficha del colaborador.</p>
+@if(editar){<div class="ops-form-actions"><button class="btn btn-primary" type="submit">Guardar configuración</button></div>}
+</fieldset></form>
+@if(editar && Model.TieneClave){<section class="surface-card mt-4"><h2>Comprobar cuenta guardada</h2><p>Verifica la conexión segura y la autenticación sin enviar correos. Guarda los cambios del formulario antes de probar.</p><form asp-action="Probar" method="post"><button type="submit" class="btn btn-outline-primary">Comprobar conexión</button></form></section>}
+@section Scripts {<partial name="_ValidationScriptsPartial" />}

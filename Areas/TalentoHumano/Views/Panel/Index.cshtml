@@ -8,6 +8,7 @@
 }
 
 <div class="executive-dashboard">
+@if(ViewBag.TicketsArea is List<Sigav.Areas.Tickets.Models.TkTicket> ticketsArea&&ticketsArea.Count>0){<partial name="~/Views/Shared/_TicketsArea.cshtml" model="ticketsArea" />}
 <header class="dashboard-hero dashboard-hero-people"><div class="dashboard-hero-copy"><span class="dashboard-overline">TALENTO HUMANO / RESUMEN DEL ÁREA</span><h1>Las personas, en el centro.</h1><p>Una visión de la vinculación, el desarrollo y el bienestar<br />de quienes hacen parte de tu institución.</p><div class="dashboard-hero-actions">@if(await Nav.PuedeAsync("th.empleados",AccionPermiso.Crear)){<a class="btn btn-light" asp-controller="Empleados" asp-action="Registrar"><partial name="_Icon" model='@("users")' /> Registrar colaborador</a>}@if(await Nav.PuedeAsync("th.portal")){<a class="dashboard-hero-link" asp-controller="Portal" asp-action="Index">Mi portal <partial name="_Icon" model='@("arrow-up-right")' /></a>}</div></div><div class="dashboard-hero-side"><span class="dashboard-date"><partial name="_Icon" model='@("clock")' /> @RelojTh.Hoy.ToString("dd MMMM yyyy",cultura)</span><div class="dashboard-hero-number">@(empleados?Model.EmpleadosActivos.ToString("00"):accesos.Count.ToString("00"))<span>@(empleados?"colaboradores activos":"procesos disponibles")</span></div><span class="dashboard-live"><i></i> Información actualizada al consultar</span></div></header>
 @await Component.InvokeAsync("ResumenGestion",new{ambito="personas"})
 <section class="ti-summary" aria-label="Seguimiento de Talento Humano">

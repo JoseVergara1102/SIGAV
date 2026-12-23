@@ -9,7 +9,7 @@ using Sigav.Services;
 using Sigav.Services.TalentoHumano;
 namespace Sigav.Areas.TalentoHumano.Controllers;
 [Modulo("th.certificados")]
-public class CertificadosController(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,GestionLaboralService gestion,ILogger<CertificadosController> logger):ThController(db,nav,th,logger)
+public class CertificadosController(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,GestionLaboralService gestion,EnvioCertificadoService envios,ILogger<CertificadosController> logger):ThController(db,nav,th,logger)
 {
  private async Task Firmante(CertificadoEntrada x)
  {
@@ -35,5 +35,21 @@ public class CertificadosController(SigavSeguridadContext db,NavegacionService n
   if(ModelState.IsValid)try{var c=await gestion.Emitir(x);TempData["Mensaje"]=$"Documento {c.Numero} emitido y disponible en el portal del colaborador.";return RedirectToAction(nameof(Index));}catch(Exception ex)when(Controlado(ex)){Error(ex);}await Firmante(x);return View(x);
  }
  [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult> Imprimir(int id){var c=await Db.ThCertificados.AsNoTracking().SingleOrDefaultAsync(c=>c.Id==id&&!c.Anulado);if(c==null)return NotFound();return View("~/Areas/TalentoHumano/Views/Certificados/Imprimir.cshtml",GestionLaboralService.Impresion(c));}
+ [HttpGet,Permiso(AccionPermiso.Aprobar)]public async Task<IActionResult> Enviar(int id)
+ {
+  if(!await Nav.PuedeAsync("th.certificados",AccionPermiso.Imprimir))return Forbid();
+  var c=await Db.ThCertificados.AsNoTracking().Include(c=>c.Empleado).SingleOrDefaultAsync(c=>c.Id==id);
+  if(c==null)return NotFound();
+  var activo=await Db.CorreoTalento.AsNoTracking().AnyAsync(x=>x.Activo&&x.ClaveProtegida!="");
+  return View(new CertificadoCorreoVista{Certificado=c,Destinatario=c.Empleado.Email?.Trim(),CorreoActivo=activo,Envios=await Db.CertificadoEnvios.AsNoTracking().Where(e=>e.CertificadoId==id).OrderByDescending(e=>e.Fecha).Take(50).ToListAsync()});
+ }
+ [HttpPost,Permiso(AccionPermiso.Aprobar)]public async Task<IActionResult> Enviar(int id,Guid solicitud,string version,string destinatario)
+ {
+  if(!await Nav.PuedeAsync("th.certificados",AccionPermiso.Imprimir))return Forbid();
+  if(!ModelState.IsValid)return BadRequest();
+  try{await envios.Enviar(ControllerContext,id,solicitud,version,destinatario,Nav.UsuarioId,HttpContext.RequestAborted);TempData["Mensaje"]="El servidor de correo aceptó el certificado para su envío al colaborador.";}
+  catch(Exception ex)when(Controlado(ex)){TempData["Error"]=ex is ReglaThException?ex.Message:"No se pudo completar el envío. Revisa su estado en el historial antes de reenviar.";}
+  return RedirectToAction(nameof(Enviar),new{id});
+ }
  [HttpPost,Permiso(AccionPermiso.Anular)]public Task<IActionResult> Anular(int id,string version)=>Ejecutar(async()=>{var c=await Db.ThCertificados.SingleOrDefaultAsync(c=>c.Id==id&&!c.Anulado)??throw new ReglaThException("Documento no encontrado o ya anulado.");Th.Version(c,version);c.Anulado=true;await Db.SaveChangesAsync();},"Documento anulado. Ya no está disponible para impresión.");
 }

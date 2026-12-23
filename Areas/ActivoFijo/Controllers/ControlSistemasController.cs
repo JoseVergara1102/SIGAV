@@ -19,7 +19,7 @@ public class ControlSistemasController(SigavSeguridadContext db,NavegacionServic
 {
  private Task<IActionResult> EjecutarValidado(Func<Task> accion,string mensaje,string destino="Index",object? valores=null)
  {if(!ModelState.IsValid)return Task.FromResult<IActionResult>(BadRequest(new ValidationProblemDetails(ModelState)));return Ejecutar(accion,mensaje,destino,valores);}
- [HttpGet]public async Task<IActionResult> Index()=>View(await control.Consultar());
+ [HttpGet]public async Task<IActionResult> Index(){ViewBag.TicketsArea=await HttpContext.RequestServices.GetRequiredService<TicketsService>().PendientesArea("SIS");return View(await control.Consultar());}
  [HttpGet,Modulo("af.sistemas.mantenimientos")]public async Task<IActionResult> Orden(int id)
  {
   var o=await Db.AfMantenimientos.AsNoTracking().Include(o=>o.Equipo).SingleOrDefaultAsync(o=>o.Id==id);if(o==null)return NotFound();await control.Equipo(o.EquipoId);

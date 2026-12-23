@@ -1,0 +1,51 @@
+COMUNICACIONES DE TALENTO HUMANO
+
+Instalación aditiva:
+  dotnet run --project SigavCCV.csproj -- --actualizar-comunicaciones-th
+Incluye la configuración de correo anterior, nuevas tablas, procedimientos y menú.
+No envía mensajes durante la instalación. Reiniciar la aplicación al publicar.
+Para regenerar el SQL desde el modelo sin conexión:
+  dotnet run --project SigavCCV.csproj -- --generar-comunicaciones-th
+
+Configuración > Correo de Talento Humano: habilitar y verificar la cuenta SMTP.
+Talento Humano > Comunicaciones por correo: seleccionar una de las 12 plantillas,
+completar el texto entre corchetes, elegir destinatario y adjuntar un archivo opcional.
+El sistema envía los documentos suministrados; no calcula nómina ni firma contratos.
+PDF, PNG, JPG, DOCX y XLSX hasta 10 MB, conservados fuera de wwwroot en la ruta
+de documentos de Talento Humano. Se valida el tipo y la integridad antes del envío.
+
+Guardar crea un borrador, sin enviar. Revisar contenido, adjunto y correos en el detalle.
+Autorizar y enviar/programar requiere Aprobar. Una fecha vacía indica envío inmediato.
+Las fechas se interpretan en hora de Colombia (UTC-5). Se revisan pendientes cada
+30 segundos mientras la aplicación está en ejecución; al reiniciar se procesan los vencidos.
+No hay reenvíos automáticos ni campañas recurrentes. Los recordatorios son comunicaciones
+programadas explícitamente por Talento Humano.
+
+Nómina, vacaciones, contratos, bienvenida, evaluaciones, SST y retiro son individuales.
+Los demás tipos admiten grupos de hasta 500 activos, por dependencia o todos.
+Los adjuntos son individuales incluso para tipos generales. Se envía un mensaje separado
+por persona y nunca se comparten las direcciones de otros colaboradores.
+Todos los seleccionados deben tener un correo válido; no se omiten personas silenciosamente.
+El correo queda confirmado en el borrador y se revalida antes de enviar.
+Se permiten inactivos para el envío individual de información de retiro.
+
+Permisos del módulo th.comunicaciones:
+  Consultar: historial, contenido, destinatarios y descarga del adjunto.
+  Crear: preparar borradores.
+  Editar: corregir el asunto y el texto de borradores antes de autorizarlos.
+  Aprobar: autorizar envíos inmediatos o programados.
+  Anular: cancelar borradores o programados antes de comenzar.
+Administrador recibe permisos iniciales. Asignar los permisos a los roles de Talento
+Humano desde Configuración / Módulos y permisos. El historial puede contener información
+personal: conceder Consultar solo a quienes deban acceder a estas comunicaciones.
+
+Enviado indica aceptación SMTP, sin garantizar entrega o lectura. Fallido registra errores
+previos al envío. Por confirmar o Enviando requiere verificar recepción antes de repetir.
+Un reinicio durante un envío no reintenta mensajes cuyo estado sea incierto.
+Las comunicaciones autorizadas quedan inmutables. Para corregirlas, anular antes de su inicio
+y crear un nuevo borrador. Se conserva el historial y la auditoría sin copiar el contenido
+de los mensajes o adjuntos al log general.
+
+Pruebas (sin correos reales, transacción revertida):
+  dotnet build Tests/ComunicacionesTalento/ComunicacionesTalentoTests.csproj -o artifacts/comunicaciones-tests
+  dotnet artifacts/comunicaciones-tests/ComunicacionesTalentoTests.dll . --integracion

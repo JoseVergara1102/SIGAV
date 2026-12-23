@@ -1,0 +1,14 @@
+@model CertificadoCorreoVista
+@{ViewData["Title"]="Enviar certificado por correo";var c=Model.Certificado;var valido=false;try{CorreoTalentoService.Direccion(Model.Destinatario);valido=true;}catch(ReglaThException){} }
+<div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO · CERTIFICACIONES</div><h1>Enviar certificado por correo</h1><p>Revisa el destinatario antes de enviar el PDF firmado.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Volver a certificados</a></div>
+<partial name="_Mensajes" />
+<section class="surface-card mb-4"><h2>@c.Titulo</h2><dl class="row"><dt class="col-sm-3">Documento</dt><dd class="col-sm-9">@c.Numero</dd><dt class="col-sm-3">Colaborador</dt><dd class="col-sm-9">@c.Empleado.NombreCompleto</dd><dt class="col-sm-3">Correo destinatario</dt><dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Destinatario)?"Sin correo registrado":Model.Destinatario)</dd><dt class="col-sm-3">Adjunto</dt><dd class="col-sm-9">@(c.Numero).pdf · Documento emitido con su firma</dd></dl>
+@if(c.Anulado){<p class="text-danger">El certificado fue anulado y no puede enviarse.</p>}
+else if(!valido){<p class="text-danger">Actualiza el correo electrónico en la ficha del colaborador antes de enviar.</p>}
+else if(!Model.CorreoActivo){<p class="text-warning">El correo de Talento Humano está deshabilitado o incompleto. Solicita su configuración desde Configuración / Correo de Talento Humano.</p>}
+else{<form asp-action="Enviar" method="post" data-confirm="¿Enviar el certificado al correo registrado del colaborador?"><input type="hidden" name="id" value="@c.Id" /><input type="hidden" name="solicitud" value="@Model.Solicitud" /><input type="hidden" name="version" value="@Convert.ToBase64String(c.Version)" /><input type="hidden" name="destinatario" value="@Model.Destinatario" /><button class="btn btn-primary" type="submit">Enviar PDF al colaborador</button></form>}
+</section>
+<section class="surface-card"><h2>Historial de envíos</h2><p class="form-text">“Enviado” indica que el servidor aceptó el correo; la recepción depende del proveedor del destinatario. Si aparece “Enviando” o “Por confirmar”, verifica la recepción antes de reenviar.</p>
+@if(Model.Envios.Count==0){<p class="text-muted">Este certificado todavía no tiene envíos registrados.</p>}
+else{<div class="table-responsive"><table class="table"><thead><tr><th>Fecha</th><th>Destinatario</th><th>Estado</th></tr></thead><tbody>@foreach(var envio in Model.Envios){<tr><td>@RelojTh.Fecha(envio.Fecha)</td><td>@envio.Destinatario</td><td>@envio.Estado</td></tr>}</tbody></table></div>}
+</section>

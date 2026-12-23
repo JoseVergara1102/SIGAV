@@ -1,0 +1,17 @@
+@model ComunicacionLista
+@{ ViewData["Title"] = "Comunicaciones de Talento Humano"; }
+<div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO</div><h1>Comunicaciones por correo</h1><p>Documentos personales, convocatorias, novedades y recordatorios para los colaboradores.</p></div>
+@if(await Nav.PuedeAsync("th.comunicaciones",AccionPermiso.Crear)){<a asp-action="Crear" class="btn btn-primary">Nueva comunicación</a>}</div>
+<partial name="_Mensajes" />
+<section class="surface-card mb-4"><h2>Tipos de comunicación</h2><div class="d-flex flex-wrap gap-2">
+@foreach(var p in PlantillasComunicacionTh.Todas){@if(await Nav.PuedeAsync("th.comunicaciones",AccionPermiso.Crear)){<a asp-action="Crear" asp-route-tipo="@p.Codigo" class="btn btn-outline-primary">@p.Nombre</a>}else{<span class="badge text-bg-light">@p.Nombre</span>}}
+</div><p class="form-text mt-3">Las comunicaciones personales y los adjuntos se envían a un solo colaborador. Los comunicados generales permiten seleccionar una dependencia o todos los colaboradores activos; cada persona recibe un correo separado.</p></section>
+<section class="surface-card"><h2>Historial y programación</h2>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3"><select name="tipo" class="form-select w-auto" aria-label="Tipo"><option value="">Todos los tipos</option>@foreach(var p in PlantillasComunicacionTh.Todas){<option value="@p.Codigo" selected="@(Model.Tipo==p.Codigo)">@p.Nombre</option>}</select>
+<select name="estado" class="form-select w-auto" aria-label="Estado"><option value="">Todos los estados</option>@foreach(var e in new[]{"Borrador","Programada","Enviando","Finalizada","Con incidencias","Anulada"}){<option selected="@(Model.Estado==e)">@e</option>}</select><button class="btn btn-outline-secondary">Filtrar</button></form>
+@if(Model.Total==0){<p>No hay comunicaciones para estos filtros.</p>}else{
+<div class="table-responsive"><table class="table"><thead><tr><th>Creada</th><th>Tipo y asunto</th><th>Programada</th><th>Estado</th><th>Destinatarios</th><th></th></tr></thead><tbody>
+@foreach(var c in Model.Comunicaciones){<tr><td>@RelojTh.Fecha(c.Creada)</td><td>@PlantillasComunicacionTh.Obtener(c.Tipo).Nombre<br /><strong>@c.Asunto</strong></td><td>@(c.Programada.HasValue?RelojTh.Fecha(c.Programada.Value):"Sin autorizar")</td><td>@c.Estado</td><td>@c.Destinos.Count(d=>d.Estado=="Enviado") / @c.Destinos.Count aceptados</td><td><a asp-action="Detalle" asp-route-id="@c.Id">Revisar / historial</a></td></tr>}
+</tbody></table></div>
+<nav aria-label="Paginación" class="d-flex gap-3 align-items-center">@if(Model.Pagina>1){<a asp-action="Index" asp-route-pagina="@(Model.Pagina-1)" asp-route-tipo="@Model.Tipo" asp-route-estado="@Model.Estado">Anterior</a>}<span>Página @Model.Pagina de @Model.Paginas · @Model.Total comunicaciones</span>@if(Model.Pagina<Model.Paginas){<a asp-action="Index" asp-route-pagina="@(Model.Pagina+1)" asp-route-tipo="@Model.Tipo" asp-route-estado="@Model.Estado">Siguiente</a>}</nav>}
+</section>

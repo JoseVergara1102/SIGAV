@@ -1,0 +1,19 @@
+@model ThComunicacion
+@{ ViewData["Title"]="Revisar comunicación"; var p=PlantillasComunicacionTh.Obtener(Model.Tipo); var primero=Model.Destinos.OrderBy(d=>d.Id).FirstOrDefault(); }
+<div class="page-heading"><div><div class="eyebrow">TALENTO HUMANO · @p.Nombre</div><h1>@Model.Asunto</h1><p>Estado: <strong>@Model.Estado</strong> · Creada: @RelojTh.Fecha(Model.Creada)</p></div><a asp-action="Index" class="btn btn-outline-secondary">Volver</a></div>
+<partial name="_Mensajes" />
+<section class="surface-card mb-4"><h2>Vista previa del mensaje</h2><p class="form-text">@(primero==null?"":$"Ejemplo para {primero.Empleado.NombreCompleto}. Cada correo contiene solo su destinatario.")</p><pre class="text-break" style="white-space:pre-wrap;font-family:inherit">@(primero==null?Model.Cuerpo:PlantillasComunicacionTh.Personalizar(Model.Cuerpo,primero.Empleado))</pre>
+@if(Model.Estado=="Borrador" && await Nav.PuedeAsync("th.comunicaciones",AccionPermiso.Editar)){<a asp-action="Editar" asp-route-id="@Model.Id" class="btn btn-outline-primary mb-3">Editar asunto y mensaje</a>}
+@if(Model.NombreAdjunto!=null){<p>Adjunto: <a asp-action="Adjunto" asp-route-id="@Model.Id">@Model.NombreAdjunto</a> (@((Model.Longitud/1024d).ToString("N0")) KB)</p>}
+@if(Model.Programada.HasValue){<p>Programación (hora de Colombia): @RelojTh.Fecha(Model.Programada.Value)</p>}
+@if(Model.Estado=="Borrador" && await Nav.PuedeAsync("th.comunicaciones",AccionPermiso.Aprobar)){
+<form asp-action="Enviar" method="post" data-confirm="¿Autorizar el envío del contenido y adjunto a los destinatarios que aparecen en esta página?">
+<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(Model.Version)" />
+<label for="programada" class="form-label">Fecha y hora de envío (opcional, hora de Colombia)</label><input type="datetime-local" id="programada" name="programada" class="form-control mb-2" />
+<p class="form-text">Deja la fecha vacía para enviar en los próximos segundos. La aplicación debe estar en ejecución para procesar los envíos programados.</p>
+<button class="btn btn-primary" type="submit">Autorizar y enviar / programar</button></form>}
+@if(Model.Estado is "Borrador" or "Programada" && await Nav.PuedeAsync("th.comunicaciones",AccionPermiso.Anular)){
+<form asp-action="Anular" method="post" class="mt-3" data-confirm="¿Anular esta comunicación?"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(Model.Version)" /><button class="btn btn-outline-danger">Anular comunicación</button></form>}
+</section>
+<section class="surface-card"><h2>Destinatarios e historial</h2><p class="form-text">«Enviado» significa aceptado por el servidor SMTP. Los estados «Enviando» o «Por confirmar» requieren verificar la recepción antes de crear otro envío. No se realizan reintentos automáticos.</p><a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-secondary mb-3">Actualizar estado</a>
+<div class="table-responsive"><table class="table"><thead><tr><th>Colaborador</th><th>Correo confirmado</th><th>Estado</th><th>Fecha de aceptación</th><th>Resultado</th></tr></thead><tbody>@foreach(var d in Model.Destinos.OrderBy(d=>d.Empleado.Apellidos)){<tr><td>@d.Empleado.NombreCompleto</td><td>@d.Destinatario</td><td>@d.Estado</td><td>@(d.Enviado.HasValue?RelojTh.Fecha(d.Enviado.Value):"—")</td><td>@d.Resultado</td></tr>}</tbody></table></div></section>

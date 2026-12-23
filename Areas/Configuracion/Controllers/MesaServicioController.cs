@@ -13,6 +13,17 @@ public class MesaServicioController(SigavSeguridadContext db,NavegacionService n
 {
     [HttpGet] public async Task<IActionResult> Index()=>View(new MesaServicioVista(await db.TkAreas.AsNoTracking().OrderBy(x=>x.Nombre).ToListAsync(),await db.TkCategorias.AsNoTracking().Include(x=>x.Area).OrderBy(x=>x.Area.Nombre).ThenBy(x=>x.Nombre).ToListAsync(),await db.TkPrioridades.AsNoTracking().OrderBy(x=>x.Nivel).ToListAsync(),await db.TkSlas.AsNoTracking().Include(x=>x.Area).Include(x=>x.Prioridad).OrderBy(x=>x.Area.Nombre).ThenBy(x=>x.Prioridad.Nivel).ToListAsync(),await db.TkAgentes.AsNoTracking().Include(x=>x.Usuario).Include(x=>x.Area).OrderBy(x=>x.Area.Nombre).ThenBy(x=>x.Usuario.nombre).ToListAsync(),await db.Usuarios.AsNoTracking().Where(x=>x.estado&&x.Rol.estado).OrderBy(x=>x.nombre).Select(x=>new Sigav.Models.Usuario{idCliente=x.idCliente,nombre=x.nombre,usuario=x.usuario}).ToListAsync(),await nav.PuedeAsync("cfg.tickets",AccionPermiso.Editar),await nav.PuedeAsync("cfg.tickets",AccionPermiso.Crear)&&await nav.PuedeAsync("cfg.tickets",AccionPermiso.Editar)));
     private async Task Nuevo(int id){if(id==0&&!await nav.PuedeAsync("cfg.tickets",AccionPermiso.Crear))throw new TicketException(403,"No tienes permiso de creación.");}
+    [HttpGet,Permiso(AccionPermiso.Editar)] public async Task<IActionResult> Dependencias()
+    {
+        ViewBag.Dependencias=await db.Dependencias.AsNoTracking().Include(d=>d.Sede).Where(d=>d.Activa&&d.Sede.Activa).OrderBy(d=>d.Nombre).ToListAsync();
+        return View(await db.TkAreas.AsNoTracking().OrderBy(a=>a.Nombre).ToListAsync());
+    }
+    [HttpPost,Permiso(AccionPermiso.Editar)] public Task<IActionResult> Dependencia(int id,int? dependenciaId,byte[] version)=>Guardar(async()=>{
+        var area=await db.TkAreas.SingleOrDefaultAsync(a=>a.Id==id)??throw new TicketException(404,"Área no encontrada.");Version(area,version);
+        if(dependenciaId!=null&&!await db.Dependencias.AnyAsync(d=>d.Id==dependenciaId&&d.Activa&&d.Sede.Activa))throw new TicketException(400,"Selecciona una dependencia activa.");
+        if(area.Codigo is "TH" or "SIS"&&dependenciaId==null)throw new TicketException(400,"Talento Humano y Sistemas requieren una dependencia de atención.");
+        area.DependenciaId=dependenciaId;
+    });
     private void Version<T>(T x,byte[] version)where T:class{if(version is not{Length:8})throw new TicketException(400,"Recarga la configuración antes de editar.");if(db.Entry(x).Property("Version").CurrentValue is byte[] actual&&!actual.SequenceEqual(version))throw new TicketException(409,"La configuración cambió. Recarga la página.");db.Entry(x).Property("Version").OriginalValue=version;}
     private async Task<IActionResult> Guardar(Func<Task> operacion)
     {

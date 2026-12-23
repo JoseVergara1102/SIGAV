@@ -8,6 +8,7 @@
  string Plazo(DateOnly fecha)=>fecha<Model.Hoy?$"{Dias(Model.Hoy.DayNumber-fecha.DayNumber)} de retraso":fecha==Model.Hoy?"Vence hoy":$"En {Dias(fecha.DayNumber-Model.Hoy.DayNumber)}";
 }
 <div class="systems-dashboard">
+@if(AfUi.EsSistemas&&ViewBag.TicketsArea is List<Sigav.Areas.Tickets.Models.TkTicket> ticketsArea){<partial name="~/Views/Shared/_TicketsArea.cshtml" model="ticketsArea" />}
 @if(AfUi.EsSistemas&&await Nav.PuedeAsync("af.sistemas.backups")){<div class="af-actions"><a class="btn btn-outline-primary" asp-controller="BackupsNas" asp-action="Index">Copias de seguridad y control diario</a></div>}
 @if(AfUi.EsSistemas&&await Nav.PuedeAsync("af.sistemas.gestion")){<a class="af-card d-block mb-3 text-decoration-none" asp-controller="GestionInformacion" asp-action="Index"><span class="af-eyebrow">Unidad funcional · Gestión de la Información</span><h2 class="mt-2">Procedimientos, plan de trabajo y evidencias →</h2><p class="mb-0">Respaldos, inducción, plataformas y cuentas, proyectos, seguridad y mejora. Consulta responsables, compromisos e informes mensuales.</p></a>}
 
