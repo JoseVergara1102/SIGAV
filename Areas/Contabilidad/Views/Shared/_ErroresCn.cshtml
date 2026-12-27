@@ -1,0 +1,1 @@
+@if(!ViewData.ModelState.IsValid){<div class="alert alert-danger validation-summary-errors" role="alert"><ul class="mb-0">@foreach(var e in ViewData.ModelState.Values.SelectMany(v=>v.Errors)){<li>@(string.IsNullOrEmpty(e.ErrorMessage)?"Revisa los datos enviados.":e.ErrorMessage)</li>}</ul></div>}

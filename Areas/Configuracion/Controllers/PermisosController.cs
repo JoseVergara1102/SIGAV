@@ -33,9 +33,13 @@ public class PermisosController(SigavSeguridadContext db, NavegacionService nav,
     {
         try
         {
+            if(await RolProtegido.Bloqueado(db,User,x.RolId))return Forbid();
             await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
             if(!ModelState.IsValid || !await db.Roles.AnyAsync(r=>r.idRol==x.RolId))return BadRequest();
             var modulos=await db.Modulos.AsNoTracking().ToListAsync();
+            var rolAdministrador=await db.Roles.AnyAsync(r=>r.idRol==x.RolId&&r.nombre=="Administrador");
+            if(!rolAdministrador&&x.Modulos.Any(e=>e.Habilitado&&modulos.Any(m=>m.Id==e.ModuloId&&AccesoModulosReservados.Reservado(m,modulos))))
+            {TempData["Error"]=AccesoModulosReservados.Mensaje;return RedirectToAction(nameof(Index),new{rolId=x.RolId});}
             if(x.Modulos.Count!=modulos.Count || x.Modulos.Select(m=>m.ModuloId).Distinct().Count()!=modulos.Count || x.Modulos.Any(m=>!modulos.Any(d=>d.Id==m.ModuloId)))return BadRequest();
             var entradas=x.Modulos.ToDictionary(m=>m.ModuloId);
             // Un submódulo habilitado también necesita sus grupos en el menú.
@@ -81,6 +85,7 @@ public class PermisosController(SigavSeguridadContext db, NavegacionService nav,
     [HttpGet, Permiso(AccionPermiso.Editar)]
     public async Task<IActionResult> Editar(int rolId,int moduloId)
     {
+        if(await RolProtegido.Bloqueado(db,User,rolId))return Forbid();
         await Etiquetas(rolId,moduloId);
         if (ViewBag.Rol==null || ViewBag.Modulo==null) return NotFound();
         var p=await db.Permisos.AsNoTracking().SingleOrDefaultAsync(p=>p.RolId==rolId && p.ModuloId==moduloId);
@@ -93,10 +98,14 @@ public class PermisosController(SigavSeguridadContext db, NavegacionService nav,
     {
         try
         {
+            if(await RolProtegido.Bloqueado(db,User,x.RolId))return Forbid();
             await Etiquetas(x.RolId,x.ModuloId);
             if(ViewBag.Rol==null || ViewBag.Modulo==null) return NotFound();
             if(!x.Consultar && (x.Crear||x.Editar||x.Eliminar||x.Aprobar||x.Anular||x.Exportar||x.Imprimir)) ModelState.AddModelError("", "Habilita Consultar antes de asignar otras acciones.");
             var code=await db.Modulos.Where(m=>m.Id==x.ModuloId).Select(m=>m.Codigo).SingleAsync();
+            var catalogo=await db.Modulos.AsNoTracking().ToListAsync();
+            if((x.Consultar||x.Crear||x.Editar||x.Eliminar||x.Aprobar||x.Anular||x.Exportar||x.Imprimir)&&AccesoModulosReservados.Reservado(catalogo.Single(m=>m.Id==x.ModuloId),catalogo)&&ViewBag.Rol!="Administrador")
+                ModelState.AddModelError("",AccesoModulosReservados.Mensaje);
             var ownRole=await db.Usuarios.Where(u=>u.idCliente==nav.UsuarioId).Select(u=>u.idRol).SingleAsync();
             if(ownRole==x.RolId && code=="cfg.permisos" && (!x.Consultar||!x.Editar)) ModelState.AddModelError("", "No puedes retirar a tu propio rol el acceso a la administración de permisos.");
             var p=await db.Permisos.SingleOrDefaultAsync(p=>p.RolId==x.RolId && p.ModuloId==x.ModuloId);

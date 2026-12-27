@@ -1,0 +1,14 @@
+@using Sigav.Models.Navegacion
+@model string
+@inject Sigav.Services.NavegacionService Nav
+@* Entrada común a la ticketera desde los módulos. El modelo es el código del área de atención. *@
+@{
+ var radicar=await Nav.PuedeAsync("tk.mis",AccionPermiso.Crear);var bandeja=await Nav.PuedeAsync("tk.bandeja");
+}
+@if(radicar||bandeja)
+{
+<nav class="d-flex flex-wrap gap-2 my-3" aria-label="Mesa de servicios">
+@if(radicar){<a asp-area="Tickets" asp-controller="Casos" asp-action="Registrar" asp-route-codigoArea="@(Model.Length>0?Model:null)" class="btn btn-primary">Reportar novedad o problema</a>}
+@if(bandeja){<a asp-area="Tickets" asp-controller="Bandeja" asp-action="Seguimiento" class="btn btn-outline-primary">Seguimiento de casos</a>}
+</nav>
+}

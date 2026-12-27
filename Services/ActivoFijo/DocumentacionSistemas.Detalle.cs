@@ -133,7 +133,7 @@ public static partial class DocumentacionSistemas
  "alcance"=>new(
  "Antes de usar una función como evidencia institucional, confirma que exista en la pantalla y que cuente con datos verificados. La propuesta de evolución y la implementación actual son documentos de alcances diferentes.",
  "Valores de referencia, indicadores registrados y automatizaciones reales deben distinguirse. Un dato guardado acredita lo declarado por un usuario; no sustituye una verificación técnica ni una integración con otro sistema.",
- "El informe puede mostrar depreciación calculada como referencia, pero eso no demuestra que SISMA haya recibido un comprobante ni que Contabilidad haya cerrado el período. Esa integración requiere definición e implementación específicas.",
+ "El informe puede mostrar depreciación calculada como referencia, pero eso no demuestra que ORIGEN haya recibido un comprobante ni que Contabilidad haya cerrado el período. Esa integración requiere definición e implementación específicas.",
  "Contrasta las funciones con esta guía y solicita que toda ampliación incluya pasos, permisos, evidencias, limitaciones y sus pruebas de funcionamiento.",
  "No afirmes monitoreo en tiempo real, descubrimiento automático, contabilidad oficial o notificación externa basándote únicamente en una propuesta o en un campo visible."),
  _=>throw new ArgumentOutOfRangeException(nameof(id),id,"Tema sin documentación detallada.")

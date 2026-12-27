@@ -9,7 +9,7 @@ public partial class TicketsService
  {
   var area = await db.TkAreas.AsNoTracking().Include(a => a.Dependencia).ThenInclude(d => d!.Sede).SingleOrDefaultAsync(a => a.Id == x.AreaId && a.Activa)
    ?? throw new TicketException(400, "Selecciona un área activa.");
-  if (area.Codigo is "TH" or "SIS")
+  if ((area.Codigo is "TH" or "SIS") || ((area.Codigo is "MNT" or "BIO" or "CAL") && area.DependenciaId != null))
   {
    if (area.Dependencia is not { Activa:true, Sede.Activa:true } d) throw new TicketException(400, "El área no tiene una dependencia activa vinculada. Solicita su configuración en Mesa de servicio.");
    x.DependenciaId = d.Id; x.SedeId = d.SedeId;
@@ -19,7 +19,15 @@ public partial class TicketsService
  {
   var categoria = await db.TkCategorias.AsNoTracking().SingleAsync(c => c.Id == x.CategoriaId && c.AreaId == x.AreaId);
   var servicio = ServiciosSolicitudTh.Buscar(categoria.ServicioCodigo);
-  if (servicio == null) return x.Descripcion.Trim();
+  if (servicio == null)
+  {
+   // Mantenimiento y Biomédica necesitan saber dónde ocurre; la dependencia del caso corresponde al área que atiende.
+   var lugar = x.LugarNovedad?.Trim();
+   if (string.IsNullOrEmpty(lugar) || !await db.TkAreas.AnyAsync(a => a.Id == x.AreaId && (a.Codigo == "MNT" || a.Codigo == "BIO"))) return x.Descripcion.Trim();
+   var conLugar = "Lugar de la novedad: " + lugar + "\n\n" + x.Descripcion.Trim();
+   if (conLugar.Length > 8000) throw new TicketException(400, "Reduce la descripción para incluir el lugar dentro de 8000 caracteres.");
+   return conLugar;
+  }
   if (servicio.Periodo && (string.IsNullOrWhiteSpace(x.PeriodoSolicitado) || x.PeriodoSolicitado.Length > 30)) throw new TicketException(400, "Indica el período solicitado (hasta 30 caracteres).");
   if (servicio.Fechas && (x.FechaDesde == null || x.FechaHasta == null || x.FechaDesde.Value.Year < 1900 || x.FechaHasta < x.FechaDesde)) throw new TicketException(400, "Indica las fechas de inicio y fin de la solicitud, en orden válido.");
   var partes = new List<string> { x.Descripcion.Trim() };

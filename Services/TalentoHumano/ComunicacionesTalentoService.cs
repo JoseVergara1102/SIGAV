@@ -21,6 +21,7 @@ public class ComunicacionesTalentoService(SigavSeguridadContext db, CorreoTalent
  public async Task<Guid> Crear(ComunicacionEntrada x, int usuarioId, CancellationToken ct)
  {
   Validar(x);
+  var contenido=PlantillasComunicacionTh.ConPeriodo(x.Asunto,x.Cuerpo,x.Periodo);
   if (await db.ThComunicaciones.AnyAsync(c => c.Id == x.Solicitud, ct)) throw new ReglaThException("La comunicación ya fue guardada. Consúltala en el historial.");
   var consulta = db.ThEmpleados.AsNoTracking();
   consulta = x.Grupo ? consulta.Where(e => e.Activo && (x.DependenciaId == null || e.DependenciaId == x.DependenciaId)) : consulta.Where(e => e.Id == x.EmpleadoId);
@@ -29,7 +30,7 @@ public class ComunicacionesTalentoService(SigavSeguridadContext db, CorreoTalent
   if (empleados.Count > 500) throw new ReglaThException("Selecciona una dependencia de hasta 500 colaboradores por comunicación.");
   // No se omiten silenciosamente colaboradores sin correo.
   var destinos = empleados.Select(e => new ThComunicacionDestino { EmpleadoId = e.Id, Destinatario = CorreoTalentoService.Direccion(e.Email).Address }).ToList();
-  var c = new ThComunicacion { Id = x.Solicitud, Tipo = x.Tipo, Asunto = x.Asunto.Trim(), Cuerpo = x.Cuerpo.Trim(), Creada = RelojTh.Ahora, CreadaPorId = usuarioId, Destinos = destinos };
+  var c = new ThComunicacion { Id = x.Solicitud, Tipo = x.Tipo, Asunto = contenido.Asunto, Cuerpo = contenido.Cuerpo, Creada = RelojTh.Ahora, CreadaPorId = usuarioId, Destinos = destinos };
   ThDocumento? adjunto = null;
   try
   {
@@ -49,14 +50,15 @@ public class ComunicacionesTalentoService(SigavSeguridadContext db, CorreoTalent
   if (!Validator.TryValidateObject(x, new ValidationContext(x), [], true) || x.Asunto.Contains('\r') || x.Asunto.Contains('\n')) throw new ReglaThException("Revisa el asunto y el mensaje.");
   var c = await db.ThComunicaciones.SingleOrDefaultAsync(c => c.Id == x.Id, ct) ?? throw new ReglaThException("Comunicación no encontrada.");
   if (c.Estado != "Borrador" || Convert.ToBase64String(c.Version) != x.Version) throw new ReglaThException("El borrador cambió o ya fue autorizado. Recarga el detalle.");
-  c.Asunto = x.Asunto.Trim(); c.Cuerpo = x.Cuerpo.Trim();
+  var contenido=PlantillasComunicacionTh.ConPeriodo(x.Asunto,x.Cuerpo,x.Periodo);
+  c.Asunto = contenido.Asunto; c.Cuerpo = contenido.Cuerpo;
   await db.SaveChangesAsync(ct);
  }
  public async Task Programar(Guid id, string version, DateTimeOffset fecha, int usuarioId, CancellationToken ct)
  {
   var c = await db.ThComunicaciones.Include(c => c.Destinos).ThenInclude(d => d.Empleado).SingleOrDefaultAsync(c => c.Id == id, ct) ?? throw new ReglaThException("Comunicación no encontrada.");
   if (c.Estado != "Borrador" || Convert.ToBase64String(c.Version) != version) throw new ReglaThException("La comunicación cambió o ya fue autorizada. Recarga el detalle.");
-  if (System.Text.RegularExpressions.Regex.IsMatch(c.Asunto + "\n" + c.Cuerpo, @"\[[^\]\r\n]{1,100}\]")) throw new ReglaThException("Completa los textos entre corchetes de la plantilla antes de autorizar. Puedes editar el borrador desde el detalle.");
+  foreach(var d in c.Destinos)PlantillasComunicacionTh.ValidarEnvio(PlantillasComunicacionTh.PersonalizarAsunto(c.Asunto,d.Empleado),PlantillasComunicacionTh.Personalizar(c.Cuerpo,d.Empleado));
   if (fecha < RelojTh.Ahora.AddMinutes(-1)) throw new ReglaThException("La fecha de programación debe ser actual o futura.");
   await correo.Configuracion(ct);
   foreach (var d in c.Destinos)
@@ -105,8 +107,10 @@ public class ComunicacionesTalentoService(SigavSeguridadContext db, CorreoTalent
      using var mensaje = new MimeMessage();
      mensaje.From.Add(new MailboxAddress(config.NombreRemitente, config.Remitente));
      mensaje.To.Add(destino);
-     mensaje.Subject = c.Asunto;
-     var cuerpo = new BodyBuilder { TextBody = PlantillasComunicacionTh.Personalizar(c.Cuerpo, empleado) + "\n\n" + config.NombreRemitente };
+     mensaje.Subject = PlantillasComunicacionTh.PersonalizarAsunto(c.Asunto,empleado);
+     var texto=PlantillasComunicacionTh.Personalizar(c.Cuerpo,empleado);
+     PlantillasComunicacionTh.ValidarEnvio(mensaje.Subject,texto);
+     var cuerpo = new BodyBuilder { TextBody = texto + "\n\n" + config.NombreRemitente };
      if (adjunto != null) cuerpo.Attachments.Add(c.NombreAdjunto!, adjunto, ContentType.Parse(c.TipoAdjunto!));
      mensaje.Body = cuerpo.ToMessageBody();
      d.Estado = "Enviando";

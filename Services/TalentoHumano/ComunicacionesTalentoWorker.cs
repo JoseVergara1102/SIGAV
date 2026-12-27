@@ -7,6 +7,8 @@ public class ComunicacionesTalentoWorker(IServiceScopeFactory scopes, ILogger<Co
  protected override async Task ExecuteAsync(CancellationToken stoppingToken)
  {
   using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+  try
+  {
   while (await timer.WaitForNextTickAsync(stoppingToken))
   {
    try
@@ -26,5 +28,7 @@ public class ComunicacionesTalentoWorker(IServiceScopeFactory scopes, ILogger<Co
    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
    catch (Exception ex) { logger.LogError(ex, "No se pudo procesar la cola de comunicaciones de Talento Humano."); }
   }
+  }
+  catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
  }
 }

@@ -1,0 +1,15 @@
+@model IEnumerable<Sigav.Areas.Nomina.Models.RequisitoFuncionalNm>
+@using Sigav.Areas.Nomina.Models
+@inject Sigav.Services.NavegacionService Nav
+<div class="nm-functional-list">
+@foreach(var funcion in Model)
+{
+    <details class="surface-card nm-functional-item" id="funcion-@funcion.Codigo">
+        <summary><span><strong>@funcion.Titulo</strong><small>@funcion.AlcanceActual</small></span><span class="nm-functional-state @(funcion.Estado=="Disponible"?"is-available":"")">@funcion.Estado</span></summary>
+        <div class="nm-functional-content"><h3>Alcance necesario</h3><ul>@foreach(var requisito in funcion.Requisitos){<li>@requisito</li>}</ul><h3>Evidencia para aceptar el proceso</h3><p>@funcion.Evidencia</p><p><strong>Responsable:</strong> @funcion.Responsable</p>
+        @{var acceso=CatalogoNomina.Accesos.FirstOrDefault(a=>a.Controlador==funcion.Controlador);}
+        @if(acceso!=null&&acceso.Controlador!="Guia"&&await Nav.PuedeAsync("nom."+acceso.Codigo)){<a asp-area="Nomina" asp-controller="@acceso.Controlador" asp-action="Index">Abrir la función disponible <partial name="_Icon" model='@("arrow-up-right")'/></a>}
+        </div>
+    </details>
+}
+</div>

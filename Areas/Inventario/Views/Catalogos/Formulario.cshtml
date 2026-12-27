@@ -1,0 +1,38 @@
+@model MaestroIv
+@{ViewData["Title"]=(Model.Id==0?"Nuevo registro":"Editar registro")+" · "+Iv.Maestros[Model.Tipo];}
+<div class="page-heading"><div><div class="iv-eyebrow">INVENTARIO · @Iv.Maestros[Model.Tipo].ToUpper()</div><h1>@(Model.Id==0?"Nuevo registro":"Editar registro")</h1><p>Datos consistentes para controlar tu inventario.</p></div><a asp-action="Index" asp-route-tipo="@Model.Tipo" class="btn btn-outline-secondary">Volver al catálogo</a></div>
+<form method="post" asp-action="@(Model.Id==0?"Registrar":"Editar")" class="iv-editor"><input asp-for="Id" type="hidden"/><input asp-for="Tipo" type="hidden"/><input asp-for="Version" type="hidden"/><div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<section class="surface-card iv-card"><h2>Identificación</h2><div class="iv-form-grid">
+@if(Model.Tipo=="Proveedor"){<div><label asp-for="Identificacion">NIT / identificación</label><input asp-for="Identificacion" class="form-control" required maxlength="30"/></div>}else{<div><label asp-for="Codigo">Código</label><input asp-for="Codigo" class="form-control" required maxlength="@(Model.Tipo=="Articulo"?40:Model.Tipo=="Bodega"?30:80)"/></div>}
+<div class="iv-span-two"><label asp-for="Nombre">Nombre</label><input asp-for="Nombre" class="form-control" required maxlength="@(Model.Tipo is "Articulo" or "Proveedor"?180:120)"/></div>
+@if(Model.Tipo=="Articulo"){
+<div><label asp-for="UnidadId">Unidad base de inventario</label><select asp-for="UnidadId" class="form-select" required><option value="">Seleccionar unidad</option>@foreach(DataRow r in Model.Opciones.Tables[3].Rows){if(r.S("Tipo")=="Unidad"&&(r.B("Activo")||r.I("Id")==Model.UnidadId)){<option value="@r.I("Id")">@r.S("Nombre")</option>}}</select><small class="iv-muted">Todas las cantidades se registran en esta unidad.</small></div>
+<div><label asp-for="CategoriaId">Categoría</label><select asp-for="CategoriaId" class="form-select" required><option value="">Seleccionar categoría</option>@foreach(DataRow r in Model.Opciones.Tables[3].Rows){if(r.S("Tipo")=="Categoria"&&(r.B("Activo")||r.I("Id")==Model.CategoriaId)){<option value="@r.I("Id")">@r.S("Nombre")</option>}}</select></div>
+<div><label asp-for="CodigoBarras">Código de barras</label><input asp-for="CodigoBarras" class="form-control" maxlength="60"/></div><div><label asp-for="Cum">CUM / referencia sanitaria</label><input asp-for="Cum" class="form-control" maxlength="40"/></div><div><label asp-for="Invima">Registro INVIMA</label><input asp-for="Invima" class="form-control" maxlength="60"/></div>
+<div><label asp-for="Minimo">Existencia mínima institucional</label><input asp-for="Minimo" type="number" step="0.0001" min="0" class="form-control"/></div><div><label asp-for="Maximo">Existencia máxima institucional</label><input asp-for="Maximo" type="number" step="0.0001" min="0" class="form-control"/><small class="iv-muted">Cero significa sin máximo definido.</small></div>
+<div class="iv-checks"><label><input asp-for="Lote"/> Controlar por lote</label><label><input asp-for="Vencimiento"/> Exigir fecha de vencimiento</label></div>
+<div class="iv-span-full"><h2>Ficha técnica y sanitaria</h2></div>
+<div><label asp-for="CodigoReferencia">Código de referencia</label><input asp-for="CodigoReferencia" class="form-control" maxlength="80"/></div>
+<div><label asp-for="TipoArticulo">Tipo de artículo</label><input asp-for="TipoArticulo" class="form-control" maxlength="60"/></div>
+<div><label asp-for="Clasificacion">Clasificación</label><input asp-for="Clasificacion" class="form-control" maxlength="120"/></div>
+<div><label asp-for="Fabricante">Fabricante</label><input asp-for="Fabricante" class="form-control" maxlength="120"/></div>
+<div><label asp-for="Presentacion">Presentación comercial</label><input asp-for="Presentacion" class="form-control" maxlength="120"/><small class="iv-muted">Describe el empaque; las cantidades siguen usando la unidad base.</small></div>
+<div><label asp-for="Concentracion">Concentración</label><input asp-for="Concentracion" class="form-control" maxlength="80"/></div>
+<div><label asp-for="PrincipioActivo">Principio activo</label><input asp-for="PrincipioActivo" class="form-control" maxlength="180"/></div>
+<div><label asp-for="CodigoAtc">Código ATC</label><input asp-for="CodigoAtc" class="form-control" maxlength="80"/></div>
+<div><label asp-for="VigenciaRegistro">Vigencia del registro sanitario</label><input asp-for="VigenciaRegistro" type="date" class="form-control"/></div>
+<div><label asp-for="FechaRegistroSanitario">Fecha asociada al registro sanitario</label><input asp-for="FechaRegistroSanitario" type="date" class="form-control"/><small class="iv-muted">Se conserva separada de la fecha de vencimiento.</small></div>
+<div><label asp-for="FormaFarmaceutica">Forma farmacéutica</label><input asp-for="FormaFarmaceutica" class="form-control" maxlength="250"/></div>
+<div><label asp-for="Regulado">Regulado</label><select asp-for="Regulado" class="form-select"><option value="">Sin dato</option><option value="true">Sí</option><option value="false">No</option></select></div>
+<div><label asp-for="Antibiotico">Antibiótico</label><select asp-for="Antibiotico" class="form-select"><option value="">Sin dato</option><option value="true">Sí</option><option value="false">No</option></select></div>
+<div><label asp-for="RegistroVerificado">Verificación del registro en la ficha</label><select asp-for="RegistroVerificado" class="form-select"><option value="">Sin dato</option><option value="true">Marcado como vigente</option><option value="false">Marcado como no vigente</option></select></div>
+<div class="iv-span-full iv-checks"><label><input asp-for="Refrigerado"/> Producto refrigerado</label><small class="iv-muted">Dato de la ficha técnica. Los registros de temperatura se implementarán en el proceso de recepción técnica.</small></div>
+}
+@if(Model.Tipo=="Bodega"){
+<div><label asp-for="SedeId">Sede institucional</label><select asp-for="SedeId" class="form-select"><option value="">Sin sede específica</option>@foreach(DataRow r in Model.Opciones.Tables[4].Rows){<option value="@r.I("Id")">@r.S("Nombre")</option>}</select></div>
+<div><label asp-for="DependenciaId">Dependencia institucional</label><select asp-for="DependenciaId" class="form-select"><option value="">Sin dependencia específica</option>@foreach(DataRow r in Model.Opciones.Tables[5].Rows){<option value="@r.I("Id")" data-sede="@r.I("SedeId")">@r.S("Nombre")</option>}</select></div>
+}
+@if(Model.Tipo=="Proveedor"){<div><label asp-for="Correo">Correo</label><input asp-for="Correo" class="form-control" type="email"/></div><div><label asp-for="Telefono">Teléfono</label><input asp-for="Telefono" class="form-control"/></div><div class="iv-span-two"><label asp-for="Direccion">Dirección</label><input asp-for="Direccion" class="form-control"/></div>}
+@if(Model.Tipo is "Articulo" or "Bodega"){<div class="iv-span-full"><label asp-for="Descripcion">Descripción</label><textarea asp-for="Descripcion" class="form-control" rows="3" maxlength="500"></textarea></div>}
+<div class="iv-span-full iv-checks"><label><input asp-for="Activo"/> Registro activo</label></div>
+</div></section><div class="iv-savebar"><a asp-action="Index" asp-route-tipo="@Model.Tipo" class="btn btn-outline-secondary">Cancelar</a><button class="btn btn-primary">Guardar registro</button></div></form>

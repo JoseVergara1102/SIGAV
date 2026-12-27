@@ -18,20 +18,28 @@ public class GestionLaboralService(SigavSeguridadContext db,TalentoHumanoService
  public async Task GuardarVacacion(ThVacacion x)
  {
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  await PrepararVacacion(x);await db.SaveChangesAsync();await tx.CommitAsync();
+ }
+ /// <summary>Valida y agrega el período al contexto. Quien llama abre la transacción serializable y guarda.</summary>
+ public async Task<ThVacacion> PrepararVacacion(ThVacacion x)
+ {
+  if(x.Observaciones?.Length>1000)throw new ReglaThException("Las observaciones admiten hasta 1000 caracteres.");
   await th.ExigirEmpleado(x.EmpleadoId);
   foreach(var f in new[]{x.CausacionInicio,x.CausacionFin,x.Inicio,x.Fin,x.Reintegro})Fecha(f);
   if(x.CausacionFin<x.CausacionInicio||x.Fin<x.Inicio||x.Reintegro<=x.Fin||x.DiasHabiles<=0||x.DiasHabiles>x.Fin.DayNumber-x.Inicio.DayNumber+1)throw new ReglaThException("Revisa el período de causación, los días de disfrute y el reintegro posterior a la finalización.");
   if(await db.ThVacaciones.AnyAsync(v=>v.EmpleadoId==x.EmpleadoId&&v.Estado!=EstadoNovedad.Anulada&&v.Inicio<=x.Fin&&v.Fin>=x.Inicio))throw new ReglaThException("El colaborador ya tiene vacaciones registradas que se superponen con estas fechas.");
-  db.ThVacaciones.Add(new(){EmpleadoId=x.EmpleadoId,CausacionInicio=x.CausacionInicio,CausacionFin=x.CausacionFin,Inicio=x.Inicio,Fin=x.Fin,Reintegro=x.Reintegro,DiasHabiles=x.DiasHabiles,Observaciones=x.Observaciones,RegistradoPorId=nav.UsuarioId,Fecha=RelojTh.Ahora});
-  await db.SaveChangesAsync();await tx.CommitAsync();
+  var v=new ThVacacion{EmpleadoId=x.EmpleadoId,CausacionInicio=x.CausacionInicio,CausacionFin=x.CausacionFin,Inicio=x.Inicio,Fin=x.Fin,Reintegro=x.Reintegro,DiasHabiles=x.DiasHabiles,Observaciones=x.Observaciones,RegistradoPorId=nav.UsuarioId,Fecha=RelojTh.Ahora};
+  db.ThVacaciones.Add(v);return v;
  }
  public async Task EstadoVacacion(int id,string version,bool aprobar)
  {
-  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  await using var tx=db.Database.CurrentTransaction==null?await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable):null;
+  await Sigav.Services.Tickets.ControlDependenciasTicket.Bloquear(db);
   var v=await db.ThVacaciones.SingleOrDefaultAsync(v=>v.Id==id)??throw new ReglaThException("Período no encontrado.");th.Version(v,version);
   if(aprobar){if(v.Estado!=EstadoNovedad.Pendiente)throw new ReglaThException("El período ya fue procesado.");await th.ExigirEmpleado(v.EmpleadoId);v.Estado=EstadoNovedad.Aprobada;}
   else{if(v.Estado==EstadoNovedad.Anulada)throw new ReglaThException("El período ya está anulado.");v.Estado=EstadoNovedad.Anulada;}
-  await db.SaveChangesAsync();await tx.CommitAsync();
+  await Sigav.Services.Tickets.SincronizacionGestion.DesdeLaboral(db,null,id,aprobar,nav.UsuarioId);
+  await db.SaveChangesAsync();if(tx!=null)await tx.CommitAsync();
  }
  public async Task GuardarPrestamo(ThPrestamo x)
  {

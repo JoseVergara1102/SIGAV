@@ -1,0 +1,42 @@
+@model Sigav.Areas.Nomina.Models.FormularioNominaVista
+@{
+    ViewData["Title"]=(Model.Editar?"Editar · ":"Crear · ")+Model.Titulo;
+    string Grupo(Sigav.Areas.Nomina.Models.CampoNm campo)=>campo.Grupo??(campo.Nombre switch{
+        "EpsId" or "PensionId" or "CesantiasId" or "ArlId" or "CajaId"=>"Afiliaciones",
+        "BancoId" or "MedioPagoId" or "TipoCuenta" or "Cuenta"=>"Datos de pago",
+        "Salario" or "HorasMes" or "TipoSalario" or "Periodicidad"=>"Condiciones salariales",
+        "Nacimiento" or "Correo" or "Telefono" or "Direccion" or "Municipio"=>"Contacto y datos personales",
+        "Descripcion" or "Observaciones" or "Fuente" or "Activo" or "Salarial" or "BaseSeguridadSocial" or "BasePrestaciones"=>"Información complementaria",
+        _=>"Datos principales"});
+}
+<div class="page-heading nm-page-heading"><div><div class="eyebrow con-dato">NÓMINA / @Model.Titulo</div><h1>@(Model.Editar?"Editar":"Registrar") · @Model.Titulo</h1><p>Completa la información de cada sección para continuar.</p></div><a class="btn btn-outline-secondary" asp-action="Index" asp-route-tipo="@Model.Tipo">Volver al listado</a></div>
+<form asp-action="@(Model.Editar?"Editar":"Registrar")" method="post" class="surface-card nm-form" data-nm-form>
+    <input type="hidden" name="Id" value="@Model.Registro.Id"/><input type="hidden" name="Version" value="@Convert.ToBase64String(Model.Registro.Version??[])"/>
+    <div asp-validation-summary="All" class="text-danger mb-3" role="alert"></div>
+    <div class="nm-form-progress mb-4"><progress data-nm-progress aria-label="Campos obligatorios completos" max="1" value="0"></progress><span data-nm-progress-label>Completa los campos obligatorios</span></div>
+    @foreach(var grupo in Model.Campos.GroupBy(Grupo))
+    {<section class="nm-form-section"><h2>@grupo.Key</h2><div class="nm-fields">
+    @foreach(var campo in grupo)
+    {
+        var valor=ViewData.ModelState.TryGetValue(campo.Nombre,out var estado)&&estado.AttemptedValue!=null?estado.AttemptedValue:Model.Texto(campo.Nombre);
+        var propiedad=Model.Registro.GetType().GetProperty(campo.Nombre)!;
+        var longitud=(propiedad.GetCustomAttributes(typeof(System.ComponentModel.DataAnnotations.StringLengthAttribute),true).FirstOrDefault() as System.ComponentModel.DataAnnotations.StringLengthAttribute)?.MaximumLength;
+        if(campo.Tipo=="hidden"){<input type="hidden" name="@campo.Nombre" value="@valor"/>continue;}
+        <div class="@(campo.Tipo=="textarea"?"nm-field-wide":"")">
+        @if(campo.Tipo=="checkbox"){
+            <div class="form-check mt-4"><input type="checkbox" id="nm-@campo.Nombre" name="@campo.Nombre" value="true" checked="@(Model.Valor(campo.Nombre) is true)" class="form-check-input"/><label class="form-check-label" for="nm-@campo.Nombre">@campo.Etiqueta</label><input type="hidden" name="@campo.Nombre" value="false"/></div>
+        }else{
+            <label class="form-label" for="nm-@campo.Nombre">@campo.Etiqueta @if(Model.Obligatorio(campo.Nombre)){<span aria-label="obligatorio">*</span>}</label>
+            @if(campo.Tipo=="select"){
+                <select class="form-select" id="nm-@campo.Nombre" name="@campo.Nombre" required="@Model.Obligatorio(campo.Nombre)"><option value="">Seleccionar…</option>@foreach(var opcion in campo.Opciones??[]){<option value="@opcion.Valor" selected="@(valor==opcion.Valor)">@opcion.Texto</option>}</select>
+            }else if(campo.Tipo=="textarea"){
+                <textarea class="form-control" id="nm-@campo.Nombre" name="@campo.Nombre" rows="3" maxlength="@longitud" required="@Model.Obligatorio(campo.Nombre)">@valor</textarea>
+            }else{
+                <input class="form-control" type="@(campo.Tipo=="decimal"?"number":campo.Tipo)" inputmode="@(campo.Tipo=="decimal"?"decimal":null)" step="@(campo.Tipo=="decimal"?"0.0001":campo.Tipo=="number"?"1":null)" id="nm-@campo.Nombre" name="@campo.Nombre" value="@valor" maxlength="@longitud" required="@Model.Obligatorio(campo.Nombre)"/>
+            }
+        }
+        </div>
+    }
+    </div></section>}
+    <div class="form-actions mt-4"><a class="btn btn-outline-secondary" asp-action="Index" asp-route-tipo="@Model.Tipo">Volver</a><button class="btn btn-primary" type="submit">Guardar registro</button></div>
+</form>

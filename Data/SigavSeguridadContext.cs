@@ -67,6 +67,7 @@ public partial class SigavSeguridadContext(DbContextOptions<SigavSeguridadContex
     {
         if(EspecialidadConsulta is {} especialidad)foreach(var entry in ChangeTracker.Entries().Where(e=>e.State==EntityState.Added)){switch(entry.Entity){case Sigav.Areas.ActivoFijo.Models.AfEquipo x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfProveedor x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfUbicacion x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfCategoria x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfInventario x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfImportacion x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfRepuesto x:x.Especialidad=especialidad;break;case Sigav.Areas.ActivoFijo.Models.AfContratoServicio x:x.Especialidad=especialidad;break;}}
         ChangeTracker.DetectChanges();
+        PrepararHistorialTickets();
         foreach(var cambio in ChangeTracker.Entries<Sigav.Areas.TalentoHumano.Models.ThEmpleado>().Where(e=>e.State==EntityState.Modified).ToList())
         {
             var cargo=cambio.Property(e=>e.CargoId);var dependencia=cambio.Property(e=>e.DependenciaId);

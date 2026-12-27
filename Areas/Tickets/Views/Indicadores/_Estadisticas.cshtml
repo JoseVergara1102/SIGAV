@@ -1,0 +1,21 @@
+@model EstadisticasTickets
+@{
+    var total=Math.Max(1,Model.Indicadores.Total.Total);var maxDia=Math.Max(1,Model.PorDia.Max());var maxHora=Math.Max(1,Model.PorHora.Max());
+    string Alto(int n,int max)=>(100m*n/max).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture);
+    string P(decimal? n)=>n.HasValue?n.Value.ToString("N1")+" %":"—";string H(double? m)=>m.HasValue?(m.Value/60).ToString("N1")+" h":"—";
+    var tablas=new(string Titulo,string Columna,string Ayuda,List<GrupoTicket> Filas)[]{
+        ("Atención por agente","Agente","Según el agente asignado hoy. Muestra la carga de trabajo; no es una evaluación individual.",Model.Agentes),
+        ("Dependencias que más solicitan","Dependencia","De dónde llegan los casos.",Model.Dependencias),
+        ("Personas que más solicitan","Solicitante","Útil para detectar necesidades de apoyo o capacitación.",Model.Solicitantes),
+        ("Categorías con más demanda","Área y categoría","Los temas que más se repiten.",Model.Categorias)};
+    var barras=new(string Titulo,List<GrupoTicket> Filas)[]{("Casos por estado",Model.Estados),("Casos por prioridad",Model.Prioridades),("Casos por tipo de solicitud",Model.Tipos)};
+}
+<section id="estadisticasServicio">
+<div class="insight-grid mt-4">
+<section class="surface-card"><h2>Día en que se radican</h2><p class="insight-caption">Hora de Colombia.</p><div class="insight-chart-scroll"><div class="insight-columns" role="img" aria-label="Casos radicados por día de la semana: @string.Join(", ",EstadisticasTickets.Dias.Select((d,i)=>d+" "+Model.PorDia[i]))">@for(var d=0;d<7;d++){<div class="insight-column-group"><div class="insight-column-pair"><div class="entry" style="height:@Alto(Model.PorDia[d],maxDia)%"><span>@Model.PorDia[d]</span></div></div><small>@EstadisticasTickets.Dias[d][..3]</small></div>}</div></div></section>
+<section class="surface-card"><h2>Hora en que se radican</h2><p class="insight-caption">Ayuda a definir los turnos de atención.</p><div class="insight-chart-scroll"><div class="insight-columns insight-horas" role="img" aria-label="Casos radicados por hora: @string.Join(", ",Model.PorHora.Select((n,h)=>(n,h)).Where(x=>x.n>0).Select(x=>x.h+" h "+x.n))">@for(var h=0;h<24;h++){<div class="insight-column-group"><div class="insight-column-pair"><div class="entry" style="height:@Alto(Model.PorHora[h],maxHora)%">@if(Model.PorHora[h]>0){<span>@Model.PorHora[h]</span>}</div></div><small>@h</small></div>}</div></div></section>
+@foreach(var b in barras){<section class="surface-card"><h2>@b.Titulo</h2>@foreach(var x in b.Filas){<div class="insight-bar"><span>@x.Nombre</span><meter min="0" max="@total" value="@x.Total" aria-label="@x.Total casos: @x.Nombre">@x.Total</meter><strong>@x.Total</strong></div>}@if(b.Filas.Count==0){<p>Sin casos en el período.</p>}</section>}
+</div>
+@foreach(var x in tablas){<section class="surface-card mt-4"><h2>@x.Titulo</h2><p class="insight-caption">@x.Ayuda@(x.Filas.Count>=10?" Se muestran los 10 primeros; el informe y el Excel los incluyen todos.":"")</p>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>@x.Columna</th><th>Radicados</th><th>Abiertos</th><th>Resueltos</th><th>Vencidos</th><th>Solución a tiempo</th><th>Solución promedio</th><th>Satisfacción</th></tr></thead><tbody>@foreach(var f in x.Filas){<tr><td>@f.Nombre</td><td>@f.Total</td><td>@f.Abiertos</td><td>@f.Resueltos</td><td class="@(f.Vencidos>0?"text-danger":"")">@f.Vencidos</td><td>@P(f.Sla)</td><td>@H(f.MinutosResolucion)</td><td>@(f.Satisfaccion?.ToString("N1")??"—")</td></tr>}@if(x.Filas.Count==0){<tr><td colspan="8">Sin casos en el período.</td></tr>}</tbody></table></div></section>}
+</section>

@@ -17,7 +17,7 @@ public partial class EscenarioAf
   Db.Permisos.AddRange(permisos.Select(p=>new PermisoRol{RolId=temporal.idRol,ModuloId=p.ModuloId,Consultar=p.Consultar,Crear=p.Crear,Editar=p.Editar,Eliminar=p.Eliminar,Aprobar=p.Aprobar,Anular=p.Anular,Exportar=p.Exportar,Imprimir=p.Imprimir}));
   var usuarioA=await Db.Usuarios.SingleAsync(u=>u.idCliente==Usr);usuarioA.idRol=temporal.idRol;var usuarioB=await Db.Usuarios.SingleAsync(u=>u.idCliente==UsrB);usuarioB.idRol=auxiliar.idRol;
   var tipo=await Db.TiposIdentificacion.FirstAsync(t=>t.estado);
-  var empleado=new ThEmpleado{UsuarioId=UsrB,TipoIdentificacionId=tipo.idTipoIdentificacion,NumeroIdentificacion="C"+Tag,Nombres=Prefix,Apellidos="Auxiliar",FechaIngreso=ActivoFijoService.Hoy,FechaRegistro=ActivoFijoService.Ahora,Activo=true};Db.ThEmpleados.Add(empleado);await Db.SaveChangesAsync();
+  var empleado=new ThEmpleado{UsuarioId=UsrB,TipoIdentificacionId=tipo.idTipoIdentificacion,NumeroIdentificacion=Prefix+"B",Nombres=Prefix,Apellidos="Auxiliar",FechaIngreso=ActivoFijoService.Hoy,FechaRegistro=ActivoFijoService.Ahora,Activo=true};Db.ThEmpleados.Add(empleado);await Db.SaveChangesAsync();
   int ticketId=0;
   async Task LoginB()=>await Redirect(await Post("/Cuenta/Login",new(){["usuario"]=Usuario+"B",["pass"]="123"},B,"/Cuenta/Login"),"Sesión de prueba B actualizada");
   async Task<AfMantenimiento> LeerOrden(int id){Db.ChangeTracker.Clear();return await Db.AfMantenimientos.AsNoTracking().SingleAsync(o=>o.Id==id);}
@@ -68,21 +68,26 @@ public partial class EscenarioAf
    await Redirect(await Post("/ActivoFijo/ControlSistemas/Proponer",new(){["equipoId"]=E2.ToString(),["anio"]=ActivoFijoService.Hoy.Year.ToString(),["reemplazo"]="Equipo de reemplazo",["prioridad"]="Alta",["presupuesto"]="4500000",["justificacion"]="Vida útil y costo de reparación"}),"Registra propuesta de renovación con presupuesto");
    var propuesta=await Db.Set<AfPropuestaRenovacion>().AsNoTracking().SingleAsync(p=>p.EquipoId==E2);
    var decidir=new Dictionary<string,string>{["id"]=propuesta.Id.ToString(),["version"]=V(propuesta.Version),["aprobar"]="true",["observacion"]="Presupuesto revisado"};await Post("/ActivoFijo/ControlSistemas/DecidirRenovacion",decidir);Check(await Db.Set<AfPropuestaRenovacion>().AsNoTracking().AnyAsync(p=>p.Id==propuesta.Id&&p.Estado=="Pendiente"),"Proponente no aprueba su propio presupuesto");
-   var categoria=await Db.TkCategorias.AsNoTracking().Include(c=>c.Area).FirstAsync(c=>c.Activa&&c.Area.Activa);var prioridad=await Db.TkPrioridades.FirstAsync(p=>p.Activa);var moduloTicket=await Db.Modulos.SingleAsync(m=>m.Codigo=="tk.mis");
-   Db.Permisos.Add(new(){RolId=temporal.idRol,ModuloId=moduloTicket.Id,Consultar=true,Crear=true,Editar=true});Db.TkRolesAreas.Add(new(){RolId=temporal.idRol,AreaId=categoria.AreaId,Perfil=PerfilesTicket.Solicitante,PuedeCrear=true});
+   var categoria=await Db.TkCategorias.AsNoTracking().Include(c=>c.Area).FirstAsync(c=>c.Activa&&c.Area.Activa&&c.Area.Codigo=="SIS");var prioridad=await Db.TkPrioridades.FirstAsync(p=>p.Activa);var moduloTicket=await Db.Modulos.SingleAsync(m=>m.Codigo=="tk.mis");
+   var permisoTicket=await Db.Permisos.SingleOrDefaultAsync(p=>p.RolId==temporal.idRol&&p.ModuloId==moduloTicket.Id);
+   if(permisoTicket==null)Db.Permisos.Add(new(){RolId=temporal.idRol,ModuloId=moduloTicket.Id,Consultar=true,Crear=true,Editar=true});
+   else{permisoTicket.Consultar=true;permisoTicket.Crear=true;permisoTicket.Editar=true;}
+   Db.TkRolesAreas.Add(new(){RolId=temporal.idRol,AreaId=categoria.AreaId,Perfil=PerfilesTicket.Administrador,PuedeCrear=true,PuedeAsignar=true,VerInternos=true});
    var tk=new TkTicket{Titulo=Prefix+" Ticket de equipo",Descripcion="Falla de equipo",SolicitanteId=Usr,AreaId=categoria.AreaId,CategoriaId=categoria.Id,PrioridadId=prioridad.Id,VenceRespuesta=DateTimeOffset.UtcNow.AddDays(1),VenceResolucion=DateTimeOffset.UtcNow.AddDays(2)};Db.TkTickets.Add(tk);await Db.SaveChangesAsync();ticketId=tk.Id;
    await Redirect(await Post("/ActivoFijo/ControlSistemas/Vincular",new(){["ticketId"]=ticketId.ToString(),["equipoId"]=E2.ToString()}),"Ticket autorizado se vincula al activo");
    var vinculo=await Db.Set<AfVinculoTicket>().AsNoTracking().SingleAsync(v=>v.TicketId==ticketId);
    await Redirect(await Post("/ActivoFijo/ControlSistemas/OrdenTicket",new(){["id"]=vinculo.Id.ToString(),["ticketId"]=ticketId.ToString(),["version"]=V(vinculo.Version),["colaboradorId"]=empleado.Id.ToString(),["fecha"]=ActivoFijoService.Hoy.ToString("yyyy-MM-dd"),["descripcion"]="Atender la falla del ticket"}),"Crea orden correctiva desde el ticket");
    vinculo=await Db.Set<AfVinculoTicket>().AsNoTracking().Include(v=>v.Orden).SingleAsync(v=>v.TicketId==ticketId);Check(vinculo.OrdenId.HasValue&&vinculo.Orden!.EquipoId==E2&&vinculo.Orden.UsuarioTecnicoId==UsrB,"Ticket, equipo y orden mantienen la misma relación y responsable");
-   Check((await Get("/Tickets/Casos/Detalle/"+ticketId)).Contains("Activo fijo relacionado"),"Ticket muestra acceso a su equipo y orden");
-   Check((await B.GetAsync("/ActivoFijo/ControlSistemas/Ticket?ticketId="+ticketId)).StatusCode==HttpStatusCode.NotFound,"Acceso a Activo Fijo no permite abrir tickets ajenos");
+   var detalleTicket=await Get("/Tickets/Casos/Detalle/"+ticketId);Check(detalleTicket.Contains("/ActivoFijo/Equipos/Detalle/"+E2)&&detalleTicket.Contains("/ActivoFijo/Mantenimientos/Detalle/"+vinculo.OrdenId),"Ticket muestra acceso a su equipo y orden");
+   Check((await B.GetAsync("/ActivoFijo/ControlSistemas/Ticket?ticketId="+ticketId)).IsSuccessStatusCode,"El auxiliar responsable consulta el ticket de su orden");
+   var otraCategoria=await Db.TkCategorias.AsNoTracking().FirstAsync(c=>c.Activa&&c.Area.Activa&&c.Area.Codigo=="TH");var ajeno=new TkTicket{Titulo=Prefix+" Ticket ajeno",Descripcion="Caso de otra área",SolicitanteId=Usr,AreaId=otraCategoria.AreaId,CategoriaId=otraCategoria.Id,PrioridadId=prioridad.Id,VenceRespuesta=DateTimeOffset.UtcNow.AddDays(1),VenceResolucion=DateTimeOffset.UtcNow.AddDays(2)};Db.TkTickets.Add(ajeno);await Db.SaveChangesAsync();
+   Check((await B.GetAsync("/ActivoFijo/ControlSistemas/Ticket?ticketId="+ajeno.Id)).StatusCode==HttpStatusCode.NotFound,"Acceso a Activo Fijo no permite abrir tickets ajenos");
    var scan=await A.GetAsync("/ActivoFijo/ControlSistemas/Escanear?codigo="+Uri.EscapeDataString((await Eq(E2)).Codigo));Check(scan.StatusCode==HttpStatusCode.Redirect&&scan.Headers.Location!.ToString().Contains("Detalle"),"Código de etiqueta abre la hoja de vida autorizada");
    Check((await Get("/ActivoFijo/ControlSistemas/Escanear")).Contains("Usar cámara"),"Lectura móvil ofrece cámara e ingreso manual");
    Db.ChangeTracker.Clear();usuarioB=await Db.Usuarios.SingleAsync(u=>u.idCliente==UsrB);usuarioB.idRol=coordinador.idRol;await Db.SaveChangesAsync();await LoginB();
    await Redirect(await Post("/ActivoFijo/ControlSistemas/DecidirRenovacion",decidir,B),"Otra cuenta autorizada aprueba propuesta de renovación");Check(await Db.Set<AfPropuestaRenovacion>().AnyAsync(p=>p.Id==propuesta.Id&&p.Estado=="Aprobada"&&p.AprobadorId==UsrB),"Plan de renovación conserva decisión y aprobador");
   }finally{
-   Db.ChangeTracker.Clear();if(ticketId>0){await Db.Set<AfVinculoTicket>().Where(v=>v.TicketId==ticketId).ExecuteDeleteAsync();await Db.TkTickets.Where(t=>t.Id==ticketId).ExecuteDeleteAsync();}
+   Db.ChangeTracker.Clear();await LimpiarTicketsPrueba();
    await Db.TkRolesAreas.Where(r=>r.RolId==temporal.idRol).ExecuteDeleteAsync();await Db.Permisos.Where(p=>p.RolId==temporal.idRol).ExecuteDeleteAsync();
   }
  }

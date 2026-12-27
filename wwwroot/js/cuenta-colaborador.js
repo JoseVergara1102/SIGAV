@@ -12,6 +12,7 @@
         clearTimeout(timer);
         request?.abort();
         const actual = ++revision;
+        const seleccion = cuenta.value;
         cuenta.replaceChildren(new Option('Vincular cuenta más adelante', ''));
         estado.textContent = '';
         if (!numero.value.trim() || !tipo.value) return;
@@ -27,7 +28,9 @@
                 const cuentas = await response.json();
                 if (actual !== revision) return;
                 for (const usuario of cuentas) cuenta.add(new Option(usuario.nombre, usuario.id));
-                estado.textContent = cuentas.length ? 'Cuenta encontrada con la misma identificación.' : 'No hay una cuenta disponible con esta identificación. Puedes vincularla más adelante.';
+                if (cuentas.some(usuario => String(usuario.id) === seleccion)) cuenta.value = seleccion;
+                else if (cuentas.length === 1) cuenta.value = String(cuentas[0].id);
+                estado.textContent = cuentas.length === 1 ? 'Cuenta con la misma identificación seleccionada. Revisa y guarda para vincularla.' : cuentas.length ? 'Hay varias cuentas con esta identificación. Selecciona la que corresponda.' : 'No hay una cuenta disponible con esta identificación. Puedes vincularla más adelante.';
             } catch (error) {
                 if (actual === revision && error.name !== 'AbortError') estado.textContent = 'No se pudo consultar la cuenta. Vuelve a cambiar la identificación para reintentar.';
             }

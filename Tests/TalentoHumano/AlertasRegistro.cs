@@ -8,11 +8,18 @@ public partial class EscenarioTh
  private async Task AlertasRegistro()
  {
   var fin=Hoy.AddDays(-1);
-  var contratoA=new ThContrato{EmpleadoId=EmpA,Numero=Prefix+"C1",Tipo=TipoContrato.Fijo,Inicio=Hoy.AddYears(-1),Fin=fin};
-  var contratoB=new ThContrato{EmpleadoId=EmpB,Numero=Prefix+"C2",Tipo=TipoContrato.Fijo,Inicio=Hoy.AddYears(-1),Fin=fin};
+  // Los contratos nacen en Nómina; Talento Humano los consulta desde el maestro compartido.
+  async Task<ThContrato> Contrato(int empleado,string numero)
+  {
+   var inicio=Hoy.AddYears(-1);
+   await Db.Database.ExecuteSqlInterpolatedAsync($@"INSERT sigavnomina.dbo.NmContrato(Numero,EmpresaId,EmpleadoId,TipoContratoId,CargoId,CentroCostoId,Inicio,Fin,Salario,TipoSalario,Periodicidad,HorasMes,Activo)
+    SELECT {numero},(SELECT MIN(Id) FROM sigavnomina.dbo.NmEmpresa),{empleado},(SELECT MIN(Id) FROM sigavnomina.dbo.NmCatalogo WHERE Tipo=N'tipos-contrato' AND Codigo=N'FIJO' AND Activo=1),(SELECT MIN(Id) FROM sigavnomina.dbo.NmCatalogo WHERE Tipo=N'cargos' AND Activo=1),(SELECT MIN(Id) FROM sigavnomina.dbo.NmCatalogo WHERE Tipo=N'centros-costo' AND Activo=1),{inicio},{fin},2000000,N'Ordinario',N'Quincenal',220,1");
+   return await Db.ThContratos.AsNoTracking().SingleAsync(c=>c.EmpleadoId==empleado&&c.Numero==numero);
+  }
+  Db.ChangeTracker.Clear();var contratoA=await Contrato(EmpA,Prefix+"C1");var contratoB=await Contrato(EmpB,Prefix+"C2");
   var poliza=new ThVencimiento{EmpleadoId=EmpA,Tipo=TipoVencimiento.Poliza,Nombre="Póliza "+Tag,FechaVencimiento=fin,DiasAnticipacion=30};
   var curso=new ThVencimiento{EmpleadoId=EmpB,Tipo=TipoVencimiento.CursoNormativo,Nombre="Curso "+Tag,FechaVencimiento=fin,DiasAnticipacion=30};
-  Db.AddRange(contratoA,contratoB,poliza,curso);await Db.SaveChangesAsync();
+  Db.AddRange(poliza,curso);await Db.SaveChangesAsync();
   async Task<string> Centro(HttpClient client)=>await Html(await client.GetAsync("/TalentoHumano/Alertas"));
   int Contador(string html){var bloque=Regex.Match(html,"data-code=\"th.contratos\"[^>]*>([\\s\\S]*?)</li>").Groups[1].Value;var numero=Regex.Match(bloque,"class=\"nav-count\"[^>]*>([0-9]+)");return numero.Success?int.Parse(numero.Groups[1].Value):0;}
   var inicial=await Centro(A);var total=Contador(inicial);

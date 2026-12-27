@@ -1,0 +1,9 @@
+@{Layout="/Views/Shared/_Layout.cshtml";var current=ViewContext.RouteData.Values["controller"]?.ToString();}
+<div class="iv-workspace cn-workspace" data-cn-buscar-url="@Url.Action("Buscar","Panel",new{area="Contabilidad"})">
+<nav class="iv-nav" aria-label="Procesos de Contabilidad">
+@foreach(var item in new[]{("Panel","Inicio","layout-dashboard"),("Comprobantes","Comprobantes","folder"),("Causacion","Causar factura","plus"),("Tesoreria","Recaudos y pagos","arrow-up-right"),("Cartera","Cartera","clock"),("Bancos","Bancos","building-2"),("Diferidos","Diferidos","history"),("Periodos","Periodos y cierre","lock-keyhole"),("Reportes","Informes","chart-no-axes-combined"),("Impuestos","Impuestos","badge-check"),("Cuentas","Plan de cuentas","list-tree"),("Terceros","Terceros","users"),("Catalogos","Catálogos","sliders-horizontal"),("Integracion","Integración","panels-top-left"),("Auditoria","Auditoría","shield-check"),("Guia","Guía","circle-help")})
+{<a asp-area="Contabilidad" asp-controller="@item.Item1" asp-action="Index" class="@(current==item.Item1?"active":"")" aria-current="@(current==item.Item1?"page":null)"><partial name="_Icon" model="item.Item3"/><span>@item.Item2</span></a>}
+</nav>
+@RenderBody()
+</div>
+@section Scripts{<script src="~/js/contabilidad.js" asp-append-version="true"></script>@await RenderSectionAsync("Scripts",required:false)}

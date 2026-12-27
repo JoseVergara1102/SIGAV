@@ -1,0 +1,14 @@
+@{ViewData["Title"]="Guía de Contabilidad";}
+<div class="page-heading"><div><div class="iv-eyebrow">CONTABILIDAD · AYUDA</div><h1>Guía de Contabilidad</h1><p>Cómo se trabaja y qué controla el sistema.</p></div></div>
+<div class="iv-grid-two">@foreach(var g in new[]{
+("Registrar","Crea un borrador, corrige las observaciones y contabilízalo. El número se asigna al contabilizar. Un comprobante contabilizado no se edita: se reversa con motivo y fecha."),
+("Facturas de proveedor","En Causar factura eliges conceptos. SIGAV calcula IVA y retenciones con las tarifas del catálogo y evita registrar dos veces la misma factura."),
+("Recaudos y pagos","Selecciona el tercero y sus documentos con saldo. Un abono no puede superar el saldo. Lo que no tenga factura se registra como anticipo."),
+("Conciliar bancos","Crea la conciliación del mes, pega el extracto y usa el cruce automático. Solo cruza coincidencias únicas; lo demás se selecciona a mano. Se cierra con diferencia cero."),
+("Cerrar el mes","Periodos y cierre muestra lo que falta: borradores, hechos sin contabilizar, diferidos y meses anteriores. Con los doce meses cerrados se genera el cierre anual."),
+("Integración","Cada módulo entrega un hecho con una clave única. Si ya está en el libro, incluso en el histórico cargado, no se repite. Si falta una cuenta, queda en error con la explicación."),
+("Histórico","Los comprobantes importados son de solo lectura mientras el libro oficial siga en el sistema de origen. Los textos de recibos y glosas se cargan sin datos de pacientes."),
+("Fuera de este módulo","Presupuesto, facturación electrónica, reportes a Supersalud y cálculo de depreciación. La exógena es preparatoria: valida los formatos contra la resolución vigente.")}){<section class="surface-card iv-card"><h2>@g.Item1</h2><p class="mb-0">@g.Item2</p></section>}</div>
+<section class="surface-card iv-card"><h2>Contrato de integración</h2><p>Los importes son positivos. La regla decide las cuentas, salvo que el componente envíe <code>Cuenta</code> y <code>Lado</code>.</p><pre class="cn-json">[{"Origen":"Asistencial","Hecho":"FA","Clave":"CCV123","Fecha":"2026-11-10",
+  "Tercero":{"Tipo":"NIT","Identificacion":"900000001","Nombre":"Entidad pagadora"},"Detalle":"Factura CCV123",
+  "Componentes":[{"Componente":"Servicio","Clave":"01","Valor":150000,"Centro":"1105","DocRef":"CCV123","FechaRef":"2026-11-10","Vence":"2026-12-10"}]}]</pre></section>

@@ -83,6 +83,15 @@ public class SistemaParametros:IRegistroTicket
 }
 public class TkTicket:IRegistroTicket
 {
+    public int? TipoSolicitudId {get;set;}
+    public TkTipoSolicitud? TipoSolicitud {get;set;}
+    [Range(1,3)] public int Impacto {get;set;}=2;
+    [Range(1,3)] public int Urgencia {get;set;}=2;
+    public bool RiesgoAsistencial {get;set;}
+    public DateTimeOffset? Recibido {get;set;}
+    public int? RecibidoPorId {get;set;}
+    public int? RespuestaObjetivoMinutos {get;set;}
+    public int? ResolucionObjetivoMinutos {get;set;}
     public int Id {get;set;}
     [NotMapped] public string Codigo=>$"TK-{Creado.Year}-{Id:D7}";
     [Required,StringLength(180)] public string Titulo {get;set;}="";
@@ -129,6 +138,8 @@ public class TkMensaje
 }
 public class TkEvento
 {
+    [StringLength(30)] public string? EstadoAnterior {get;set;}
+    [StringLength(30)] public string? EstadoNuevo {get;set;}
     public int Id {get;set;}
     public int TicketId {get;set;}
     public TkTicket Ticket {get;set;}=null!;

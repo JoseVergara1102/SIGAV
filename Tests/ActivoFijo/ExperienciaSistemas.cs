@@ -7,7 +7,7 @@ public partial class EscenarioAf
   foreach(var modulo in new[]{"Sistemas","Equipos","Mantenimientos","Incidencias","Licencias","Documentos","Reportes","BackupsNas","GestionInformacion","Documentacion"})
   {
    var html=await Get("/ActivoFijo/"+modulo);
-   Check(html.Contains("Espacio de trabajo")&&html.Contains("Ayuda de este proceso"),"Navegación contextual en "+modulo);
+   Check(html.Contains("Herramientas de Sistemas")&&html.Contains("Ayuda de este proceso"),"Navegación contextual en "+modulo);
    if(modulo is "Incidencias" or "Licencias" or "Documentos")Check(html.Contains("af-process-stats"),"Indicadores del conjunto consultado en "+modulo);
    if(modulo=="Mantenimientos")Check(html.Contains("af-maintenance-toolbar")&&html.Contains("id=\"alcanceOrdenes\"")&&html.Contains("id=\"estadoOrdenes\""),"Mantenimiento unifica alcance, estado y acciones");
    if(modulo=="Reportes")Check(html.Contains("data-report-form")&&html.Contains("data-report-filter")&&html.Contains("data-report-context"),"Reportes preparados para filtros dinámicos");

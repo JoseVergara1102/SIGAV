@@ -25,6 +25,21 @@ void Check(bool ok, string texto) { if (!ok) throw new Exception(texto); Console
 async Task Rechaza(Func<Task> accion, string texto) { try { await accion(); } catch (ReglaThException) { Console.WriteLine("OK: " + texto); return; } throw new Exception(texto); }
 var entrada = new ComunicacionEntrada { Tipo = "nomina", Asunto = "Nómina", Cuerpo = "Hola, {nombre}.", EmpleadoId = 1 };
 Check(PlantillasComunicacionTh.Todas.Length == 12, "Hay plantillas para las doce categorías solicitadas");
+var personaEjemplo=new ThEmpleado{Nombres="María",Apellidos="Pérez"};
+Check(PlantillasComunicacionTh.Personalizar("Información del período.",personaEjemplo)=="Hola, María Pérez.\n\nInformación del período.","El saludo carga el nombre completo sin escribir marcadores");
+Check(PlantillasComunicacionTh.Personalizar("Hola, {NOMBRE}. Tu información.",personaEjemplo)=="Hola, María Pérez. Tu información.","Borradores anteriores reconocen NOMBRE en mayúsculas sin duplicar el saludo");
+Check(PlantillasComunicacionTh.PersonalizarAsunto("Información de {Nombre}",personaEjemplo)=="Información de María Pérez","El asunto también carga el nombre real");
+Check(PlantillasComunicacionTh.Meses.SequenceEqual(new[]{"Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"}),"Se ofrecen los doce meses del año sin restringir el período actual");
+foreach(var plantilla in PlantillasComunicacionTh.Todas)PlantillasComunicacionTh.ValidarEnvio(plantilla.Asunto,PlantillasComunicacionTh.Personalizar(plantilla.Cuerpo,personaEjemplo));
+Check(PlantillasComunicacionTh.Todas.All(p=>!p.Cuerpo.Contains('{')&&!p.Cuerpo.Contains('[')&&!p.Asunto.Contains('[')),"Las plantillas nuevas no presentan marcadores pendientes");
+foreach(var mes in PlantillasComunicacionTh.Meses){var contenido=PlantillasComunicacionTh.ConPeriodo("Comprobante","Tu información",mes);Check(contenido.Asunto.EndsWith(" · "+mes)&&PlantillasComunicacionTh.LeerPeriodo(contenido.Cuerpo)==mes,"Período libre: "+mes);}
+var libre=PlantillasComunicacionTh.ConPeriodo("Comprobante","Tu información","Primera quincena de febrero 2027");
+var repetido=PlantillasComunicacionTh.ConPeriodo(libre.Asunto,libre.Cuerpo,"Primera quincena de febrero 2027");
+Check(libre==repetido,"El guardado y la vista previa no duplican el período");
+var cambiadoPeriodo=PlantillasComunicacionTh.ConPeriodo(libre.Asunto,libre.Cuerpo,"Diciembre");
+Check(cambiadoPeriodo.Asunto=="Comprobante · Diciembre"&&cambiadoPeriodo.Cuerpo=="Período: Diciembre\n\nTu información","Cambiar el período conserva el mensaje y reemplaza el anterior");
+await Rechaza(()=>{PlantillasComunicacionTh.ValidarEnvio("Asunto","Hola, {CARGO}.");return Task.CompletedTask;},"No se autoriza un marcador desconocido sin resolver");
+await Rechaza(()=>{PlantillasComunicacionTh.ConPeriodo("Asunto","Texto","Enero\nBcc: otro");return Task.CompletedTask;},"El período no permite introducir cabeceras ni saltos de línea");
 foreach (var p in PlantillasComunicacionTh.Todas.Where(p => p.Individual))
  await Rechaza(() => { ComunicacionesTalentoService.Validar(new() { Tipo = p.Codigo, Asunto = "Asunto", Cuerpo = "Texto", Grupo = true }); return Task.CompletedTask; }, $"{p.Nombre} rechaza envíos grupales");
 entrada.Asunto = "Asunto\r\nBcc: otro@example.invalid";
@@ -83,6 +98,12 @@ try
  var grupo = await Crear(grupo: true); await Autorizar(grupo); var inicioGrupo = transporte.Mensajes.Count; await service.Procesar(grupo.Id, CancellationToken.None);
  Check(grupo.Destinos.Count == 2 && transporte.Mensajes.Count == inicioGrupo + 2 && transporte.Mensajes.TakeLast(2).All(m => m.To.Mailboxes.Count() == 1 && m.Cc.Count == 0 && m.Bcc.Count == 0), "Los grupos generan mensajes separados y ocultan otros destinatarios");
  Check(transporte.Mensajes[^2].TextBody!.Contains("Uno Prueba") && transporte.Mensajes[^1].TextBody!.Contains("Dos Prueba"), "El saludo se personaliza por colaborador");
+var mensualId=await service.Crear(new(){Tipo="nomina",EmpleadoId=uno.Id,Asunto="Información de {NOMBRE}",Cuerpo="Tu información de nómina.",Periodo="Febrero"},actor.idCliente,CancellationToken.None);
+var mensual=await db.ThComunicaciones.Include(c=>c.Destinos).SingleAsync(c=>c.Id==mensualId);await Autorizar(mensual);await service.Procesar(mensual.Id,CancellationToken.None);
+Check(transporte.Mensajes[^1].Subject=="Información de Uno Prueba · Febrero"&&transporte.Mensajes[^1].TextBody!.Replace("\r\n","\n").StartsWith("Hola, Uno Prueba.\n\nPeríodo: Febrero")&&!transporte.Mensajes[^1].TextBody!.Contains("{NOMBRE}"),"El transporte recibe nombre real y mes libre en asunto y mensaje");
+var grupoNuevoId=await service.Crear(new(){Tipo="comunicados",Grupo=true,DependenciaId=dep.Id,Asunto="Información mensual",Cuerpo="Mensaje general",Periodo="Diciembre"},actor.idCliente,CancellationToken.None);
+var grupoNuevo=await db.ThComunicaciones.Include(c=>c.Destinos).SingleAsync(c=>c.Id==grupoNuevoId);await Autorizar(grupoNuevo);await service.Procesar(grupoNuevo.Id,CancellationToken.None);
+Check(transporte.Mensajes[^2].TextBody!.StartsWith("Hola, Uno Prueba.")&&transporte.Mensajes[^1].TextBody!.StartsWith("Hola, Dos Prueba.")&&transporte.Mensajes.TakeLast(2).All(m=>m.Subject?.EndsWith("Diciembre")==true),"Un grupo sin marcadores recibe saludos distintos con el mismo período");
  using var pdf = new MemoryStream(Encoding.ASCII.GetBytes("%PDF-1.4\n%%EOF"));
  var archivo = new FormFile(pdf, 0, pdf.Length, "Adjunto", "nomina.pdf");
  var conAdjunto = await Crear("nomina", archivo); await Autorizar(conAdjunto); await service.Procesar(conAdjunto.Id, CancellationToken.None);
@@ -136,7 +157,9 @@ try
  Check((await Render("Index", new ComunicacionLista { Comunicaciones = [conAdjunto], Total = 1, Pagina = 1 })).Contains("Revisar / historial"), "El historial renderiza sus acciones");
  var crearHtml = await Render("Crear", new ComunicacionEntrada { EmpleadoId = uno.Id, Asunto = "Asunto", Cuerpo = "Texto" });
  Check(crearHtml.Contains("colaborador-") && crearHtml.Contains("__RequestVerificationToken") && crearHtml.Contains("multipart/form-data"), "El formulario incorpora buscador, protección CSRF y adjunto");
+ Check(crearHtml.Contains("mesesComunicacion")&&PlantillasComunicacionTh.Meses.All(m=>crearHtml.Contains("value=\""+m+"\""))&&crearHtml.Contains("data-editor-preview"),"El formulario ofrece enero a diciembre, período libre y vista previa");
  Check((await Render("Detalle", editable)).Contains("Destinatarios e historial"), "El detalle renderiza destinatarios y seguimiento");
+ Check((await Render("Detalle",grupoNuevo)).Contains("data-preview-recipient"),"El detalle permite revisar el mensaje de cada colaborador del grupo");
  Check((await Render("Editar", new ComunicacionEdicion { Id = editable.Id, Version = Convert.ToBase64String(editable.Version), Asunto = "Texto <script>alert(1)</script>", Cuerpo = "Mensaje" })).Contains("&lt;script&gt;"), "El editor escapa contenido HTML del asunto");
  services.GetRequiredService<IHttpContextAccessor>().HttpContext!.Items["Sigav.RolId"] = await db.Roles.Where(r => r.nombre == "Usuario").Select(r => r.idRol).SingleAsync(); nav.Invalidar();
  Check(!await nav.PuedeAsync("th.comunicaciones", AccionPermiso.Aprobar), "El rol Usuario no recibe permiso para autorizar comunicaciones");

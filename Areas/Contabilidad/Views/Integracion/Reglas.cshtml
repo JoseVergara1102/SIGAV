@@ -1,0 +1,4 @@
+@model ListaCn
+@{ViewData["Title"]=Model.Titulo;}
+<partial name="_EncabezadoCn" model="Model"/><partial name="_MensajesCn"/><partial name="_Navegacion"/>
+<section class="surface-card iv-card"><partial name="_TablaCn" model='new TablaCn{Filas=Model.Filas,Columna="Hecho",Enlace=r=>Url.Action("Regla",new{id=r.I("_Id")})}'/></section>

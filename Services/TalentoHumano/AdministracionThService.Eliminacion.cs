@@ -16,10 +16,10 @@ public partial class AdministracionThService
   async Task Visitar(object x)
   {
    if(!vistos.Add(x.GetType().Name+":"+IdTexto(x)))return;if(vistos.Count>20000)throw new ReglaThException("La eliminación afecta más de 20000 registros. Divide la operación.");
-   foreach(var fk in Meta(x.GetType()).GetReferencingForeignKeys().Where(f=>InicializadorTalentoIntegral.Tipos.Contains(f.DeclaringEntityType.ClrType)))
+   foreach(var fk in Meta(x.GetType()).GetReferencingForeignKeys().Where(f=>InicializadorTalentoIntegral.Tipos.Contains(f.DeclaringEntityType.ClrType)||f.DeclaringEntityType.ClrType==typeof(Sigav.Areas.Tickets.Models.TkGestionLaboral)))
    {
     var condiciones=fk.Properties.Select((p,i)=>new{p.Name,Valor=fk.PrincipalKey.Properties[i].PropertyInfo!.GetValue(x)}).ToDictionary(p=>p.Name,p=>p.Valor);
-    if((await Consultar(fk.DeclaringEntityType.ClrType,condiciones,limite:1)).Count>0)throw new ReglaThException("El registro tiene información relacionada de Talento Humano integral que debe conservarse. Utiliza la desactivación o gestiona la relación desde su proceso autorizado.");
+    if((await Consultar(fk.DeclaringEntityType.ClrType,condiciones,limite:1)).Count>0)throw new ReglaThException("El registro tiene información relacionada de Talento Humano integral o de la ticketera que debe conservarse. Utiliza la desactivación o gestiona la relación desde su proceso autorizado.");
    }
    if(x is not Sede and not Dependencia)foreach(var fk in Meta(x.GetType()).GetReferencingForeignKeys().Where(f=>Tipos.Any(t=>t.Entidad==f.DeclaringEntityType.ClrType)))
    {
@@ -61,6 +61,12 @@ public partial class AdministracionThService
    var antes=JsonSerializer.Serialize(new{e.Codigo,e.Nombre,e.ResponsableId,Estado=e.Estado.ToString(),Responsable=custodio,Ubicacion=e.Ubicacion.Descripcion});e.ResponsableId=null;e.Responsable=null;if(e.Estado==EstadoEquipo.Asignado)e.Estado=EstadoEquipo.FueraServicio;e.Actualizado=RelojTh.Ahora;
    db.AfMovimientos.Add(new(){EquipoId=e.Id,Tipo=TipoMovimientoAf.Actualizacion,Motivo="Desvinculación de custodio por eliminación administrativa del colaborador.",Antes=antes,Despues=JsonSerializer.Serialize(new{e.Codigo,e.Nombre,e.ResponsableId,Estado=e.Estado.ToString(),Responsable="Sin responsable",Ubicacion=e.Ubicacion.Descripcion}),UsuarioId=nav.UsuarioId,Fecha=RelojTh.Ahora});
   }
-  foreach(var x in plan.Registros){AuditarAuxiliares(x,"Deleted");db.Remove(x);}await db.SaveChangesAsync();await tx.CommitAsync();foreach(var documento in plan.Registros.OfType<ThDocumento>())RetirarArchivo(documento);
+  // Retirar un contrato renueva la versión de la persona en el maestro compartido. Las personas se eliminan al final,
+  // con la versión releída dentro de esta misma transacción; la huella ya confirmó que nadie más las modificó.
+  foreach(var x in plan.Registros.Where(x=>x is not ThEmpleado)){AuditarAuxiliares(x,"Deleted");db.Remove(x);}await db.SaveChangesAsync();
+  var personasRetiradas=plan.Registros.OfType<ThEmpleado>().ToList();
+  foreach(var e in personasRetiradas){await db.Entry(e).ReloadAsync();AuditarAuxiliares(e,"Deleted");db.Remove(e);}
+  if(personasRetiradas.Count>0)await db.SaveChangesAsync();
+  await tx.CommitAsync();foreach(var documento in plan.Registros.OfType<ThDocumento>())RetirarArchivo(documento);
  }
 }

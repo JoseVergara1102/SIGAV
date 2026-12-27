@@ -1,10 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Sigav.Security;
-using Sigav.Services;
 namespace Sigav.Areas.ActivoFijo.Controllers;
-[Area("ActivoFijo"), Modulo("af.dashboard")]
-public class PanelController(NavegacionService nav) : Controller
+// Activo fijo no tiene dashboard propio: los enlaces anteriores abren el panel del área autorizada.
+[Area("ActivoFijo")]
+public class PanelController : Controller
 {
-    [HttpGet] public async Task<IActionResult> Index() => View(await nav.EntornoAsync());
+    [HttpGet,AccesoSesion] public IActionResult Index()=>RedirectToAction("Abrir","Home",new{area="",modulo="af"});
 }
-

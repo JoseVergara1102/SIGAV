@@ -11,12 +11,14 @@ SET XACT_ABORT ON;
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThSolicitudDocumento_Insertar @Detalle nvarchar(max),@DocumentoId int,@EmpleadoId int,@Estado nvarchar(20),@Fecha datetimeoffset,@Respuesta nvarchar(500),@TicketId int,@Tipo nvarchar(100)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- INSERT dbo.[ThSolicitudDocumento] ([Detalle],[DocumentoId],[EmpleadoId],[Estado],[Fecha],[Respuesta],[TicketId],[Tipo]) OUTPUT INSERTED.[Id],INSERTED.[Version] VALUES (@Detalle,@DocumentoId,@EmpleadoId,@Estado,@Fecha,@Respuesta,@TicketId,@Tipo);
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[ThSolicitudDocumento] ([Detalle],[DocumentoId],[EmpleadoId],[Estado],[Fecha],[Respuesta],[TicketId],[Tipo]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Detalle,@DocumentoId,@EmpleadoId,@Estado,@Fecha,@Respuesta,@TicketId,@Tipo); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThSolicitudDocumento_Actualizar @Id int,@Detalle nvarchar(max),@DocumentoId int,@EmpleadoId int,@Estado nvarchar(20),@Fecha datetimeoffset,@Respuesta nvarchar(500),@TicketId int,@Tipo nvarchar(100),@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- UPDATE dbo.[ThSolicitudDocumento] SET [Detalle]=@Detalle,[DocumentoId]=@DocumentoId,[EmpleadoId]=@EmpleadoId,[Estado]=@Estado,[Fecha]=@Fecha,[Respuesta]=@Respuesta,[TicketId]=@TicketId,[Tipo]=@Tipo OUTPUT INSERTED.[Version] WHERE [Id]=@Id AND [Version]=@Version_Original;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[ThSolicitudDocumento] SET [Detalle]=@Detalle,[DocumentoId]=@DocumentoId,[EmpleadoId]=@EmpleadoId,[Estado]=@Estado,[Fecha]=@Fecha,[Respuesta]=@Respuesta,[TicketId]=@TicketId,[Tipo]=@Tipo OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThSolicitudDocumento_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN
@@ -26,12 +28,14 @@ END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkArea_Insertar @Activa bit,@Codigo nvarchar(30),@DependenciaId int,@Nombre nvarchar(100)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- INSERT dbo.[TkArea] ([Activa],[Codigo],[DependenciaId],[Nombre]) OUTPUT INSERTED.[Id],INSERTED.[Version] VALUES (@Activa,@Codigo,@DependenciaId,@Nombre);
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[TkArea] ([Activa],[Codigo],[DependenciaId],[Nombre]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Activa,@Codigo,@DependenciaId,@Nombre); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkArea_Actualizar @Id int,@Activa bit,@Codigo nvarchar(30),@DependenciaId int,@Nombre nvarchar(100),@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- UPDATE dbo.[TkArea] SET [Activa]=@Activa,[Codigo]=@Codigo,[DependenciaId]=@DependenciaId,[Nombre]=@Nombre OUTPUT INSERTED.[Version] WHERE [Id]=@Id AND [Version]=@Version_Original;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[TkArea] SET [Activa]=@Activa,[Codigo]=@Codigo,[DependenciaId]=@DependenciaId,[Nombre]=@Nombre OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkArea_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN
@@ -41,12 +45,14 @@ END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkCategoria_Insertar @Activa bit,@AreaId int,@Ayuda nvarchar(500),@Nombre nvarchar(120),@ServicioCodigo nvarchar(50)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- INSERT dbo.[TkCategoria] ([Activa],[AreaId],[Ayuda],[Nombre],[ServicioCodigo]) OUTPUT INSERTED.[Id],INSERTED.[Version] VALUES (@Activa,@AreaId,@Ayuda,@Nombre,@ServicioCodigo);
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[TkCategoria] ([Activa],[AreaId],[Ayuda],[Nombre],[ServicioCodigo]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Activa,@AreaId,@Ayuda,@Nombre,@ServicioCodigo); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkCategoria_Actualizar @Id int,@Activa bit,@AreaId_Original int,@Ayuda nvarchar(500),@Nombre nvarchar(120),@ServicioCodigo nvarchar(50),@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- UPDATE dbo.[TkCategoria] SET [Activa]=@Activa,[Ayuda]=@Ayuda,[Nombre]=@Nombre,[ServicioCodigo]=@ServicioCodigo OUTPUT INSERTED.[Version] WHERE [Id]=@Id AND [Version]=@Version_Original;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[TkCategoria] SET [Activa]=@Activa,[Ayuda]=@Ayuda,[Nombre]=@Nombre,[ServicioCodigo]=@ServicioCodigo OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkCategoria_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN

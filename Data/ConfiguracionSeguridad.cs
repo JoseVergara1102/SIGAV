@@ -14,6 +14,7 @@ public static class ConfiguracionSeguridad
             o.Filters.Add<Sigav.Security.PermisoFiltro>();
             o.Filters.Add<Sigav.Services.Calidad.CalidadExceptionFilter>();
             o.Filters.Add<Sigav.Services.Tickets.TicketExceptionFilter>();
+            o.Filters.Add<Sigav.Services.Contabilidad.ContabilidadExceptionFilter>();
         });
         services.AddHttpContextAccessor();
         services.AddScoped<Sigav.Services.AccesosUsuarioService>();
@@ -32,6 +33,7 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.ActivoFijo.ArchivoActivoService>();
         services.AddScoped<Sigav.Services.ActivoFijo.ImportacionActivoService>();
         services.AddScoped<Sigav.Services.ActivoFijo.PanelSistemasService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.GestionEspecialidadService>();
         services.AddScoped<Sigav.Services.ActivoFijo.RevisionTecnologicaService>();
         services.AddScoped<Sigav.Services.ActivoFijo.CostosActivosService>();
         services.AddScoped<Sigav.Services.NavegacionService>();
@@ -58,9 +60,21 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.TalentoHumano.ExcelThService>();
         services.AddScoped<Sigav.Services.TalentoHumano.ImportacionAusenciasService>();
         services.AddScoped<Sigav.Services.TalentoHumano.ImportacionColaboradoresService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.OrigenNominaService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.SalariosTalentoService>();
         services.AddScoped<Sigav.Services.TalentoHumano.PortalThService>();
         services.AddScoped<Sigav.Services.TalentoHumano.ThExceptionFilter>();
         services.AddDbContext<SigavSeguridadContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavSeguridadContext")));
+        services.AddDbContext<SigavNominaContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavNominaContext")));
+        services.AddDbContext<SigavInventarioContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavInventarioContext")));
+        services.AddDbContext<SigavContabilidadContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavContabilidadContext")));
+        services.AddScoped<Sigav.Services.Inventario.InventarioService>();
+        services.AddScoped<Sigav.Services.Contabilidad.ContabilidadService>();
+        services.AddScoped<Sigav.Services.Nomina.NominaService>();
+        services.AddScoped<Sigav.Services.Nomina.NominaSp>();
+        services.AddScoped<Sigav.Services.Nomina.ImportacionOrigenService>();
+        services.AddScoped<Sigav.Services.Nomina.IntegracionTalentoService>();
+        services.AddScoped<Sigav.Services.Nomina.PreparacionNominaService>();
         services.AddScoped<SesionEventos>();
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
         {

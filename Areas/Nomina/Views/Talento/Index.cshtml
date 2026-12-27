@@ -1,0 +1,43 @@
+@model Sigav.Areas.Nomina.Models.IntegracionTalentoVista
+@using System.Data
+@inject Sigav.Services.NavegacionService Nav
+@{
+    ViewData["Title"] = "Información de Talento Humano";
+    var contratos = await Nav.PuedeAsync("nom.contratos", Sigav.Models.Navegacion.AccionPermiso.Editar);
+    string Texto(object valor) => valor is DBNull ? "—" : valor is DateTime fecha ? fecha.ToString("dd/MM/yyyy") : valor is DateTimeOffset hora ? hora.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm") : valor is decimal numero ? numero.ToString("N2") : valor.ToString() ?? "—";
+}
+<div class="page-heading"><div><div class="eyebrow">NÓMINA / PERSONAS Y CONTRATOS</div><h1>Información de Talento Humano</h1><p>Reutiliza los datos del personal y revisa los soportes para preparar la nómina.</p></div><a class="btn btn-outline-primary" asp-controller="Panel" asp-action="Index">Inicio de Nómina</a></div>
+<partial name="_Mensajes" />
+@if(Model.Error is not null){<div class="alert alert-warning" role="alert">@Model.Error</div>}
+else if(Model.EmpleadoId is null)
+{
+    var resumen = Model.Datos.Tables[0].Rows[0];
+    var filas = Model.Datos.Tables[1].Rows.Cast<DataRow>().ToList();
+    <section class="nm-metrics" aria-label="Personal compartido"><article><span>Colaboradores</span><strong>@resumen["Total"]</strong></article><article><span>Identificación o nombres por revisar</span><strong>@Texto(resumen["PorRevisar"] is DBNull ? 0 : resumen["PorRevisar"])</strong></article></section>
+    <form method="get" class="d-flex gap-2 mb-3"><input class="form-control" type="search" name="q" value="@Model.Q" maxlength="150" placeholder="Nombre o identificación" aria-label="Buscar colaborador"/><button class="btn btn-outline-primary">Buscar</button></form>
+    <div class="surface-card table-responsive"><table class="table align-middle"><thead><tr><th>Identificación</th><th>Colaborador</th><th>Cargo / dependencia</th><th>Estado</th><th>En Nómina</th><th>Acción</th></tr></thead><tbody>
+    @foreach(var fila in filas.Take(20)){
+        <tr><td>@fila["TipoIdentificacion"] @fila["Identificacion"]</td><td>@fila["Nombres"] @fila["Apellidos"]</td><td>@Texto(fila["Cargo"])<small class="d-block text-muted">@Texto(fila["Dependencia"])</small></td><td>@((bool)fila["Activo"] ? "Activo" : "Inactivo")</td><td>@(fila["NominaId"] is not DBNull ? "Registrado" : !(bool)fila["Valido"] ? "Revisar datos" : "Por incorporar")</td><td><a class="btn btn-sm btn-outline-primary" asp-route-empleadoId="@fila["Id"]">Revisar información</a></td></tr>
+    }
+    </tbody></table>@if(filas.Count==0){<p class="p-4">No hay colaboradores para esta búsqueda.</p>}</div>
+    <nav class="d-flex gap-3 mt-3" aria-label="Páginas de colaboradores">@if(Model.Pagina>1){<a asp-route-q="@Model.Q" asp-route-pagina="@(Model.Pagina-1)">Anterior</a>}<span>Página @Model.Pagina</span>@if(filas.Count>20){<a asp-route-q="@Model.Q" asp-route-pagina="@(Model.Pagina+1)">Siguiente</a>}</nav>
+}
+else
+{
+    var persona = Model.Datos.Tables[0].Rows[0];
+    <div class="surface-card p-4 mb-4"><h2>@persona["Nombres"] @persona["Apellidos"]</h2><p>@persona["TipoIdentificacion"] @persona["Identificacion"] · @Texto(persona["Cargo"]) · @Texto(persona["Dependencia"])</p><p>Contacto: @Texto(persona["Correo"]) · @Texto(persona["Telefono"])</p>
+    <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-secondary" asp-action="Index">Volver a colaboradores</a>
+    @if(persona["NominaId"] is not DBNull){<a class="btn btn-outline-primary" asp-controller="Empleados" asp-action="Editar" asp-route-id="@persona["NominaId"]">Consultar empleado en Nómina</a>}
+    </div></div>
+    <section class="mb-4"><h2 class="h4">Contratos de Talento Humano</h2><div class="surface-card table-responsive"><table class="table align-middle"><thead><tr><th>Contrato</th><th>Tipo</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
+    @foreach(DataRow fila in Model.Datos.Tables[1].Rows){<tr><td>@fila["Numero"]</td><td>@fila["Tipo"]</td><td>@Texto(fila["Inicio"])</td><td>@Texto(fila["Fin"])</td><td>@fila["Estado"]</td><td>
+    @if(contratos && fila["NominaId"] is not DBNull){
+        <a class="btn btn-sm btn-primary" asp-controller="Contratos" asp-action="DesdeTalento" asp-route-empleadoId="@Model.EmpleadoId" asp-route-contratoId="@fila["Id"]">Consultar contrato</a>
+    }</td></tr>}
+    </tbody></table>@if(Model.Datos.Tables[1].Rows.Count==0){<p class="p-4">Sin contratos registrados en Talento Humano.</p>}</div></section>
+    
+    @foreach(var seccion in new[]{(2,"Salario de referencia", "Confirma la fecha de vigencia antes de aplicar este valor al contrato."),(3,"Ausencias aprobadas", "Revisa las horas y su incidencia en el periodo de nómina."),(4,"Vacaciones aprobadas", "Revisa el disfrute y reintegro antes de registrar el movimiento."),(5,"Préstamos y libranzas aprobados", "El saldo descuenta los abonos vigentes registrados en Talento Humano. Concilia las obligaciones existentes en Nómina antes de registrarlas.")}){
+        var tabla = Model.Datos.Tables[seccion.Item1];
+        <section class="mb-4"><h2 class="h4">@seccion.Item2</h2><p class="text-muted">@seccion.Item3</p><div class="surface-card table-responsive"><table class="table"><thead><tr>@foreach(DataColumn columna in tabla.Columns){<th>@(columna.ColumnName switch {"SalarioBase"=>"Salario base","VigenteDesde"=>"Vigente desde","DiasHabiles"=>"Días hábiles","MontoTotal"=>"Monto total","ValorCuota"=>"Valor cuota","InicioDescuento"=>"Inicio descuento",_=>columna.ColumnName})</th>}</tr></thead><tbody>@foreach(DataRow fila in tabla.Rows){<tr>@foreach(var valor in fila.ItemArray){<td>@Texto(valor!)</td>}</tr>}</tbody></table>@if(tabla.Rows.Count==0){<p class="p-4">Sin registros disponibles.</p>}</div></section>
+    }
+}

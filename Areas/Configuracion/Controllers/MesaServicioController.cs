@@ -9,7 +9,7 @@ using Sigav.Services.Tickets;
 using Sigav.Models.Navegacion;
 namespace Sigav.Areas.Configuracion.Controllers;
 [Area("Configuracion"),Modulo("cfg.tickets")]
-public class MesaServicioController(SigavSeguridadContext db,NavegacionService nav):Controller
+public partial class MesaServicioController(SigavSeguridadContext db,NavegacionService nav):Controller
 {
     [HttpGet] public async Task<IActionResult> Index()=>View(new MesaServicioVista(await db.TkAreas.AsNoTracking().OrderBy(x=>x.Nombre).ToListAsync(),await db.TkCategorias.AsNoTracking().Include(x=>x.Area).OrderBy(x=>x.Area.Nombre).ThenBy(x=>x.Nombre).ToListAsync(),await db.TkPrioridades.AsNoTracking().OrderBy(x=>x.Nivel).ToListAsync(),await db.TkSlas.AsNoTracking().Include(x=>x.Area).Include(x=>x.Prioridad).OrderBy(x=>x.Area.Nombre).ThenBy(x=>x.Prioridad.Nivel).ToListAsync(),await db.TkAgentes.AsNoTracking().Include(x=>x.Usuario).Include(x=>x.Area).OrderBy(x=>x.Area.Nombre).ThenBy(x=>x.Usuario.nombre).ToListAsync(),await db.Usuarios.AsNoTracking().Where(x=>x.estado&&x.Rol.estado).OrderBy(x=>x.nombre).Select(x=>new Sigav.Models.Usuario{idCliente=x.idCliente,nombre=x.nombre,usuario=x.usuario}).ToListAsync(),await nav.PuedeAsync("cfg.tickets",AccionPermiso.Editar),await nav.PuedeAsync("cfg.tickets",AccionPermiso.Crear)&&await nav.PuedeAsync("cfg.tickets",AccionPermiso.Editar)));
     private async Task Nuevo(int id){if(id==0&&!await nav.PuedeAsync("cfg.tickets",AccionPermiso.Crear))throw new TicketException(403,"No tienes permiso de creación.");}

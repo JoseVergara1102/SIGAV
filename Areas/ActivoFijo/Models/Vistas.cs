@@ -67,6 +67,7 @@ public class OrdenCierre
  public int Id{get;set;}[Required]public string Version{get;set;}="";[Required,StringLength(2000)]public string Diagnostico{get;set;}="";
  [Required,StringLength(3000)]public string Trabajo{get;set;}="";[StringLength(2000)]public string? Repuestos{get;set;}[Required,StringLength(2000)]public string Pruebas{get;set;}="";
  [Range(typeof(decimal),"0","999999999999",ParseLimitsInInvariantCulture=true)]public decimal Costo{get;set;}public bool Operativo{get;set;}=true;
+ public GrupoComprobacionesEntrada? Comprobaciones{get;set;}
 }
 public class DetalleInventarioAf { public AfInventario Inventario{get;set;}=null!;public List<AfConteo> Filas{get;set;}=[];public int Total{get;set;}public int Pendientes{get;set;}public int Diferencias{get;set;}public string? Q{get;set;}public int Pagina{get;set;}=1; }
 public class LicenciaDetalleAf { public AfLicencia Licencia{get;set;}=null!;public List<AfInstalacion> Instalaciones{get;set;}=[];public int Ocupados=>Instalaciones.Count(i=>!i.Retirada); }
@@ -76,6 +77,7 @@ public class EtiquetasAf:Sigav.Areas.TalentoHumano.Models.ReporteInstitucional {
 
 public class OrdenAvance
 {
+ public GrupoComprobacionesEntrada? Comprobaciones{get;set;}
  [Range(typeof(decimal),"0","999999999999",ParseLimitsInInvariantCulture=true)]public decimal? Costo{get;set;}
  public int Id{get;set;}public string? Version{get;set;}
  [StringLength(2000)]public string? Diagnostico{get;set;}

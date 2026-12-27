@@ -1,0 +1,18 @@
+@model Sigav.Areas.Nomina.Models.InicioNominaVista
+@using Sigav.Areas.Nomina.Models
+@inject Sigav.Services.NavegacionService Nav
+@{ViewData["Title"]="Inicio de Nómina";}
+<div class="nm-home">
+<header class="nm-hero"><div><span class="eyebrow">SIGAV / NÓMINA</span><h1>Tu nómina, bajo control</h1><p>Gestiona a tus colaboradores, prepara los registros del periodo y consulta el valor que corresponde a cada persona.</p><div class="d-flex gap-2 flex-wrap"><a class="btn btn-primary" asp-controller="Liquidaciones" asp-action="Index">Liquidar nómina <partial name="_Icon" model='@("arrow-up-right")'/></a><a class="btn btn-outline-primary" asp-controller="Empleados" asp-action="Index">Ver colaboradores</a><a class="btn btn-outline-secondary" asp-controller="Guia" asp-action="Index">Guía del sistema</a></div></div><div class="nm-hero-aside"><partial name="_Icon" model='@("chart-no-axes-combined")'/><strong>Del registro al resultado</strong><span>Colaboradores · Novedades · Liquidación</span></div></header>
+<partial name="_Mensajes"/>
+<section class="nm-metrics" aria-label="Resumen de nómina">
+@foreach(var indicador in new[]{("Empresas activas",Model.Empresas),("Empleados activos",Model.Empleados),("Contratos activos",Model.Contratos),("Periodos abiertos",Model.PeriodosAbiertos)}){<article><span>@indicador.Item1</span><strong>@(Model.Instalada?indicador.Item2.ToString():"—")</strong></article>}
+</section>
+<section class="nm-start"><h2>Así preparas el pago del mes</h2><ol><li><strong>01 · Revisa las personas</strong><span>Contratos, salarios, afiliaciones y condiciones de pago.</span></li><li><strong>02 · Prepara el periodo</strong><span>Calendario, días, bases y novedades de cada colaborador.</span></li><li><strong>03 · Calcula</strong><span>Reglas por vigencia, devengos y deducciones registradas.</span></li><li><strong>04 · Revisa y aprueba</strong><span>Neto por empleado, resumen mensual y comprobantes.</span></li></ol></section>
+@foreach(var grupo in CatalogoNomina.Accesos.GroupBy(a=>a.Grupo)){
+<section class="nm-section"><div class="nm-section-heading"><h2>@grupo.Key</h2></div><div class="nm-module-grid">
+@foreach(var acceso in grupo){if(!await Nav.PuedeAsync("nom."+acceso.Codigo)){continue;}<a class="nm-module" asp-controller="@acceso.Controlador" asp-action="Index"><span class="nm-module-icon"><partial name="_Icon" model="acceso.Icono"/></span><h3>@acceso.Nombre</h3><p>@acceso.Descripcion</p><span class="nm-module-link">Abrir <partial name="_Icon" model='@("arrow-up-right")'/></span></a>}
+</div></section>}
+<section class="nm-section"><div class="nm-section-heading"><h2>Periodos recientes</h2><a asp-controller="Periodos" asp-action="Index">Ver todos</a></div><div class="surface-card table-responsive"><table class="table align-middle"><thead><tr><th>Periodo</th><th>Empresa</th><th>Fechas</th><th>Estado</th></tr></thead><tbody>@foreach(var p in Model.Periodos){<tr><td>@p.Codigo · @p.Nombre</td><td>@p.Empresa.Nombre</td><td>@p.Inicio.ToString("dd/MM/yyyy") — @p.Fin.ToString("dd/MM/yyyy")</td><td>@p.Estado</td></tr>}</tbody></table>@if(Model.Periodos.Count==0){<div class="nm-empty"><p>Los periodos aparecerán cuando prepares el primer calendario de nómina.</p></div>}</div></section>
+<section class="nm-start nm-section"><div class="nm-section-heading"><div><h2>Configuración y seguimiento</h2><p class="text-muted small mb-0">Consulta las condiciones de operación, integraciones y criterios de revisión.</p></div><a class="btn btn-outline-primary" asp-controller="Produccion" asp-action="Index">Preparación para producción</a></div></section>
+</div>

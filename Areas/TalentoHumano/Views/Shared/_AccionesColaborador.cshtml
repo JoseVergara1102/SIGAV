@@ -1,0 +1,14 @@
+@model ThEmpleado
+@if(Model.Activo)
+{
+<section class="surface-card my-3" aria-label="Continuar con este colaborador">
+    <h2>Continúa sin volver a buscar al colaborador</h2>
+    <p class="text-muted">La ficha de @Model.NombreCompleto ya está seleccionada. Completa únicamente los datos del trámite.</p>
+    <div class="th-actions">
+    @foreach(var accion in new[]{("th.contratos","Contratos","Registrar","Nuevo contrato"),("th.documentos","Documentos","Cargar","Cargar documento"),("th.certificados","Certificados","Registrar","Generar certificado"),("th.vacaciones","Vacaciones","Registrar","Registrar vacaciones"),("th.novedades","Novedades","Registrar","Registrar novedad"),("th.turnos","Turnos","Registrar","Programar turno"),("th.capacitaciones","Vencimientos","RegistrarCurso","Registrar curso"),("th.prestamos","Prestamos","Registrar","Registrar préstamo")})
+    {
+        @if(await Nav.PuedeAsync(accion.Item1,AccionPermiso.Crear)){<a class="btn btn-outline-primary" asp-controller="@accion.Item2" asp-action="@accion.Item3" asp-route-empleadoId="@Model.Id">@accion.Item4</a>}
+    }
+    </div>
+</section>
+}

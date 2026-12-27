@@ -32,7 +32,8 @@ public partial class EscenarioTh
   Db.ChangeTracker.Clear();var cargoNuevo=new ThCargo{Codigo=Prefix,Nombre="Cargo "+Tag,Activo=true};Db.Add(cargoNuevo);await Db.SaveChangesAsync();var cambio=await Db.ThEmpleados.SingleAsync(e=>e.Id==EmpA);cambio.CargoId=cargoNuevo.Id;await Db.SaveChangesAsync();Check(await Db.Set<ThTrayectoriaColaborador>().AnyAsync(t=>t.EmpleadoId==EmpA&&t.Tipo==TipoTrayectoriaTh.MovimientoInterno),"El cambio de cargo conserva un evento en la trayectoria");
   var propio=await Html(await B.GetAsync("/TalentoHumano/Portal/MiFicha?id="+EmpA));Check(propio.Contains(DocB)&&!propio.Contains(DocA)&&!propio.Contains("CONTACTO_PRIVADO_"+Tag),"Manipular ID del portal no revela la ficha de otra persona");
   Check(Denied(await B.GetAsync("/TalentoHumano/Ficha/Index/"+EmpA)),"El portal no accede a la ficha administrativa");
-  var inicio=await B.GetAsync("/");Check(inicio.StatusCode==HttpStatusCode.Redirect&&inicio.Headers.Location!.ToString().Contains("Portal"),"El rol Usuario inicia en su portal");
+  var inicio=await B.GetAsync("/");Check(inicio.StatusCode==HttpStatusCode.Redirect&&inicio.Headers.Location!.ToString().Contains("/Cuenta/Login"),"La raíz conduce al inicio de sesión");
+  Check((await B.GetAsync("/TalentoHumano/Portal")).StatusCode==HttpStatusCode.OK,"El rol Usuario entra a su portal");
   var guia=await Html(await B.GetAsync("/Guia"));Check(guia.Contains("Portal del colaborador")&&!guia.Contains("Procesos disciplinarios")&&!guia.Contains("Crear requisito"),"La guía del usuario solo muestra herramientas autorizadas");
   await Redirigir(await Post(A,"/TalentoHumano/Habilitacion/Nuevo",new(){["Codigo"]=Prefix,["Nombre"]="Requisito "+Tag,["Categoria"]="Documental",["Fuente"]="Política de prueba",["RequiereVencimiento"]="true",["DiasAlerta"]="30",["Activo"]="true"}),"Requisito parametrizado sin modificar código");
   var req=await Db.Set<ThRequisitoPersonal>().AsNoTracking().SingleAsync(r=>r.Codigo==Prefix);

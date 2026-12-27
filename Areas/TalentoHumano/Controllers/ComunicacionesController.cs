@@ -19,6 +19,17 @@ public class ComunicacionesController(SigavSeguridadContext db, NavegacionServic
   return View(new ComunicacionLista { Comunicaciones = await consulta.Include(c => c.Destinos).OrderByDescending(c => c.Creada).Skip((pagina - 1) * 20).Take(20).ToListAsync(), Tipo = tipo, Estado = estado, Pagina = pagina, Total = total });
  }
  private async Task Dependencias() => ViewBag.Dependencias = new SelectList(await Db.Dependencias.AsNoTracking().Where(d => d.Activa).OrderBy(d => d.Nombre).Select(d => new { d.Id, Nombre = d.Sede.Nombre + " · " + d.Nombre }).ToListAsync(), "Id", "Nombre");
+ [HttpGet] public async Task<IActionResult> VistaPrevia(int? empleadoId,bool grupo=false,int? dependenciaId=null)
+ {
+  if(!await Nav.PuedeAsync("th.comunicaciones",AccionPermiso.Crear)&&!await Nav.PuedeAsync("th.comunicaciones",AccionPermiso.Editar))return Forbid();
+  var consulta=Db.ThEmpleados.AsNoTracking();
+  consulta=grupo?consulta.Where(e=>e.Activo&&(dependenciaId==null||e.DependenciaId==dependenciaId)):consulta.Where(e=>e.Id==empleadoId);
+  var filas=await consulta.OrderBy(e=>e.Id).Select(e=>new{e.Id,e.Nombres,e.Apellidos,e.Email}).Take(501).ToListAsync();
+  if(filas.Count==0)return Json(new{total=0,nombre="",correo="",listo=false,mensaje="Selecciona un colaborador o un grupo con destinatarios."});
+  var invalidos=filas.Count(e=>!CorreoValido(e.Email));var primero=filas[0];
+  return Json(new{total=filas.Count,nombre=(primero.Nombres+" "+primero.Apellidos).Trim(),correo=primero.Email,listo=invalidos==0&&filas.Count<=500,mensaje=filas.Count>500?"Selecciona una dependencia de hasta 500 colaboradores.":invalidos>0?$"Hay {invalidos} colaboradores sin correo válido. Actualiza sus fichas antes de guardar.":grupo?$"{filas.Count} destinatarios. Vista previa del primer colaborador; cada persona recibe su propio saludo.":"El nombre y el correo se cargaron desde la ficha del colaborador."});
+ }
+ private static bool CorreoValido(string? email){try{CorreoTalentoService.Direccion(email);return true;}catch(ReglaThException){return false;}}
  [HttpGet, Permiso(AccionPermiso.Crear)] public async Task<IActionResult> Crear(string tipo = "comunicados", int? empleadoId = null)
  {
   var plantilla = PlantillasComunicacionTh.Todas.SingleOrDefault(p => p.Codigo == tipo);
@@ -35,14 +46,16 @@ public class ComunicacionesController(SigavSeguridadContext db, NavegacionServic
  }
  [HttpGet, Permiso(AccionPermiso.Editar)] public async Task<IActionResult> Editar(Guid id)
  {
-  var c = await Db.ThComunicaciones.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id && c.Estado == "Borrador");
-  return c == null ? NotFound() : View(new ComunicacionEdicion { Id = c.Id, Version = Convert.ToBase64String(c.Version), Asunto = c.Asunto, Cuerpo = c.Cuerpo });
+  var c = await Db.ThComunicaciones.AsNoTracking().Include(c=>c.Destinos).SingleOrDefaultAsync(c => c.Id == id && c.Estado == "Borrador");
+  ViewBag.EmpleadoId=c?.Destinos.OrderBy(d=>d.Id).Select(d=>(int?)d.EmpleadoId).FirstOrDefault();
+  return c == null ? NotFound() : View(new ComunicacionEdicion { Id = c.Id, Version = Convert.ToBase64String(c.Version), Asunto = c.Asunto, Cuerpo = c.Cuerpo,Periodo=PlantillasComunicacionTh.LeerPeriodo(c.Cuerpo) });
  }
  [HttpPost, Permiso(AccionPermiso.Editar)] public async Task<IActionResult> Editar(ComunicacionEdicion x)
  {
   if (ModelState.IsValid)
    try { await comunicaciones.Editar(x, HttpContext.RequestAborted); TempData["Mensaje"] = "Borrador actualizado."; return RedirectToAction(nameof(Detalle), new { id = x.Id }); }
    catch (Exception ex) when (Controlado(ex)) { Error(ex); }
+  ViewBag.EmpleadoId=await Db.ThComunicaciones.AsNoTracking().Where(c=>c.Id==x.Id).SelectMany(c=>c.Destinos).OrderBy(d=>d.Id).Select(d=>(int?)d.EmpleadoId).FirstOrDefaultAsync();
   return View(x);
  }
  [HttpGet] public async Task<IActionResult> Detalle(Guid id)

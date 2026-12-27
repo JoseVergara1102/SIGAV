@@ -1,0 +1,14 @@
+@model ListaIv
+<form method="get" class="iv-filters surface-card">
+<div class="iv-query"><partial name="_Icon" model='@("search")'/><input type="search" name="q" value="@Model.Q" class="form-control" maxlength="150" placeholder="Buscar mientras escribes…" aria-label="Buscar en @Model.Titulo"/></div>
+<select name="bodegaId" class="form-select" aria-label="Bodega"><option value="">Todas las bodegas</option>@foreach(DataRow b in Model.Opciones.Tables[1].Rows){<option value="@b.I("Id")" selected="@(Model.BodegaId==b.I("Id"))">@b.S("Nombre")</option>}</select>
+@if(Model.Vista=="Alertas"){
+<select name="tipo" class="form-select" aria-label="Tipo de alerta"><option value="">Todos los controles</option>@foreach(var t in new[]{("Vencimiento","Vencimientos"),("Reposicion","Reposición"),("Registro","Registro sanitario"),("Ambiental","Condiciones ambientales")}){<option value="@t.Item1" selected="@(Model.Tipo==t.Item1)">@t.Item2</option>}</select>
+<select name="estado" class="form-select" aria-label="Prioridad"><option value="">Todas las prioridades</option><option value="Critica" selected="@(Model.Estado=="Critica")">Crítica</option><option value="Alta" selected="@(Model.Estado=="Alta")">Alta</option><option value="Media" selected="@(Model.Estado=="Media")">Media</option></select>
+}else if(Model.Vista=="Lecturas"){
+<select name="estado" class="form-select" aria-label="Estado"><option value="">Todos los estados</option>@foreach(var t in new[]{("EnRango","En rango"),("Pendiente","Pendientes"),("Resuelta","Resueltas"),("Anulada","Anuladas")}){<option value="@t.Item1" selected="@(Model.Estado==t.Item1)">@t.Item2</option>}</select>
+<label class="iv-date">Desde<input name="desde" type="date" value="@(Model.Desde?.ToString("yyyy-MM-dd"))" class="form-control"/></label><label class="iv-date">Hasta<input name="hasta" type="date" value="@(Model.Hasta?.ToString("yyyy-MM-dd"))" class="form-control"/></label>
+}else{
+<select name="estado" class="form-select" aria-label="Estado"><option value="">Todos los estados</option><option value="activo" selected="@(Model.Estado=="activo")">Activos</option><option value="inactivo" selected="@(Model.Estado=="inactivo")">Inactivos</option></select>
+}
+<button class="btn btn-primary">Consultar</button><a asp-action="@ViewContext.RouteData.Values["action"]" class="btn btn-outline-secondary">Limpiar</a></form>

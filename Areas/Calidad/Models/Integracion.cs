@@ -6,7 +6,7 @@ public class CalVinculo
  [Required,StringLength(30)]public string Fuente{get;set;}="";public int OrigenId{get;set;}
  [Required,StringLength(500)]public string Justificacion{get;set;}="";
  [StringLength(100)]public string Usuario{get;set;}="";public DateTimeOffset Fecha{get;set;}=DateTimeOffset.UtcNow;
- public bool Retirado{get;set;}[StringLength(500)]public string? MotivoRetiro{get;set;}
+ public bool Sincronizar{get;set;}public bool Retirado{get;set;}[StringLength(500)]public string? MotivoRetiro{get;set;}
  [StringLength(100)]public string? RetiradoPor{get;set;}public DateTimeOffset? RetiradoEn{get;set;}
  [Timestamp]public byte[] Version{get;set;}=[];
 }

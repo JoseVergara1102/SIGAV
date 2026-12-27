@@ -31,6 +31,8 @@ public static class MenuSistemas
 
  private static List<NodoMenu> Agrupar(List<NodoMenu> nodos)
  {
+  var configuracion=nodos.Where(n=>n.Modulo.Codigo=="cfg").ToList();
+  nodos=nodos.Except(configuracion).ToList();
   var funciones=nodos.SelectMany(n=>n.Descendientes).Where(n=>n.PuedeAbrir||n.Hijos.Count==0).ToList();
   var pendientes=new HashSet<NodoMenu>(funciones);
   var resultado=new List<NodoMenu>();
@@ -42,6 +44,7 @@ public static class MenuSistemas
    resultado.Add(Grupo(seccion,hijos));
   }
   if(pendientes.Count>0)resultado.Add(Grupo(new("otros","Otras funciones","folder","Más herramientas de Sistemas",[]),funciones.Where(pendientes.Contains).ToList()));
+  foreach(var nodo in MenuModulos.Organizar(configuracion)){nodo.NombrePresentacion="Usuarios, roles y configuración";resultado.Insert(0,nodo);}
   return resultado;
  }
  private static NodoMenu Grupo(Seccion seccion,List<NodoMenu> hijos)=>new()

@@ -1,0 +1,43 @@
+# Nómina de clínica privada: vigencia 2027
+
+Configuración aplicada a la base de trabajo del proyecto. No interviene la instancia externa.
+
+| Elemento | Configuración |
+| --- | --- |
+| Mínimo mensual | $1.927.746, desde 01/01/2027; Decreto 1985/2026 |
+| Transporte mensual | $294.254, según requisitos y días reconocidos; Decreto 1986/2026 |
+| Reforma fiscal | Ley 2646 del 24/12/2026, texto sancionado |
+| Salud dependiente | Tarifas por IBC mensual: 4; 4,5; 5,5; 6 y 6,5 %, según artículo 25 |
+| Empleador beneficiario | Artículo 23: umbral mensual de tres mínimos y tarifas sobre el exceso de cada base |
+| Retención | Tabla del artículo 383 ET actualizado; base mensual previamente depurada y revisada |
+| UVT 2027 | Pendiente de verificar resolución definitiva; no se carga el valor del proyecto como oficial |
+
+Fuentes: [Decreto 1985](https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201985%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf), [Decreto 1986](https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201986%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf), [Ley 2646](https://dapre.presidencia.gov.co/normativa/normativa/LEY%20No.%202646%20DEL%2024%20DICIEMBRE%20DE%202026%201.pdf), [proyecto UVT de la DIAN](https://www.dian.gov.co/normatividad/Proyectosnormas/Proyecto-Resolucion-000000-de-25-11-2026.pdf). Consulta: 25/12/2026.
+
+## Operación
+
+En **Nómina → Liquidación de nómina → Normativa 2027** se revisan los parámetros, el tratamiento tributario, las condiciones salariales y las reglas. La calidad de clínica privada no basta para presumir exoneración: debe confirmarse la condición del empleador con el soporte tributario. Hasta entonces los métodos patronales impiden calcular.
+
+Los ajustes del mínimo de los contratos ordinarios con jornada registrada de 210 horas se guardan en `NmSalarioVigencia`, desde enero de 2027. El salario contractual anterior permanece intacto y los salarios superiores conservan su valor. Los contratos integrales inferiores al mínimo de su modalidad requieren revisar salario y clasificación; no se reclasifican ni incrementan automáticamente por presunción.
+
+La preparación de días y bases utiliza el salario vigente a la fecha inicial del periodo. Un cambio de salario dentro del intervalo exige dividir el periodo. Se conservan las condiciones usadas en cada resultado histórico.
+
+Después de guardar los días y bases se abre **Revisión legal 2027** en la fila del contrato. Allí se confirman los días con derecho a transporte y las referencias mensuales del devengado, IBC y base parafiscal. Una referencia quincenal no sustituye el valor mensual para identificar los tramos. En personas con varios contratos deben revisarse los valores conjuntos. El exceso exonerado mensual se distribuye proporcionalmente a la base de cada periodo; no se concede de nuevo el umbral completo en cada quincena.
+
+Las bases mensuales requieren soporte y control de versión. Modificar días o bases invalida su revisión legal anterior. La captura admite cero días de transporte cuando corresponda y rechaza su duplicación con novedades de transporte o conectividad.
+
+La retención monetaria y la solidaridad pensional se registran como novedades revisadas. La consulta de retención recibe una base mensual ya depurada; no presume dependientes, exenciones personales ni transición pensional. La UVT sin confirmar bloquea el cálculo de retención en pesos y el resultado completo de los métodos privados de 2027, sin impedir preparar la captura. ARL, caja de compensación y prestaciones requieren las reglas y soportes particulares de la clínica; esta configuración no las presume resueltas.
+
+El motor mantiene el carácter de cálculo interno y conserva sus bloqueos de salidas oficiales.
+
+## Instalación y verificación
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT='Development'
+dotnet run --project SigavCCV.csproj -- --ajustar-nomina-2027
+dotnet run --project Tests/Normativa2027 -- .
+```
+
+El comando aplica las reglas a la única empresa activa. En instalaciones con varias empresas la selección se realiza desde Normativa. Los cruces con reglas o resultados existentes se rechazan; no se sustituyen silenciosamente.
+
+La prueba verifica fronteras de tarifas y topes, transporte proporcional, tabla de retención, protección de UVT pendiente, salario histórico, regla por vigencia, perfil tributario, guardado MVC y cálculo integrado. Para comprobar el motor sin publicar una UVT artificial se utiliza una transacción no confirmada que revierte tanto el dato sintético como sus resultados. Los registros institucionales ficticios se eliminan al finalizar.

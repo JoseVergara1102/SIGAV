@@ -1,0 +1,48 @@
+@using Sigav.Areas.Tickets.Models
+@model MesaIntegralConfiguracion
+@{ViewData["Title"]="Reglas de la mesa de servicios";}
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · MESA DE SERVICIOS</div><h1>Tipos, prioridades y acuerdos</h1><p>Parametriza los servicios de cada área. Los acuerdos específicos por categoría prevalecen sobre los generales; los acuerdos vigentes en horas siguen disponibles.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Áreas y configuración actual</a></div>
+<partial name="_Mensajes"/>
+<fieldset disabled="@(!Model.Editar)" class="ops-admin-sections">
+<section class="surface-card"><h2>Acuerdos de servicio en minutos</h2><p>Los plazos se cuentan desde la radicación, en tiempo continuo. Cambiar un acuerdo afecta nuevas solicitudes y reclasificaciones; conserva los vencimientos de los casos existentes.</p>
+@foreach(var r in Model.Reglas.Concat(Model.Crear?new[]{new TkReglaServicio()}:Array.Empty<TkReglaServicio>()))
+{
+<details class="ops-admin-row"><summary>@(r.Id==0?"Agregar acuerdo":r.Area.Nombre+" · "+(r.Categoria?.Nombre??"Todos los servicios")+" · "+r.Prioridad.Nombre)<span>@(r.Id==0?"Nuevo":r.Activa?"Activo":"Inactivo")</span></summary>
+<form asp-action="Regla" method="post" class="ops-fields mt-3" data-ticket-form>
+<input type="hidden" name="Id" value="@r.Id"/><input type="hidden" name="Version" value="@Convert.ToBase64String(r.Version)"/>
+@if(r.Id>0){<input type="hidden" name="AreaId" value="@r.AreaId"/><input type="hidden" name="CategoriaId" value="@r.CategoriaId"/><input type="hidden" name="PrioridadId" value="@r.PrioridadId"/>}
+else{
+<label>Área<select name="AreaId" class="form-select" required data-ticket-area><option value="">Selecciona un área</option>@foreach(var a in Model.Areas.Where(a=>a.Activa)){<option value="@a.Id">@a.Nombre</option>}</select></label>
+<label>Servicio<select name="CategoriaId" class="form-select" data-ticket-category><option value="">Todos los servicios del área</option>@foreach(var c in Model.Categorias.Where(c=>c.Activa)){<option value="@c.Id" data-area="@c.AreaId">@c.Nombre</option>}</select></label>
+<label>Prioridad<select name="PrioridadId" class="form-select" required>@foreach(var p in Model.Prioridades.Where(p=>p.Activa)){<option value="@p.Id">@p.Nombre</option>}</select></label>
+}
+<label>Primera respuesta (minutos)<input name="RespuestaMinutos" value="@(r.Id==0?null:r.RespuestaMinutos)" type="number" min="1" max="129600" required class="form-control"/></label>
+<label>Meta de solución (minutos)<input name="ResolucionMinutos" value="@(r.Id==0?null:r.ResolucionMinutos)" type="number" min="1" max="129600" required class="form-control"/></label>
+<label class="ops-check"><input name="Activa" type="checkbox" value="true" checked="@r.Activa"/><input name="Activa" type="hidden" value="false"/> Activo</label><button class="btn btn-primary">Guardar acuerdo</button></form></details>
+}
+</section>
+<section class="surface-card"><h2>Matriz de impacto y urgencia</h2><p>1: bajo, 2: medio, 3: alto. Una combinación activa determina la prioridad del caso. Al radicar, si no hay una regla se calcula por el alcance y la urgencia. En la gestión manual se conserva la prioridad de referencia. El riesgo asistencial y las nuevas solicitudes de emergencia reciben la prioridad activa de mayor nivel.</p>
+@foreach(var r in Model.Matriz.Concat(Model.Crear?new[]{new TkMatrizPrioridad{Impacto=2,Urgencia=2}}:Array.Empty<TkMatrizPrioridad>()))
+{
+<details class="ops-admin-row"><summary>@(r.Id==0?"Agregar regla de prioridad":r.Area.Nombre+" · Impacto "+r.Impacto+" / Urgencia "+r.Urgencia)<span>@(r.Id==0?"Nuevo":r.Prioridad.Nombre+" · "+(r.Activa?"Activa":"Inactiva"))</span></summary>
+<form asp-action="Matriz" method="post" class="ops-fields mt-3"><input type="hidden" name="Id" value="@r.Id"/><input type="hidden" name="Version" value="@Convert.ToBase64String(r.Version)"/>
+@if(r.Id>0){<input type="hidden" name="AreaId" value="@r.AreaId"/><input type="hidden" name="Impacto" value="@r.Impacto"/><input type="hidden" name="Urgencia" value="@r.Urgencia"/>}
+else{
+<label>Área<select name="AreaId" class="form-select" required>@foreach(var a in Model.Areas.Where(a=>a.Activa)){<option value="@a.Id">@a.Nombre</option>}</select></label>
+<label>Impacto<select name="Impacto" class="form-select"><option value="1">1 · Bajo</option><option value="2">2 · Medio</option><option value="3">3 · Alto</option></select></label>
+<label>Urgencia<select name="Urgencia" class="form-select"><option value="1">1 · Baja</option><option value="2">2 · Media</option><option value="3">3 · Alta</option></select></label>
+}
+<label>Prioridad resultante<select name="PrioridadId" class="form-select" required>@foreach(var p in Model.Prioridades){<option value="@p.Id" selected="@(p.Id==r.PrioridadId)">@p.Nombre @(p.Activa?"":"(inactiva)")</option>}</select></label>
+<label class="ops-check"><input name="Activa" type="checkbox" value="true" checked="@r.Activa"/><input name="Activa" type="hidden" value="false"/> Activa</label><button class="btn btn-primary">Guardar regla</button></form></details>
+}
+</section>
+<section class="surface-card"><h2>Tipos de solicitud</h2>
+@foreach(var t in Model.Tipos.Concat(Model.Crear?new[]{new TkTipoSolicitud()}:Array.Empty<TkTipoSolicitud>()))
+{
+<details class="ops-admin-row"><summary>@(t.Id==0?"Agregar tipo de solicitud":t.Nombre)<span>@(t.Id==0?"Nuevo":t.Activo?"Activo":"Inactivo")</span></summary>
+<form asp-action="Tipo" method="post" class="ops-fields mt-3"><input type="hidden" name="Id" value="@t.Id"/><input type="hidden" name="Version" value="@Convert.ToBase64String(t.Version)"/>
+<label>Código<input name="Codigo" value="@t.Codigo" readonly="@(t.Id>0)" maxlength="40" required class="form-control"/></label><label>Nombre<input name="Nombre" value="@t.Nombre" maxlength="100" required class="form-control"/></label>
+<label class="ops-check"><input name="Activo" type="checkbox" value="true" checked="@t.Activo"/><input name="Activo" type="hidden" value="false"/> Activo</label><button class="btn btn-primary">Guardar tipo</button></form></details>
+}
+</section></fieldset>
+@section Scripts{<script src="~/js/tickets.js" asp-append-version="true"></script>}

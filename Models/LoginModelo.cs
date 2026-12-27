@@ -7,4 +7,7 @@ public class LoginModelo
     [Required(ErrorMessage = "Ingresa la contraseña.")] [StringLength(72)]
     [DataType(DataType.Password)] [Display(Name = "Contraseña")] public string pass { get; set; } = "";
     public string? ReturnUrl { get; set; }
+    [RegularExpression("^(|nom|con|inv|af|th|cal|tk)$", ErrorMessage = "Selecciona un módulo válido.")]
+    [Display(Name = "Módulo de ingreso")]
+    public string Modulo { get; set; } = "";
 }

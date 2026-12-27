@@ -1,0 +1,9 @@
+@{Layout="/Views/Shared/_Layout.cshtml";var current=ViewContext.RouteData.Values["controller"]?.ToString();}
+<div class="iv-workspace">
+<nav class="iv-nav" aria-label="Procesos de Inventario">
+@foreach(var item in new[]{("Panel","Inicio","layout-dashboard"),("ConsultaIntegral","Consulta integral","search"),("Catalogos","Catálogos","package"),("Compras","Compras","package"),("Consignacion","Consignación","package"),("Presupuesto","Presupuesto","sliders-horizontal"),("EvaluacionProveedores","Proveedores","badge-check"),("Solicitudes","Solicitudes","list-tree"),("Movimientos","Movimientos","arrow-up-right"),("Existencias","Existencias","package"),("Proyeccion","Planeación","chart-no-axes-combined"),("Reposicion","Reposición","chart-no-axes-combined"),("Alertas","Alertas","triangle-alert"),("Ambiental","Control ambiental","heart-pulse"),("Conteos","Conteos","circle-check"),("Periodos","Periodos","clock"),("Indicadores","Indicadores y Pareto","chart-no-axes-combined"),("Auditoria","Auditoría","history"),("Guia","Guía","folder")})
+{<a asp-controller="@item.Item1" asp-action="Index" class="@(current==item.Item1?"active":"")" aria-current="@(current==item.Item1?"page":null)"><partial name="_Icon" model="item.Item3"/><span>@item.Item2</span></a>}
+</nav>
+@RenderBody()
+</div>
+@section Scripts{<script src="~/js/inventario.js" asp-append-version="true"></script><script src="~/js/inventario-gestion.js" asp-append-version="true"></script>@await RenderSectionAsync("Scripts",required:false)}

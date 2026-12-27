@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Sigav.Areas.TalentoHumano.Models;
 using Sigav.Data;
 namespace Sigav.Services.TalentoHumano;
-public class ImportacionColaboradoresService(SigavSeguridadContext db,TalentoHumanoService th,ExcelThService excel)
+public class ImportacionColaboradoresService(SigavSeguridadContext db,TalentoHumanoService th,ExcelThService excel,OrigenNominaService nomina)
 {
  public static readonly string[] Columnas=["TipoIdentificacion","NumeroIdentificacion","Nombres","Apellidos","FechaNacimiento","FechaIngreso","Email","Telefono","Direccion","Activo"];
  private static readonly string[] Encabezados=Columnas.Select(RelojTh.Normalizar).ToArray();
@@ -53,57 +53,49 @@ public class ImportacionColaboradoresService(SigavSeguridadContext db,TalentoHum
   }
   foreach(var repetidos in filas.GroupBy(f=>f.Datos.TipoIdentificacionId+"|"+f.Datos.NumeroIdentificacion.ToUpperInvariant()).Where(g=>g.Count()>1))foreach(var f in repetidos)f.Errores.Add("Identificación repetida dentro del archivo.");
  }
- public async Task<ImportacionColaboradoresVista> PrevisualizarNomina()
+ public async Task<(List<FilaColaborador> Filas,int Consultados,int Omitidos)> ConsultarNuevosNomina(bool incluirInactivos=false)
  {
-  var filas=new List<FilaColaborador>();var connection=db.Database.GetDbConnection();var abrir=connection.State!=System.Data.ConnectionState.Open;
-  try
-  {
-   if(abrir)await db.Database.OpenConnectionAsync();
-   await using var command=connection.CreateCommand();command.CommandTimeout=60;
-   command.CommandText="""
-    WITH ContratosElegidos AS (
-      SELECT e.id,e.tipo_identificacion,e.identificacion,e.primer_nombre,e.segundo_nombre,e.primer_apellido,e.segundo_apellido,e.fecha_nacimiento,e.email,e.telefono,e.celular,e.direccion_de_residencia,c.fecha_inicio_contrato,c.deshabilitar,
-        ROW_NUMBER() OVER(PARTITION BY e.id ORDER BY c.fecha_inicio_contrato DESC,c.id DESC) AS fila
-      FROM sisma_nomina..empleado e
-      INNER JOIN sisma_nomina..contratos c ON c.id_empleado=e.id
-      WHERE c.deshabilitar IN(1,0)
-    )
-    SELECT tipo_identificacion,identificacion,primer_nombre,segundo_nombre,primer_apellido,segundo_apellido,fecha_nacimiento,fecha_inicio_contrato,email,COALESCE(NULLIF(LTRIM(RTRIM(telefono)),''),NULLIF(LTRIM(RTRIM(celular)),'')),direccion_de_residencia,deshabilitar
-    FROM ContratosElegidos WHERE fila=1 ORDER BY primer_apellido,primer_nombre,identificacion;
-    """;
-   await using var reader=await command.ExecuteReaderAsync();var row=0;
-   while(await reader.ReadAsync())
-   {
-    row++;string V(int i)=>reader.IsDBNull(i)?"":Convert.ToString(reader.GetValue(i),CultureInfo.InvariantCulture)??"";
-    string nombre=string.Join(" ",new[]{V(2),V(3)}.Where(x=>x.Length>0));string apellido=string.Join(" ",new[]{V(4),V(5)}.Where(x=>x.Length>0));
-    var campos=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase){["TIPOIDENTIFICACION"]=V(0)=="3"?"CC":"",["NUMEROIDENTIFICACION"]=V(1).Trim(),["NOMBRES"]=nombre,["APELLIDOS"]=apellido,["FECHANACIMIENTO"]=reader.IsDBNull(6)?"":Convert.ToDateTime(reader.GetValue(6),CultureInfo.InvariantCulture).ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),["FECHAINGRESO"]=reader.IsDBNull(7)?"":Convert.ToDateTime(reader.GetValue(7),CultureInfo.InvariantCulture).ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),["CODIGOCARGO"]="",["CODIGOSEDE"]="",["CODIGODEPENDENCIA"]="",["EMAIL"]=V(8),["TELEFONO"]=V(9),["DIRECCION"]=V(10),["ACTIVO"]=V(11)=="0"?"SI":"NO",["VINCULARCUENTA"]="NO"};
-    filas.Add(new(){Fila=row,Campos=campos});
-   }
-  }
-  catch(Exception ex) when(ex is not OperationCanceledException){throw new ReglaThException("No se pudo consultar SISMA Nómina. Verifica que la base sisma_nomina esté disponible y que el usuario de base tenga permiso de lectura.");}
-  finally{if(abrir)await db.Database.CloseConnectionAsync();}
-  if(filas.Count is <1 or >1000)throw new ReglaThException($"La consulta de nómina devolvió {filas.Count} personas. La importación admite de 1 a 1000 por lote.");
-  await Validar(filas);
+  var origen=await nomina.Leer(incluirInactivos);
+  var existentes=(await db.ThEmpleados.AsNoTracking().Select(e=>e.NumeroIdentificacion).ToListAsync()).Select(d=>d.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+  var filas=origen.Where(f=>!existentes.Contains(f.Campos.GetValueOrDefault("NUMEROIDENTIFICACION","").Trim())).ToList();
+  if(filas.Count>1000)throw new ReglaThException("Hay más de 1000 colaboradores nuevos. Revisa el alcance antes de preparar el lote.");
+  if(filas.Count>0)await Validar(filas);
+  foreach(var f in filas)if(f.Campos.GetValueOrDefault("ESTADOCONTRATO") is not ("0" or "1" or "3"))f.Errores.Add("Revisa el estado del contrato en nómina antes de importar esta persona.");
+  return(filas,origen.Count,origen.Count-filas.Count);
+ }
+ public async Task<ImportacionColaboradoresVista> PrevisualizarNomina(bool incluirInactivos=false)
+ {
+  var consulta=await ConsultarNuevosNomina(incluirInactivos);var filas=consulta.Filas;
+  if(filas.Count==0)throw new ReglaThException($"No hay colaboradores nuevos en la selección. Se omitieron {consulta.Omitidos} personas que ya existen en SIGAV.");
   var json=JsonSerializer.Serialize(filas);var hash=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json)));
   if(await db.ThImportaciones.AnyAsync(i=>i.Confirmada&&i.Sha256==hash))throw new ReglaThException("Esta consulta de nómina ya fue importada sin cambios.");
-  var lote=new ThImportacion{Tipo="Colaboradores",UsuarioId=th.UsuarioId,Sha256=hash,NombreArchivo="SISMA Nómina · "+RelojTh.Hoy.ToString("yyyy-MM-dd"),Fecha=RelojTh.Ahora,Filas=filas.Count,DatosJson=json};
-  db.ThImportaciones.Add(lote);await db.SaveChangesAsync();return new(){Lote=lote,Filas=filas};
+  var lote=new ThImportacion{Tipo="Colaboradores",UsuarioId=th.UsuarioId,Sha256=hash,NombreArchivo="Nómina externa · "+RelojTh.Hoy.ToString("yyyy-MM-dd"),Fecha=RelojTh.Ahora,Filas=filas.Count,DatosJson=json};
+  db.ThImportaciones.Add(lote);await db.SaveChangesAsync();return new(){Lote=lote,Filas=filas,Consultados=consulta.Consultados,Omitidos=consulta.Omitidos};
  }
  public async Task<ImportacionColaboradoresVista> Obtener(Guid id)
  {
   var lote=await db.ThImportaciones.AsNoTracking().SingleOrDefaultAsync(i=>i.Id==id&&i.Tipo=="Colaboradores"&&i.UsuarioId==th.UsuarioId)??throw new ReglaThException("No se encontró tu importación de colaboradores.");
   return new(){Lote=lote,Filas=JsonSerializer.Deserialize<List<FilaColaborador>>(lote.DatosJson)??[]};
  }
- public async Task Confirmar(Guid id)
+ public async Task Confirmar(Guid id,IReadOnlyCollection<int>? seleccion=null)
  {
-  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  await using var tx=db.Database.CurrentTransaction==null?await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable):null;
   var lote=await db.ThImportaciones.SingleOrDefaultAsync(i=>i.Id==id&&i.Tipo=="Colaboradores"&&i.UsuarioId==th.UsuarioId)??throw new ReglaThException("No se encontró tu importación de colaboradores.");
   if(lote.Confirmada||lote.Fecha<RelojTh.Ahora.AddMinutes(-15))throw new ReglaThException("La vista previa expiró o el lote ya fue importado. Carga nuevamente el archivo.");
   if(await db.ThImportaciones.AnyAsync(i=>i.Confirmada&&i.Sha256==lote.Sha256))throw new ReglaThException("Este archivo ya fue importado.");
   var filas=JsonSerializer.Deserialize<List<FilaColaborador>>(lote.DatosJson)??[];
+  if(filas.Count>0&&filas.All(f=>f.Campos.GetValueOrDefault("ORIGEN")=="NOMINA_EXTERNA"))
+  {
+   if(seleccion==null||seleccion.Count==0||seleccion.Count>1000||seleccion.Any(n=>!filas.Any(f=>f.Fila==n)))throw new ReglaThException("Selecciona las filas válidas que deseas incorporar.");
+   filas=filas.Where(f=>seleccion.Contains(f.Fila)).ToList();
+   if(filas.Any(f=>f.Errores.Count>0))throw new ReglaThException("La selección incluye filas con errores. Corrígelas antes de importar.");
+   var documentos=await db.ThEmpleados.AsNoTracking().Select(e=>e.NumeroIdentificacion).ToListAsync();var actuales=documentos.Select(d=>d.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+   filas=filas.Where(f=>!actuales.Contains(f.Campos.GetValueOrDefault("NUMEROIDENTIFICACION","").Trim())).ToList();
+   if(filas.Count==0){lote.Confirmada=true;await db.SaveChangesAsync();if(tx!=null)await tx.CommitAsync();return;}
+  }
   if(filas.Count is <1 or >1000||filas.Any(f=>f.Errores.Count>0))throw new ReglaThException("Corrige todos los errores y vuelve a cargar el archivo.");
   await Validar(filas);if(filas.Any(f=>f.Errores.Count>0))throw new ReglaThException("Los datos cambiaron desde la vista previa. Vuelve a cargar el archivo para revisar los conflictos.");
-  db.ThEmpleados.AddRange(filas.Select(f=>f.Datos));lote.Confirmada=true;await db.SaveChangesAsync();await tx.CommitAsync();
+  db.ThEmpleados.AddRange(filas.Select(f=>f.Datos));lote.Confirmada=true;await db.SaveChangesAsync();if(tx!=null)await tx.CommitAsync();
  }
  public async Task<byte[]> Plantilla()
  {

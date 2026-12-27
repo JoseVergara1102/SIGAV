@@ -1,5 +1,6 @@
 -- Actualización aditiva de Talento Humano. Aplicar mediante --actualizar-talento-humano.
 SET XACT_ABORT ON;
+IF OBJECT_ID(N'dbo.ThEmpleado',N'V') IS NOT NULL RETURN;
 IF OBJECT_ID(N'dbo.ThCargo',N'U') IS NULL
 BEGIN
 CREATE TABLE [ThCargo] (

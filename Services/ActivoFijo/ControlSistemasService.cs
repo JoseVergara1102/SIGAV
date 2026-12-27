@@ -45,12 +45,14 @@ public class ControlSistemasService(SigavSeguridadContext db,NavegacionService n
  public async Task Revisar(int id,string version,bool aprobar,string observacion)
  {
   await Exigir("af.sistemas.revision",AccionPermiso.Aprobar);observacion=Texto(observacion);
-  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-  var r=await db.Set<AfRevisionOrden>().Include(x=>x.Orden).SingleOrDefaultAsync(x=>x.Id==id)??throw new ReglaThException("Entrega no encontrada.");await Equipo(r.Orden.EquipoId);
+  await using var tx=db.Database.CurrentTransaction==null?await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable):null;
+  await ControlDependenciasTicket.Bloquear(db);
+  var r=await db.Set<AfRevisionOrden>().Include(x=>x.Orden).SingleOrDefaultAsync(x=>x.Id==id)??throw new ReglaThException("Entrega no encontrada.");var equipo=await Equipo(r.Orden.EquipoId);
   if(r.Estado!="Pendiente"||r.EntregadoPorId==nav.UsuarioId)throw new ReglaThException("Solo otra cuenta autorizada revisa una entrega pendiente.");
   if(aprobar){var evidencias=await db.Set<AfEvidenciaOrden>().Include(e=>e.Adjunto).Where(e=>e.OrdenId==r.OrdenId&&!e.Adjunto.Anulado).ToListAsync();if(!evidencias.Any(e=>e.Fase is "Despues" or "Informe"))throw new ReglaThException("La aprobación requiere evidencia de Después o Informe.");foreach(var e in evidencias){var bytes=await File.ReadAllBytesAsync(archivos.Ruta(e.Adjunto));if(Convert.ToHexString(SHA256.HashData(bytes))!=e.Adjunto.Sha256)throw new ReglaThException("Una evidencia no coincide con su huella de integridad.");}}
   af.Version(r,version);r.Estado=aprobar?"Aprobada":"Devuelta";r.Observacion=observacion;r.Revisada=ActivoFijoService.Ahora;r.RevisadoPorId=nav.UsuarioId;
-  await db.SaveChangesAsync();await tx.CommitAsync();
+  await SincronizacionGestion.DesdeOrden(db,r.Orden,equipo.Especialidad,nav.UsuarioId,aprobar?"aprobar":"devolver",equipo.Estado is EstadoEquipo.Disponible or EstadoEquipo.Asignado);
+  await db.SaveChangesAsync();if(tx!=null)await tx.CommitAsync();
  }
  public async Task Reentregar(OrdenCierre x,string correccion)
  {
@@ -107,29 +109,26 @@ public class ControlSistemasService(SigavSeguridadContext db,NavegacionService n
  }
  public async Task<int> VincularTicket(int ticketId,int equipoId,int? ordenId)
  {
-  await Exigir("af.sistemas.inventario");await Exigir("af.sistemas.mantenimientos",AccionPermiso.Crear);
-  try{await tickets.Obtener(ticketId);}catch(TicketException){throw new ReglaThException("No tienes acceso a ese ticket.");}
-  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);await Equipo(equipoId);
-  if(ordenId.HasValue&&!await db.AfMantenimientos.AnyAsync(o=>o.Id==ordenId&&o.EquipoId==equipoId))throw new ReglaThException("La orden debe pertenecer al mismo equipo.");
-  if(await db.Set<AfVinculoTicket>().AnyAsync(v=>v.TicketId==ticketId))throw new ReglaThException("El ticket ya está vinculado. Consulta su relación existente.");
-  var v=new AfVinculoTicket{TicketId=ticketId,EquipoId=equipoId,OrdenId=ordenId,UsuarioId=nav.UsuarioId,Fecha=ActivoFijoService.Ahora};db.Set<AfVinculoTicket>().Add(v);await db.SaveChangesAsync();await tx.CommitAsync();return v.Id;
+  await Exigir("af.sistemas.inventario");await Exigir("af.sistemas.mantenimientos",AccionPermiso.Crear);await Equipo(equipoId);
+  try{var t=await tickets.Obtener(ticketId);if(!await db.TkAreas.AnyAsync(a=>a.Id==t.AreaId&&a.Codigo=="SIS"))throw new ReglaThException("Selecciona un ticket de Sistemas.");await tickets.VincularEquipoGestion(ticketId,equipoId,ordenId,t.Version);}
+  catch(TicketException e){throw new ReglaThException(e.Message);}
+  return await db.Set<AfVinculoTicket>().Where(v=>v.TicketId==ticketId).Select(v=>v.Id).SingleAsync();
  }
  public async Task CrearOrdenTicket(int id,string version,int colaboradorId,DateOnly fecha,string descripcion)
  {
-  await Exigir("af.sistemas.mantenimientos",AccionPermiso.Crear);descripcion=Texto(descripcion);
-  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  await Exigir("af.sistemas.mantenimientos",AccionPermiso.Crear);
   var v=await db.Set<AfVinculoTicket>().SingleOrDefaultAsync(v=>v.Id==id)??throw new ReglaThException("Vínculo no encontrado.");await Equipo(v.EquipoId);
-  try{await tickets.Obtener(v.TicketId);}catch(TicketException){throw new ReglaThException("No tienes acceso a ese ticket.");}
-  if(v.OrdenId!=null)throw new ReglaThException("Este ticket ya tiene orden.");
-  var tecnico=await db.ThEmpleados.AsNoTracking().SingleOrDefaultAsync(e=>e.Id==colaboradorId&&e.Activo&&e.UsuarioId!=null&&e.Usuario!.estado&&e.Usuario.Rol.estado&&(e.Usuario.Rol.nombre=="Auxiliar de Sistemas"||e.Usuario.Rol.nombre=="Sistemas"))??throw new ReglaThException("Selecciona un auxiliar activo con cuenta vinculada.");
-  if(tecnico.UsuarioId!=nav.UsuarioId&&!await nav.PuedeAsync("af.sistemas.delegacion",AccionPermiso.Crear))throw new ReglaThException("Solo el coordinador delega en otra cuenta.");
-  if(fecha<ActivoFijoService.Hoy||fecha.Year>2100)throw new ReglaThException("Selecciona una fecha vigente hasta el año 2100.");
-  af.Version(v,version);v.Orden=new(){EquipoId=v.EquipoId,Tipo=TipoMantenimientoAf.Correctivo,Programada=fecha,Descripcion=descripcion,Tecnico=tecnico.NombreCompleto[..Math.Min(150,tecnico.NombreCompleto.Length)],UsuarioTecnicoId=tecnico.UsuarioId,RegistradoPorId=nav.UsuarioId,Comprobaciones=[new(){Actividad="Verificar falla reportada y resultado de la solución"}]};await db.SaveChangesAsync();await tx.CommitAsync();
+  byte[] esperada;try{esperada=Convert.FromBase64String(version??"");}catch(FormatException){throw new ReglaThException("Recarga el vínculo antes de continuar.");}
+  if(!v.Version.SequenceEqual(esperada))throw new ReglaThException("El vínculo cambió. Recarga antes de continuar.");
+  var tecnico=await db.ThEmpleados.AsNoTracking().Where(e=>e.Id==colaboradorId&&e.Activo&&e.UsuarioId!=null).Select(e=>e.UsuarioId).SingleOrDefaultAsync()??throw new ReglaThException("Selecciona un colaborador activo con cuenta vinculada.");
+  try{var t=await tickets.Obtener(v.TicketId);if(!await db.TkAreas.AnyAsync(a=>a.Id==t.AreaId&&a.Codigo=="SIS"))throw new ReglaThException("Selecciona un ticket de Sistemas.");await tickets.CrearOrdenGestion(v.TicketId,tecnico,fecha,descripcion,t.Version);}
+  catch(TicketException e){throw new ReglaThException(e.Message);}
  }
  public async Task<AfVinculoTicket?> VinculoParaTicket(int ticketId)
  {
   if(!await nav.PuedeAsync("af.sistemas.inventario"))return null;
-  await tickets.Obtener(ticketId);return await db.Set<AfVinculoTicket>().AsNoTracking().Include(v=>v.Equipo).Include(v=>v.Orden).SingleOrDefaultAsync(v=>v.TicketId==ticketId);
+  var t=await tickets.Obtener(ticketId);if(!await db.TkAreas.AnyAsync(a=>a.Id==t.AreaId&&a.Codigo=="SIS"))return null;
+  return await db.Set<AfVinculoTicket>().AsNoTracking().Include(v=>v.Equipo).Include(v=>v.Orden).SingleOrDefaultAsync(v=>v.TicketId==ticketId&&v.Equipo.Especialidad==EspecialidadAf.Sistemas);
  }
  public async Task Proponer(int equipoId,int anio,string reemplazo,string prioridad,decimal presupuesto,string justificacion)
  {

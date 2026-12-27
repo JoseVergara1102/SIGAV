@@ -13,7 +13,7 @@ public class PortalController(SigavSeguridadContext db,NavegacionService nav,Tal
  [HttpGet]public async Task<IActionResult>Index()=>View(await portal.Inicio());
  [HttpGet]public async Task<IActionResult> MiFicha(){var e=await Th.ExigirMiEmpleado();var ficha=await HttpContext.RequestServices.GetRequiredService<TalentoIntegralService>().Ficha(e.Id,true);var avisos=HttpContext.RequestServices.GetRequiredService<NotificacionesService>();foreach(var modulo in new[]{"th.contratos","th.empleados","th.vencimientos","th.capacitaciones","th.habilitacion"})await avisos.MarcarRegistroTalento(modulo,empleadoId:e.Id);return View("~/Areas/TalentoHumano/Views/Ficha/Index.cshtml",ficha);}
  [HttpGet]public async Task<IActionResult> Foto(){var e=await Th.ExigirMiEmpleado();var foto=await Db.Set<ThPerfilColaborador>().Where(p=>p.EmpleadoId==e.Id).Select(p=>p.FotoId).SingleOrDefaultAsync();if(!foto.HasValue)return NotFound();var f=await Db.ThDocumentos.AsNoTracking().SingleOrDefaultAsync(d=>d.Id==foto&&d.EmpleadoId==e.Id&&d.Estado==EstadoDocumento.Aprobado);if(f==null||f.TipoContenido is not ("image/png" or "image/jpeg"))return NotFound();return PhysicalFile(archivos.Ruta(f),f.TipoContenido);}
- [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> SolicitarVacaciones(){var e=await Th.ExigirMiEmpleado();ViewBag.Portal=true;return View("~/Areas/TalentoHumano/Views/Vacaciones/Registrar.cshtml",new ThVacacion{EmpleadoId=e.Id,CausacionInicio=e.FechaIngreso,CausacionFin=RelojTh.Hoy,Inicio=RelojTh.Hoy.AddDays(7),Fin=RelojTh.Hoy.AddDays(13),Reintegro=RelojTh.Hoy.AddDays(14),DiasHabiles=5});}
+ [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> SolicitarVacaciones(){var e=await Th.ExigirMiEmpleado();if(e.FechaIngreso is not {} ingreso){TempData["Error"]="Completa la fecha de ingreso del colaborador antes de solicitar vacaciones.";return RedirectToAction("Index");}ViewBag.Portal=true;return View("~/Areas/TalentoHumano/Views/Vacaciones/Registrar.cshtml",new ThVacacion{EmpleadoId=e.Id,CausacionInicio=ingreso,CausacionFin=RelojTh.Hoy,Inicio=RelojTh.Hoy.AddDays(7),Fin=RelojTh.Hoy.AddDays(13),Reintegro=RelojTh.Hoy.AddDays(14),DiasHabiles=5});}
  [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> SolicitarVacaciones([Bind("CausacionInicio,CausacionFin,Inicio,Fin,Reintegro,DiasHabiles,Observaciones")]ThVacacion x)
  {var e=await Th.ExigirMiEmpleado();x.EmpleadoId=e.Id;ModelState.Remove(nameof(x.EmpleadoId));if(ModelState.IsValid)try{await HttpContext.RequestServices.GetRequiredService<GestionLaboralService>().GuardarVacacion(x);TempData["Mensaje"]="Solicitud de vacaciones recibida. Talento Humano verificará la causación, los días y la disponibilidad antes de aprobar.";return RedirectToAction(nameof(MiGestion));}catch(Exception ex)when(Controlado(ex)){Error(ex);}ViewBag.Portal=true;return View("~/Areas/TalentoHumano/Views/Vacaciones/Registrar.cshtml",x);}
  [HttpGet]public async Task<IActionResult> MisActivos(){var e=await Th.ExigirMiEmpleado();return View(await Db.AfEquipos.AsNoTracking().Include(a=>a.Ubicacion).Where(a=>a.ResponsableId==e.Id&&a.Estado!=Sigav.Areas.ActivoFijo.Models.EstadoEquipo.Baja).OrderBy(a=>a.Codigo).ToListAsync());}
@@ -60,7 +60,14 @@ public class PortalController(SigavSeguridadContext db,NavegacionService nav,Tal
  [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>SolicitarAusencia(AusenciaEntrada x)
  {
   var e=await Th.MiEmpleado();if(e==null)return Forbid();x.EmpleadoId=e.Id;ModelState.Remove(nameof(x.EmpleadoId));
-  if(ModelState.IsValid)try{await Th.GuardarAusencia(x,e.Id);TempData["Mensaje"]="Novedad enviada para revisión.";return RedirectToAction(nameof(Index));}catch(Exception ex)when(Controlado(ex)){Error(ex);}await Opciones();ViewBag.Portal=true;return View("~/Areas/TalentoHumano/Views/Ausentismo/Registrar.cshtml",x);
+  if(ModelState.IsValid)try
+  {
+   // Con acceso a la ticketera la novedad queda radicada como caso; sin él se conserva el registro directo.
+   var tickets=HttpContext.RequestServices.GetRequiredService<Sigav.Services.Tickets.TicketsService>();
+   if(await tickets.RecibeNovedades())try{await tickets.ReportarNovedadPortal(x,e.Id);}catch(Sigav.Services.Tickets.TicketException ex){throw new ReglaThException(ex.Message);}
+   else await Th.GuardarAusencia(x,e.Id);
+   TempData["Mensaje"]="Novedad enviada para revisión.";return RedirectToAction(nameof(Index));
+  }catch(Exception ex)when(Controlado(ex)){Error(ex);}await Opciones();ViewBag.Portal=true;return View("~/Areas/TalentoHumano/Views/Ausentismo/Registrar.cshtml",x);
  }
  [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Responder(int id){try{return View(await portal.Evaluacion(id));}catch(ReglaThException){return NotFound();}}
  [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Responder(ResponderEvaluacion x)

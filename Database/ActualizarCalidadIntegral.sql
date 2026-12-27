@@ -20,3 +20,6 @@ INSERT dbo.NavPermisos(RolId,ModuloId,Consultar,Crear,Editar,Eliminar,Aprobar,An
 SELECT r.idRol,m.Id,1,0,0,0,0,0,0,CASE WHEN n.Codigo=N'cal.documentacion' THEN 1 ELSE 0 END FROM dbo.Roles r CROSS JOIN @nav n JOIN dbo.NavModulos m ON m.Codigo=n.Codigo
 WHERE (r.nombre=N'Administrador' OR n.Codigo=N'cal.documentacion' AND EXISTS(SELECT 1 FROM dbo.NavPermisos p JOIN dbo.NavModulos b ON b.Id=p.ModuloId WHERE p.RolId=r.idRol AND p.Consultar=1 AND b.Codigo LIKE N'cal.%'))
 AND NOT EXISTS(SELECT 1 FROM dbo.NavPermisos p WHERE p.RolId=r.idRol AND p.ModuloId=m.Id);
+
+IF COL_LENGTH(N'dbo.CalVinculos',N'Sincronizar') IS NULL
+ ALTER TABLE dbo.CalVinculos ADD Sincronizar bit NOT NULL CONSTRAINT DF_CalVinculos_Sincronizar DEFAULT(0);

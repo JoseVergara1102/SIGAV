@@ -19,6 +19,23 @@ builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();builde
 await using var app=builder.Build();app.UseDeveloperExceptionPage();app.UseStaticFiles();app.UseRouting();app.UseAuthentication();app.UseAuthorization();app.MapRutasSigav();await app.StartAsync();
 await using var db=new SigavSeguridadContext(new DbContextOptionsBuilder<SigavSeguridadContext>().UseSqlServer(config.GetConnectionString("SigavSeguridadContext")).Options);
 var tag="TKTEST-"+Guid.NewGuid().ToString("N")[..8];var usuarios=new List<int>();var rolesPrueba=new List<int>();int sedeId=0,depId=0,avisoId=0;
+if(args.Contains("--simular-actualizador"))
+{
+    // Ejecuta el actualizador dos veces, muestra las tablas que cambiarían y lo deshace todo.
+    db.Database.SetCommandTimeout(120);await using var ensayo=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+    var tablas=await db.Database.SqlQueryRaw<string>("SELECT name AS [Value] FROM sys.tables WHERE schema_id=1").ToListAsync();
+    async Task<Dictionary<string,string>> Huella(){var h=new Dictionary<string,string>();foreach(var t in tablas){
+        // Sin columnas de versión: solo cuentan los cambios de datos.
+        var columnas=await db.Database.SqlQueryRaw<string>("SELECT QUOTENAME(c.name) AS [Value] FROM sys.columns c JOIN sys.types y ON y.user_type_id=c.user_type_id WHERE c.object_id=OBJECT_ID({0}) AND y.name NOT IN('timestamp','xml','text','ntext','image')","dbo."+t).ToListAsync();
+        #pragma warning disable EF1002
+        h[t]=await db.Database.SqlQueryRaw<string>($"SELECT CONCAT(COUNT(*),'/',CHECKSUM_AGG(BINARY_CHECKSUM({string.Join(",",columnas)}))) AS [Value] FROM dbo.[{t}]").SingleAsync();
+        #pragma warning restore EF1002
+    }return h;}
+    var h0=await Huella();await InicializadorTickets.ActualizarAsync(db,root);var h1=await Huella();await InicializadorTickets.ActualizarAsync(db,root);var h2=await Huella();
+    foreach(var t in tablas.Where(t=>h0[t]!=h1[t]))Console.WriteLine($"CAMBIA {t}: {h0[t]} -> {h1[t]}");
+    var repetible=tablas.Where(t=>h1[t]!=h2[t]).ToList();var malos=await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM sys.sql_modules m WHERE m.definition LIKE '%OUTPUT INSERTED%' AND m.definition NOT LIKE '%INTO @%' AND EXISTS(SELECT 1 FROM sys.triggers t WHERE OBJECT_NAME(m.object_id) LIKE 'usp[_]'+OBJECT_NAME(t.parent_id)+'[_]%')").SingleAsync();
+    await ensayo.RollbackAsync();Console.WriteLine(repetible.Count==0?"OK: La segunda ejecución no cambia datos":"NO REPETIBLE: "+string.Join(", ",repetible));Console.WriteLine("Procedimientos incompatibles con disparadores: "+malos);await app.StopAsync();return;
+}
 HttpClient Client()=>new(new HttpClientHandler{AllowAutoRedirect=false,CookieContainer=new CookieContainer()}){BaseAddress=new Uri("http://127.0.0.1:5200")};
 using var admin=Client();using var solicitante=Client();using var ajeno=Client();using var sistemas=Client();using var talento=Client();using var anonimo=Client();
 void Check(bool ok,string texto){if(!ok)throw new Exception(texto);Console.WriteLine("OK: "+texto);}

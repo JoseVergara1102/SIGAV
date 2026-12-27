@@ -10,11 +10,11 @@ public partial class EscenarioAf
  public async Task BackupsDiarios()
  {
   await Preparar();var hoy=ActivoFijoService.Hoy;
-  var origenForm=new Dictionary<string,string>{["Nombre"]=Prefix+" Servidor SISMA",["Descripcion"]="Base de datos y archivos SISMA",["Nas"]="NAS central",["RutaNas"]="/respaldos/sisma",["RutaNube"]="nube/respaldos/sisma",["RutaEquipo"]="equipo/temporal",["RutaServidorLocal"]="servidor-local/backup",["Activo"]="true"};
+  var origenForm=new Dictionary<string,string>{["Nombre"]=Prefix+" Servidor ORIGEN",["Descripcion"]="Base de datos y archivos ORIGEN",["Nas"]="NAS central",["RutaNas"]="/respaldos/origen",["RutaNube"]="nube/respaldos/origen",["RutaEquipo"]="equipo/temporal",["RutaServidorLocal"]="servidor-local/backup",["Activo"]="true"};
   await Redirect(await Post("/ActivoFijo/BackupsNas/GuardarOrigen",origenForm),"Sistemas configura un origen de copia");
-  var origen=await Db.AfOrigenesBackup.AsNoTracking().SingleAsync(o=>o.Nombre==Prefix+" Servidor SISMA");
+  var origen=await Db.AfOrigenesBackup.AsNoTracking().SingleAsync(o=>o.Nombre==Prefix+" Servidor ORIGEN");
   await Post("/ActivoFijo/BackupsNas/GuardarOrigen",origenForm);Check(await Db.AfOrigenesBackup.CountAsync(o=>o.Nombre==origen.Nombre)==1,"No permite duplicar el nombre del origen");
-  Check((await Get("/ActivoFijo/BackupsNas/Registrar")).Contains("Servidor SISMA"),"Registro diario ofrece origen configurado para seleccionar");
+  Check((await Get("/ActivoFijo/BackupsNas/Registrar")).Contains("Servidor ORIGEN"),"Registro diario ofrece origen configurado para seleccionar");
   Dictionary<string,string> Control(DateOnly fecha)=>new(){["OrigenId"]=origen.Id.ToString(),["FechaCopia"]=fecha.ToString("yyyy-MM-dd"),["Realizada"]="true",["ExisteCopia"]="true",["Tipo"]="Completa",["TamanoGb"]="12",["EstadoVerificado"]="true",["Verificada"]=hoy.ToString("yyyy-MM-dd"),["ResultadoVerificacion"]="Archivo íntegro y completo",["PruebaRealizada"]="true",["FechaPrueba"]=hoy.ToString("yyyy-MM-dd"),["ResultadoPrueba"]="Restauración de prueba satisfactoria",["EnNas"]="true",["EnNube"]="true"};
   var completo=Control(hoy);await Redirect(await Post("/ActivoFijo/BackupsNas/Registrar",completo),"Registro diario completo guardado por SP");
   var registro=await Db.AfBackupsNas.AsNoTracking().SingleAsync(b=>b.OrigenId==origen.Id&&b.FechaCopia==hoy);

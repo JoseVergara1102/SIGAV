@@ -11,7 +11,9 @@
   }
   themeButton?.addEventListener('click', () => { root.dataset.bsTheme = root.dataset.bsTheme === 'dark' ? 'light' : 'dark'; write('sigav.theme', root.dataset.bsTheme); updateThemeButton(); });
   updateThemeButton();
-  for (const input of document.querySelectorAll('[data-table-filter]')) input.addEventListener('input', () => {
+  document.addEventListener('input', event => {
+    const input = event.target;
+    if (!input.matches?.('[data-table-filter]')) return;
     const term = normalize(input.value); for (const row of document.querySelectorAll('#' + input.dataset.tableFilter + ' tbody tr')) row.hidden = !normalize(row.textContent).includes(term);
   });
   const progress = document.querySelector('.page-progress');
@@ -19,6 +21,7 @@
   window.addEventListener('pageshow', () => {
     if (progress) progress.hidden = true;
     document.querySelectorAll('[data-busy]').forEach(b => { b.disabled = false; b.removeAttribute('data-busy'); b.removeAttribute('aria-busy'); });
+    document.querySelectorAll('form[data-submitting]').forEach(form => { delete form.dataset.submitting; form.removeAttribute('aria-busy'); });
   });
   document.addEventListener('click', event => {
     const a = event.target.closest('a[href]');
@@ -34,7 +37,10 @@
   });
   document.addEventListener('submit', event => {
     const form = event.target;
-    if (event.defaultPrevented || !form.checkValidity() || (window.jQuery && window.jQuery(form).data('validator') && !window.jQuery(form).valid())) return;
+    if (event.defaultPrevented) return;
+    if (form.dataset.submitting === 'true') { event.preventDefault(); return; }
+    const skipValidation = form.noValidate || event.submitter?.formNoValidate;
+    if (!skipValidation && (!form.checkValidity() || (window.jQuery && window.jQuery(form).data('validator') && !window.jQuery(form).valid()))) return;
     const confirmation = event.submitter?.dataset.confirm || form.dataset.confirm;
     if (confirmation && form.dataset.confirmed !== 'true' && window.bootstrap) {
       event.preventDefault(); pendingForm = form; pendingButton = event.submitter;
@@ -47,8 +53,10 @@
     const action = new URL(submitter?.getAttribute('formaction') || form.action || location.href, location.href);
     const download = submitter?.hasAttribute('data-download') || form.hasAttribute('data-download') || /\/(?:Exportar(?:Cursos)?|Plantilla|Descargar(?:Documento)?)(?:\/|$)/i.test(action.pathname);
     if (download || (target && target.toLowerCase() !== '_self')) return;
+    if (form.method.toLowerCase() === 'post') form.dataset.submitting = 'true';
     setTimeout(() => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented) { delete form.dataset.submitting; return; }
+      if (form.dataset.submitting === 'true') form.setAttribute('aria-busy', 'true');
       loading(); const button = event.submitter;
       if (button && !button.name) { button.disabled = true; button.dataset.busy = 'true'; button.setAttribute('aria-busy', 'true'); }
     }, 0);

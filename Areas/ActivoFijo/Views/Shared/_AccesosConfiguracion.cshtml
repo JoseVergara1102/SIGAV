@@ -1,0 +1,10 @@
+@* Administración de la plataforma dentro de Sistemas; cada enlace respeta el permiso del rol. *@
+@{
+ var accesos=(await Nav.EntornoAsync()).Disponibles.Where(m=>m.Codigo is "cfg.dashboard" or "cfg.usuarios" or "cfg.roles" or "cfg.permisos")
+  .OrderBy(m=>Array.IndexOf(new[]{"cfg.usuarios","cfg.roles","cfg.permisos","cfg.dashboard"},m.Codigo)).ToList();
+}
+@if(accesos.Count>0)
+{
+<section class="af-card mb-3" aria-labelledby="accesosConfiguracion"><h2 id="accesosConfiguracion">Usuarios, roles y configuración</h2><p>Crea cuentas, asigna su rol y define qué puede hacer cada uno.</p>
+<div class="af-actions">@foreach(var m in accesos){<a class="btn btn-outline-primary" asp-area="@m.Area" asp-controller="@m.Controlador" asp-action="@m.Accion">@(m.Codigo=="cfg.dashboard"?"Toda la configuración":m.Nombre)</a>}</div></section>
+}

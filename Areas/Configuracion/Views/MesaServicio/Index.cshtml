@@ -1,6 +1,6 @@
 @model MesaServicioVista
 @{ViewData["Title"]="Configuración de la mesa de servicio";}
-<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · TICKETS</div><h1>Mesa de servicio y SLA</h1><p>Administra áreas, servicios, equipos y plazos de atención. Los cambios de SLA se aplican a nuevas radicaciones y reclasificaciones.</p></div></div><partial name="_Mensajes"/>
+<div class="page-heading"><div><div class="eyebrow">CONFIGURACIÓN · TICKETS</div><h1>Mesa de servicio y SLA</h1><p>Administra áreas, servicios, equipos y plazos de atención. Los cambios de SLA se aplican a nuevas radicaciones y reclasificaciones.</p></div></div><partial name="_Mensajes"/><a asp-action="Integral" class="btn btn-outline-primary mb-3">Tipos, matriz de prioridad y SLA en minutos</a>
 <div class="ops-kpis"><article><span>Áreas de servicio</span><strong>@Model.Areas.Count(x=>x.Activa)</strong><small>Activas</small></article><article><span>Servicios</span><strong>@Model.Categorias.Count(x=>x.Activa)</strong><small>Categorías activas</small></article><article><span>Agentes</span><strong>@Model.Agentes.Where(x=>x.Activo).Select(x=>x.UsuarioId).Distinct().Count()</strong><small>Con disponibilidad registrada</small></article><article><span>Acuerdos de servicio</span><strong>@Model.Slas.Count</strong><small>Por área y prioridad</small></article></div>
 <fieldset disabled="@(!Model.Edita)" class="ops-admin-sections" data-secciones>
 @if(Model.Edita){<a asp-action="Dependencias" class="btn btn-outline-primary mb-3">Dependencias de atención por área</a>}

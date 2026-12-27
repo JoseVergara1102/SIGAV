@@ -9,7 +9,7 @@ public partial class EscenarioAf
   await Preparar();await Equipos();var hoy=ActivoFijoService.Hoy;
   var entidades=Db.Model.GetEntityTypes().Where(e=>e.ClrType.Namespace==typeof(AfEquipo).Namespace).ToList();
   Check(entidades.All(e=>e.GetInsertStoredProcedure()!=null&&e.GetUpdateStoredProcedure()!=null&&e.GetDeleteStoredProcedure()!=null),"Todas las entidades de Activo Fijo tienen contratos SP de escritura");
-  await Redirect(await Post("/ActivoFijo/Mantenimientos/Registrar",new(){["EquipoId"]=E1.ToString(),["Tipo"]="Preventivo",["Programada"]=hoy.ToString("yyyy-MM-dd"),["Descripcion"]=Prefix+" SP",["Tecnico"]="Inicial"}),"Programar orden para reasignación");
+  await Redirect(await Post("/ActivoFijo/Mantenimientos/Registrar",new(){["EquipoId"]=E1.ToString(),["Tipo"]="Preventivo",["Programada"]=hoy.ToString("yyyy-MM-dd"),["Descripcion"]=Prefix+" SP",["modalidad"]="Externo",["ProveedorId"]=await ProveedorPrueba("Inicial")}),"Programar orden para reasignación");
   var orden=await Db.AfMantenimientos.AsNoTracking().SingleAsync(o=>o.EquipoId==E1);
   Dictionary<string,string> Cambio(string motivo)=>new(){["id"]=orden.Id.ToString(),["version"]=V(orden.Version),["fecha"]=hoy.AddDays(2).ToString("yyyy-MM-dd"),["tecnico"]="Nuevo técnico",["motivo"]=motivo};
   await Post("/ActivoFijo/Mantenimientos/Reprogramar",Cambio(""));
@@ -18,8 +18,9 @@ public partial class EscenarioAf
   var actual=await Db.AfMantenimientos.AsNoTracking().SingleAsync(o=>o.Id==orden.Id);
   Check(actual.Programada==hoy.AddDays(2)&&actual.Tecnico=="Nuevo técnico","Sistemas puede cambiar fecha y responsable");
   Check(await Db.AfMovimientos.AnyAsync(m=>m.OrdenId==orden.Id&&m.UsuarioId==Usr&&m.Antes.Contains("Inicial")&&m.Despues.Contains("Nuevo técnico")),"Hoja de vida conserva asignaciones anterior y nueva con actor");
+  var historial=await Db.AfMovimientos.CountAsync(m=>m.OrdenId==orden.Id);
   await Post("/ActivoFijo/Mantenimientos/Reprogramar",Cambio("Segundo cambio con versión vencida"));
-  Check(await Db.AfMovimientos.CountAsync(m=>m.OrdenId==orden.Id)==1,"Versión vencida no escribe historial duplicado");
+  Check(historial>0&&await Db.AfMovimientos.CountAsync(m=>m.OrdenId==orden.Id)==historial&&!await Db.AfMovimientos.AnyAsync(m=>m.OrdenId==orden.Id&&m.Motivo.Contains("versión vencida")),"Versión vencida no escribe historial duplicado");
   var denegado=await Post("/ActivoFijo/Mantenimientos/Eliminar",new(){["id"]=orden.Id.ToString(),["version"]=V(actual.Version),["motivo"]="No autorizado"});
   Check(denegado.StatusCode==HttpStatusCode.Forbidden||denegado.StatusCode==HttpStatusCode.Redirect&&denegado.Headers.Location!.ToString().Contains("AccesoDenegado"),"Sistemas no puede eliminar mantenimientos");
   var detalle=await Get("/ActivoFijo/Mantenimientos/Detalle/"+orden.Id);Check(detalle.Contains("Equipo ocupado")&&detalle.Contains("Nuevo técnico"),"Detalle de orden presenta historial de no ejecución");

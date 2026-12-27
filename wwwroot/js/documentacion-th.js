@@ -9,8 +9,9 @@
         topic.open = true;
         requestAnimationFrame(() => topic.scrollIntoView({ block: 'start' }));
     }
-    document.querySelectorAll('.th-manual-index a[href^="#"]').forEach(link => {
-        link.addEventListener('click', () => openTopic(link.hash));
+    document.addEventListener('click', event => {
+        const link = event.target.closest('.th-manual-index a[href^="#"]');
+        if (link) openTopic(link.hash);
     });
     window.addEventListener('hashchange', () => openTopic(location.hash));
     openTopic(location.hash);

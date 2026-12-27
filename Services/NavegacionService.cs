@@ -28,7 +28,12 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
     public Task<List<Modulo>> CatalogoAsync() => catalogo ??= CargarCatalogo();
     private async Task<List<Modulo>> CargarCatalogo()
     {
-        return await db.Modulos.AsNoTracking().OrderBy(m => m.Orden).ThenBy(m => m.Nombre).ToListAsync();
+        var modulos=await db.Modulos.AsNoTracking().OrderBy(m => m.Orden).ThenBy(m => m.Nombre).ToListAsync();
+        // Compatibilidad con el enlace anterior del panel: la raíz ahora abre el inicio de sesión.
+        foreach(var m in modulos.Where(m=>m.Codigo=="inicio.panel"&&m.Controlador=="Home"&&m.Accion=="Index"))m.Accion="Panel";
+        // Activo fijo abre directamente el panel de Sistemas, Mantenimiento o Biomédica según los permisos del rol.
+        foreach(var m in modulos.Where(m=>m.Codigo=="af.dashboard"))m.Visible=false;
+        return modulos;
     }
     private Task<Dictionary<int, PermisoRol>> PermisosAsync() => permisos ??= CargarPermisos();
     private async Task<Dictionary<int, PermisoRol>> CargarPermisos()
@@ -42,6 +47,7 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
         var all = await CatalogoAsync();
         var m = all.FirstOrDefault(x => x.Codigo == codigo);
         if (m == null || !Habilitado(m, all) || !m.Implementado) return false;
+        if (Sigav.Security.AccesoModulosReservados.Reservado(m, all) && !Sigav.Security.AccesoModulosReservados.EsAdminInicial(http.HttpContext?.User)) return false;
         var grants = await PermisosAsync();
         return grants.TryGetValue(m.Id, out var p) && p.Consultar && p.Permite(accion);
     }
@@ -67,6 +73,13 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
             && string.Equals(m.Accion, accion, StringComparison.OrdinalIgnoreCase))?.Codigo;
     }
     public Task<EntornoVista> EntornoAsync() => entorno ??= CrearEntorno();
+    public async Task<IReadOnlyList<Sigav.Models.ModuloIngreso>> ModulosIngresoAsync()
+    {
+        var vista=await EntornoAsync();
+        return vista.Menu.Where(n=>n.Destino!=null&&Sigav.Models.ModulosSigav.Buscar(n.Modulo.Codigo)?.Disponible!=false)
+            .Select(n=>Sigav.Models.ModulosSigav.Buscar(n.Modulo.Codigo)??new Sigav.Models.ModuloIngreso(n.Modulo.Codigo,n.Modulo.Nombre,n.Modulo.Icono,n.Modulo.Descripcion??"Accede a tus funciones autorizadas."))
+            .ToList();
+    }
     private string CookieModulo => "Sigav.Modulo."+UsuarioId;
     public void GuardarModuloSeleccionado(string? codigo)
     {
@@ -88,6 +101,7 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
         if(current==null&&area=="ActivoFijo")current=all.FirstOrDefault(m=>m.Codigo==http.HttpContext?.GetEndpoint()?.Metadata.GetOrderedMetadata<Sigav.Security.ModuloAttribute>().LastOrDefault()?.Codigo);
         bool Visible(Modulo m)
         {
+            if (Sigav.Security.AccesoModulosReservados.Reservado(m, all) && !Sigav.Security.AccesoModulosReservados.EsAdminInicial(http.HttpContext?.User)) return false;
             if (!Habilitado(m,all)) return false;
             while (true) { if (!m.Visible) return false; if (m.PadreId == null) return true; m=all.First(p=>p.Id==m.PadreId); }
         }

@@ -26,6 +26,12 @@ public abstract class ThController(SigavSeguridadContext db,NavegacionService na
  {
   ViewBag.Motivos=new SelectList(await db.ThMotivos.AsNoTracking().Where(m=>m.Activo).OrderBy(m=>m.Nombre).ToListAsync(),"Id","Nombre");
  }
+ protected async Task<int> ColaboradorInicial(int? empleadoId)
+ {
+  if(!empleadoId.HasValue)return 0;
+  await th.ExigirEmpleado(empleadoId.Value);
+  return empleadoId.Value;
+ }
  protected IActionResult Imprimir(ReporteInstitucional reporte){Response.Headers.CacheControl="private, no-store";return View("~/Views/Shared/Reportes/Tabla.cshtml",reporte);}
  protected async Task<IActionResult> Excel(ReporteInstitucional reporte,string nombre,bool plantilla=false)
  {

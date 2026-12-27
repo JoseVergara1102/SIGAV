@@ -365,6 +365,6 @@ En Talento Humano > Colaboradores:
 - La revisión presenta errores y duplicados. Al confirmar, todos los registros se revalidan y se guardan en una sola transacción.
 - La vista previa vence a los 15 minutos. No se sobrescriben colaboradores ni se vinculan cuentas durante la carga.
 
-La carga directa de SISMA Nómina usa la misma asignación de dependencia, cargo pendiente y cuenta sin vincular.
+La carga directa de ORIGEN Nómina usa la misma asignación de dependencia, cargo pendiente y cuenta sin vincular.
 Los lotes quedan separados por tipo (Ausencias / Colaboradores) y solo su creador puede consultarlos o confirmarlos. Se aplican los permisos de Crear colaboradores.
 La actualización de esquema se instala con --actualizar-talento-humano.

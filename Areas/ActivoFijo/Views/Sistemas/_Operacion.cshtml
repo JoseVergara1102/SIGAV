@@ -1,0 +1,35 @@
+@model OperacionEspecialidad
+@{
+ var pendientesInicio=Model.Inicio.Count(p=>!p.Completo);
+ string Plazo(DateOnly f){var d=f.DayNumber-Model.Hoy.DayNumber;return d==0?"Hoy":d<0?(d==-1?"Venció ayer":$"Venció hace {-d} días"):d==1?"Mañana":$"En {d} días";}
+ var flujo=new(string Nombre,int Total,string Ayuda)[]{("Por asignar",Model.PorAsignar,"Sin responsable"),("Por recibir",Model.PorRecibir,"Asignados, sin confirmar"),("En atención",Model.EnAtencion,"Con responsable trabajando"),("Por confirmar",Model.PorConfirmar,"Resueltos; falta el solicitante")};
+}
+@if(pendientesInicio>0)
+{
+<section class="af-card af-operacion mb-3"><div class="systems-section-heading"><div><h2>Puesta en marcha de @AfUi.Nombre</h2></div><span class="af-tag">@(Model.Inicio.Count-pendientesInicio) de @Model.Inicio.Count listos</span></div>
+<ol class="af-inicio">@foreach(var p in Model.Inicio){<li class="@(p.Completo?"listo":"")"><span class="af-inicio-marca"><partial name="_Icon" model="@(p.Completo?"circle-check":"clock")"/></span><div><strong>@p.Nombre</strong><p>@p.Detalle</p></div><a asp-controller="@p.Controlador" asp-action="Index" asp-route-seccion="@p.Seccion" class="btn btn-sm @(p.Completo?"btn-outline-secondary":"btn-primary")">@(p.Completo?"Consultar":"Configurar")<span class="visually-hidden"> @p.Nombre</span></a></li>}</ol></section>
+}
+@if(Model.TicketsVisibles)
+{
+<section class="af-card af-operacion mb-3"><div class="systems-section-heading"><div><h2>Solicitudes de la ticketera</h2></div>@if(Model.AreaId.HasValue){<a asp-area="Tickets" asp-controller="Bandeja" asp-action="Index" asp-route-areaId="@Model.AreaId">Abrir bandeja →</a>}</div>
+<div class="af-flujo">@foreach(var f in flujo){<div><span>@f.Nombre</span><strong>@f.Total</strong><small>@f.Ayuda</small></div>}</div>
+@if(Model.Vencidos>0||Model.SinActivo>0){<p class="af-operacion-nota">@if(Model.Vencidos>0){<strong class="text-danger">@Model.Vencidos con el plazo de solución vencido.</strong>} @if(Model.SinActivo>0){<span>@Model.SinActivo sin activo vinculado; vincúlalo desde el caso para crear la orden de trabajo.</span>}</p>}</section>
+}
+@if(Model.OrdenesVisibles)
+{
+<div class="systems-columns">
+<section class="af-card systems-panel af-operacion"><div class="systems-section-heading"><div><h2>Órdenes de trabajo</h2></div><a asp-controller="Mantenimientos" asp-action="Index" asp-route-misOrdenes="false">Ver órdenes →</a></div>
+<dl class="systems-quality">
+<div><dt><a asp-controller="Mantenimientos" asp-action="Index" asp-route-misOrdenes="true">Asignadas a mi cuenta</a></dt><dd>@Model.MisOrdenes</dd></div>
+<div><dt>Programadas para hoy</dt><dd>@Model.OrdenesHoy</dd></div>
+<div><dt><a asp-controller="Mantenimientos" asp-action="Index" asp-route-seguimiento="vencidas" asp-route-misOrdenes="false">Atrasadas</a></dt><dd class="@(Model.OrdenesAtrasadas>0?"text-danger":"")">@Model.OrdenesAtrasadas</dd></div>
+<div><dt>En curso</dt><dd>@Model.OrdenesEnCurso</dd></div>
+<div><dt><a asp-controller="Mantenimientos" asp-action="Index" asp-route-seguimiento="sinrecibir" asp-route-misOrdenes="false">Sin recibir por el responsable</a></dt><dd>@Model.OrdenesSinRecibir</dd></div>
+<div><dt>Sin cuenta ni proveedor asignado</dt><dd>@Model.SinResponsable</dd></div>
+</dl></section>
+<section class="af-card systems-panel af-operacion"><div class="systems-section-heading"><div><h2>Vencimientos</h2></div><a asp-controller="Mantenimientos" asp-action="Agenda">Abrir calendario →</a></div>
+@foreach(var v in Model.Vencimientos){<a class="systems-expiry-row" asp-controller="@v.Controlador" asp-action="@v.Accion" asp-route-id="@v.Id"><div><strong>@v.Titulo</strong><small>@v.Tipo · @v.Detalle · @v.Fecha.ToString("dd/MM/yyyy")</small></div><span class="systems-badge @(v.Fecha<Model.Hoy?"tone-danger":"tone-warning")">@Plazo(v.Fecha)</span></a>}
+@if(Model.Vencimientos.Count==0){<p class="systems-empty">Nada vencido ni por vencer en los próximos 30 días.</p>}
+else if(Model.TotalVencimientos>Model.Vencimientos.Count){<p class="systems-caption">Se muestran los @Model.Vencimientos.Count más próximos de @Model.TotalVencimientos.</p>}
+</section></div>
+}

@@ -9,6 +9,7 @@ public class PanelController(ConsultaCalidad consulta,Sigav.Data.SigavSeguridadC
 {
     [HttpGet] public async Task<IActionResult> Index()
     {
+        ViewBag.TicketsArea=await HttpContext.RequestServices.GetRequiredService<Sigav.Services.Tickets.TicketsService>().PendientesArea("CAL");
         var q=await consulta.Autorizados(); var hoy=RelojCalidad.Hoy;
         var config=await db.CalConfiguraciones.AsNoTracking().SingleAsync();var limite=hoy.AddDays(config.DiasAlerta+1);
         var abiertos=q.Where(x=>x.Estado!="Cerrado"&&x.Estado!="Anulado");

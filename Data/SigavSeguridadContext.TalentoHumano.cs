@@ -71,5 +71,6 @@ public partial class SigavSeguridadContext
   m.Entity<ThCandidato>().HasIndex(e=>new{e.VacanteId,e.Email}).IsUnique();
   m.Entity<ThMovimientoCandidato>().HasOne(e=>e.Usuario).WithMany().HasForeignKey(e=>e.UsuarioId);
   foreach(var fk in m.Model.GetEntityTypes().Where(e=>e.ClrType.Name.StartsWith("Th")).SelectMany(e=>e.GetForeignKeys()))fk.DeleteBehavior=DeleteBehavior.Restrict;
+  foreach(var tipo in new[]{typeof(ThEmpleado),typeof(ThContrato),typeof(ThCargo)})m.Entity(tipo).HasAnnotation("Sigav:MaestroCompartido",true);
  }
 }

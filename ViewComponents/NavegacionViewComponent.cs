@@ -19,6 +19,8 @@ public class TopbarViewComponent(NavegacionService nav, ILogger<TopbarViewCompon
         try {
             var model=await nav.EntornoAsync();
             var pendientes=await notificaciones.Pendientes();model.TotalNotificacionesPendientes=pendientes.Count;model.NotificacionesPendientes=pendientes.Take(12).ToList();
+            // El diseño general muestra al pie las que llevan varios días sin leerse, sin volver a consultarlas.
+            var ahora=DateTimeOffset.UtcNow;HttpContext.Items["Sigav.NotificacionesAtrasadas"]=pendientes.Where(n=>n.Atrasada(ahora)).OrderBy(n=>n.Desde).ToList();
             return View(model);
         }
         catch (Exception ex) when (ErroresDatos.EsError(ex)) { logger.LogError(ex, "Error al cargar barra superior."); return View(new EntornoVista()); }

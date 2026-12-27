@@ -53,6 +53,16 @@ public class CatalogosController(SigavSeguridadContext db,NavegacionService nav,
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Categoria([Bind("Nombre")]AfCategoria x)=>Ejecutar(async()=>{ActivoFijoService.Validar(x);Db.AfCategorias.Add(new(){Nombre=x.Nombre.Trim()});await Db.SaveChangesAsync();},"Categoría registrada.");
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Proveedor([Bind("Nit,Nombre,Contacto,Telefono,Email,Direccion")]AfProveedor x)=>Ejecutar(async()=>{ActivoFijoService.Validar(x);Db.AfProveedores.Add(new(){Nit=string.IsNullOrWhiteSpace(x.Nit)?null:x.Nit.Trim(),Nombre=x.Nombre.Trim(),Contacto=x.Contacto,Telefono=x.Telefono,Email=x.Email,Direccion=x.Direccion});await Db.SaveChangesAsync();},"Proveedor registrado.",valores:new{seccion="proveedores"});
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Ubicacion([Bind("DependenciaId,Nombre")]AfUbicacion x)=>Ejecutar(async()=>{ActivoFijoService.Validar(x);if(!await Db.Dependencias.AnyAsync(d=>d.Id==x.DependenciaId&&d.Activa&&d.Sede.Activa))throw new ReglaThException("Selecciona una dependencia activa.");Db.AfUbicaciones.Add(new(){DependenciaId=x.DependenciaId,Nombre=x.Nombre.Trim()});await Db.SaveChangesAsync();},"Ubicación registrada.",valores:new{seccion="ubicaciones"});
+ // Mantenimiento y Biomédica parten de los servicios ya registrados por Sistemas; no se duplican los existentes.
+ [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> CopiarUbicaciones(int dependenciaId)=>Ejecutar(async()=>
+ {
+  var especialidad=HttpContext.RequestServices.GetRequiredService<ContextoAf>().Especialidad;if(especialidad==EspecialidadAf.Sistemas)throw new ReglaThException("Las ubicaciones de Sistemas son el origen de esta copia.");
+  if(!await Db.Dependencias.AnyAsync(d=>d.Id==dependenciaId&&d.Activa&&d.Sede.Activa))throw new ReglaThException("Selecciona una dependencia activa.");
+  var origen=await Db.AfUbicaciones.IgnoreQueryFilters().AsNoTracking().Where(u=>u.Especialidad==EspecialidadAf.Sistemas&&u.Activa).Select(u=>u.Nombre).Distinct().ToListAsync();
+  var propias=(await Db.AfUbicaciones.Select(u=>u.Nombre).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+  var nuevas=origen.Where(propias.Add).ToList();if(nuevas.Count==0)throw new ReglaThException("Todas las ubicaciones de Sistemas ya existen en esta área.");
+  foreach(var nombre in nuevas)Db.AfUbicaciones.Add(new(){DependenciaId=dependenciaId,Nombre=nombre});await Db.SaveChangesAsync();
+ },"Ubicaciones copiadas. Puedes editarlas o desactivarlas sin afectar a Sistemas.",valores:new{seccion="ubicaciones"});
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Estado(string tipo,int id,string version,bool activo)=>Ejecutar(async()=>{switch(tipo){case "Categoria":var c=await Db.AfCategorias.SingleOrDefaultAsync(c=>c.Id==id)??throw new ReglaThException("Categoría no encontrada.");Af.Version(c,version);c.Activa=activo;break;case "Proveedor":var p=await Db.AfProveedores.SingleOrDefaultAsync(p=>p.Id==id)??throw new ReglaThException("Proveedor no encontrado.");Af.Version(p,version);p.Activo=activo;break;case "Ubicacion":var u=await Db.AfUbicaciones.SingleOrDefaultAsync(u=>u.Id==id)??throw new ReglaThException("Ubicación no encontrada.");Af.Version(u,version);u.Activa=activo;break;default:throw new ReglaThException("Catálogo no válido.");}await Db.SaveChangesAsync();},"Estado del catálogo actualizado.",valores:new{seccion=tipo=="Proveedor"?"proveedores":tipo=="Ubicacion"?"ubicaciones":"categorias"});
 }
 [Modulo("af.sistemas.documentos")]
@@ -78,6 +88,20 @@ public class ReportesController(SigavSeguridadContext db,NavegacionService nav,A
 {
  [HttpGet]public async Task<IActionResult> Costos(DateOnly? corte,int? ubicacionId,int? categoriaId,int? responsableId){await Opciones();return View(await HttpContext.RequestServices.GetRequiredService<CostosActivosService>().Consultar(corte,ubicacionId,categoriaId,responsableId));}
  [HttpGet]public async Task<IActionResult> Renovacion(string? q,int? ubicacionId,int pagina=1){await Opciones();return View(await HttpContext.RequestServices.GetRequiredService<RevisionTecnologicaService>().Consultar(q,ubicacionId,pagina));}
+ private GestionEspecialidadService Gestiones=>HttpContext.RequestServices.GetRequiredService<GestionEspecialidadService>();
+ private bool EsEspecialidad=>!HttpContext.RequestServices.GetRequiredService<ContextoAf>().EsSistemas;
+ [HttpGet]public async Task<IActionResult> Gestion(DateOnly? desde,DateOnly? hasta)
+ {
+  if(!EsEspecialidad)return NotFound();
+  try{return View(await Gestiones.Indicadores(desde,hasta));}catch(ReglaThException ex)when(desde.HasValue||hasta.HasValue){TempData["Error"]=ex.Message;return RedirectToAction(nameof(Gestion));}
+ }
+ private async Task<Sigav.Areas.TalentoHumano.Models.ReporteInstitucional> InformeGestion(DateOnly? desde,DateOnly? hasta)
+ {
+  var m=await Gestiones.Indicadores(desde,hasta);var r=await Reporte("Indicadores de gestión · "+HttpContext.RequestServices.GetRequiredService<ContextoAf>().Nombre,$"Período {m.Desde:dd/MM/yyyy} a {m.Hasta:dd/MM/yyyy} · Consulta {m.Corte:dd/MM/yyyy}");
+  (r.Columnas,r.Filas)=GestionEspecialidadService.Tabla(m);r.Nota="Calculado con las órdenes, controles y solicitudes registrados en el sistema. Los estados abiertos, la disponibilidad y las coberturas corresponden a la fecha de consulta.";return r;
+ }
+ [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult> ImprimirGestion(DateOnly? desde,DateOnly? hasta)=>EsEspecialidad?base.Imprimir(await InformeGestion(desde,hasta)):NotFound();
+ [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> ExcelGestion(DateOnly? desde,DateOnly? hasta)=>EsEspecialidad?await Excel(await InformeGestion(desde,hasta),"Indicadores-gestion"):NotFound();
  [HttpGet]public async Task<IActionResult> Index(){await Opciones();return View();}
  private async Task<Sigav.Areas.TalentoHumano.Models.ReporteInstitucional> Datos(string tipo,int? ubicacionId,DateOnly? corte,int? categoriaId=null,int? responsableId=null)
  {

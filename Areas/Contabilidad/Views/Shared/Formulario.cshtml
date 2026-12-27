@@ -1,0 +1,8 @@
+@model FormularioCn
+@{ViewData["Title"]=Model.Titulo;}
+<div class="page-heading"><div><div class="iv-eyebrow">CONTABILIDAD · @Model.Seccion</div><h1>@Model.Titulo</h1><p>@Model.Descripcion</p></div></div>
+<partial name="_ErroresCn"/>
+<form method="post" class="iv-editor" data-cn-form>
+<input type="hidden" name="Id" value="@Model.Id"/><input type="hidden" name="Version" value="@Model.Version"/>@if(Model.Tipo!=""){<input type="hidden" name="tipo" value="@Model.Tipo"/>}
+<section class="surface-card iv-card"><div class="iv-form-grid">@foreach(var c in Model.Campos){<partial name="_CampoCn" model="c"/>}</div></section>
+<div class="iv-savebar"><a href="@Model.Volver" class="btn btn-outline-secondary">Volver</a><button class="btn btn-primary">Guardar</button></div></form>

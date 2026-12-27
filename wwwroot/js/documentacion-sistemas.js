@@ -8,10 +8,12 @@
   topic.open=true;
  }
  // El atributo name aplica exclusión nativa; el evento cubre navegadores anteriores.
- for(const topic of topics())topic.addEventListener('toggle',()=>{if(topic.open&&!printing)openTopic(topic);});
- document.querySelector('[data-doc-collapse]')?.addEventListener('click',()=>topics().forEach(t=>t.open=false));
- document.querySelector('.doc-index')?.addEventListener('click',event=>{const a=event.target.closest('a[href^="#"]');if(a)openTopic(document.getElementById(a.hash.slice(1)));});
- document.querySelector('[data-doc-print]')?.addEventListener('click',()=>window.print());
+ document.addEventListener('toggle',event=>{const topic=event.target;if(topic.matches?.('.doc-topic')&&topic.open&&!printing)openTopic(topic);},true);
+ document.addEventListener('click',event=>{
+  if(event.target.closest('[data-doc-collapse]'))topics().forEach(t=>t.open=false);
+  const a=event.target.closest('.doc-index a[href^="#"]');if(a)openTopic(document.getElementById(a.hash.slice(1)));
+  if(event.target.closest('[data-doc-print]'))window.print();
+ });
  window.addEventListener('beforeprint',()=>{
   if(printing)return;
   printing=true;previous=topics().map(t=>[t,t.open,t.getAttribute('name')]);

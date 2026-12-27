@@ -5,6 +5,32 @@ public static class MenuModulos
  private record Seccion(string Codigo,string Nombre,string Icono,string Descripcion,params string[] Funciones);
  private static readonly Dictionary<string,Seccion[]> Areas=new()
  {
+  ["inv"]=
+  [
+   new("resumen","Resumen y artículos","layout-dashboard","Inicio y consulta integral del catálogo","panel","consulta"),
+   new("preparacion","Preparación","package","Artículos y datos de referencia","catalogos"),
+   new("abastecimiento","Abastecimiento","package","Compras, consignación, presupuesto y proveedores","compras","consignacion","presupuesto","proveedores","solicitudes","proyeccion","reposicion"),
+   new("operacion","Operación de bodegas","arrow-left-right","Documentos, existencias y conteos físicos","movimientos","existencias","conteos"),
+   new("control","Control y análisis","history","Alertas, ambiente, indicadores y trazabilidad","alertas","ambiental","indicadores","periodos","auditoria","guia")
+  ],
+  ["con"]=
+  [
+   new("resumen","Resumen e informes","layout-dashboard","Saldos, libros y estados financieros","panel","reportes"),
+   new("operacion","Registro contable","folder","Comprobantes, facturas, recaudos y pagos","comprobantes","causacion","tesoreria","diferidos"),
+   new("seguimiento","Cartera, bancos e impuestos","clock","Saldos por edades, conciliación y retenciones","cartera","bancos","impuestos"),
+   new("maestros","Cuentas y catálogos","list-tree","Plan de cuentas, terceros y parámetros","cuentas","terceros","catalogos"),
+   new("control","Cierre y control","shield-check","Periodos, integración y trazabilidad","periodos","integracion","auditoria","guia")
+  ],
+  ["nom"]=
+  [
+   new("preparacion","Preparación de nómina","sliders-horizontal","Empresa y datos de referencia","empresas","catalogos","parametros","conceptos"),
+   new("personas","Personas y contratos","users-round","Vinculación y condiciones laborales","empleados","contratos"),
+   new("operacion","Operación","clock","Calendario y captura de novedades","periodos","ausencias","novedades"),
+   new("liquidacion","Liquidación interna","chart-no-axes-combined","Reglas, bases y resultados versionados","condiciones","reglas","bases","liquidaciones"),
+   new("saldos","Obligaciones y saldos","folder","Cuotas, movimientos y solicitudes","obligaciones","saldos","vacaciones","retiro"),
+   new("salidas","Salidas y conciliación","building-2","Comprobantes y preparación contable","comprobantes","contabilidad"),
+   new("control","Consultas y control","chart-no-axes-combined","Reportes, preparación para producción y guía del sistema","reportes","historial","origen-importado","produccion","guia")
+  ],
   ["cfg"]=
   [
    new("acceso","Acceso y seguridad","shield-check","Cuentas, roles y autorizaciones","usuarios","roles","permisos","ticketroles","tipos"),

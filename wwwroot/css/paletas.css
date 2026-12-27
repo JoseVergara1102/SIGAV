@@ -1,0 +1,125 @@
+/* Paletas de la interfaz. Para cambiar la predeterminada: data-paleta en _Layout.cshtml.
+   "institucional" no define nada: usa los colores de Configuración > Información institucional.
+   !important es necesario porque body recibe esos colores en su atributo style. */
+[data-paleta=sereno] body,[data-muestra=sereno]{--brand:#2477c9!important;--sidebar-bg:#2d68a8!important}
+[data-bs-theme=dark][data-paleta=sereno] body{--sidebar-bg:#1f4a78!important}
+[data-paleta=turquesa] body,[data-muestra=turquesa]{--brand:#14788a!important;--sidebar-bg:#1b6270!important}
+[data-bs-theme=dark][data-paleta=turquesa] body{--sidebar-bg:#18454f!important}
+[data-paleta=salvia] body,[data-muestra=salvia]{--brand:#2f7a63!important;--sidebar-bg:#23493e!important}
+[data-paleta=lavanda] body,[data-muestra=lavanda]{--brand:#6257b8!important;--sidebar-bg:#38345f!important}
+[data-paleta=ciruela] body,[data-muestra=ciruela]{--brand:#8a4a78!important;--sidebar-bg:#4a2e44!important}
+[data-paleta=pizarra] body,[data-muestra=pizarra]{--brand:#4a607c!important;--sidebar-bg:#2d3b4d!important}
+
+/* Fondos, bordes y textos secundarios toman un matiz de la paleta para que todo se vea del mismo tono. */
+body{
+  --canvas:color-mix(in srgb,var(--brand) 5%,#f9fafc);--surface-soft:color-mix(in srgb,var(--brand) 4%,#fafbfd);
+  --line:color-mix(in srgb,var(--brand) 11%,#e8ebf0);--line-strong:color-mix(in srgb,var(--brand) 20%,#d3d9e1);
+  --ink:color-mix(in srgb,var(--sidebar-bg) 45%,#1c2430);--muted:color-mix(in srgb,var(--sidebar-bg) 25%,#5f6b7a);
+}
+[data-bs-theme=dark] body{
+  --canvas:color-mix(in srgb,var(--sidebar-bg) 22%,#10161e);--surface:color-mix(in srgb,var(--sidebar-bg) 30%,#18202a);--surface-soft:color-mix(in srgb,var(--sidebar-bg) 40%,#1e2733);
+  --line:color-mix(in srgb,var(--sidebar-bg) 45%,#2d3846);--line-strong:color-mix(in srgb,var(--brand) 30%,#3c4859);
+  --ink:#e6ebf1;--muted:#a9b5c3;
+}
+/* Encabezados: del tono profundo al principal, sin llegar a negro. */
+.dashboard-hero,.dashboard-hero-people,.institutional-login .login-brand-panel,.ingreso-marca{background:linear-gradient(120deg,var(--sidebar-bg),color-mix(in srgb,var(--brand) 82%,var(--sidebar-bg)))}
+
+/* Colores que estaban fijos en azul petróleo y ahora siguen la paleta. */
+body{--nav-rail-text:#ffffffc4;--nav-rail-active:#fff;--bs-primary:var(--brand);--bs-link-color:var(--accent);--bs-link-hover-color:var(--accent)}
+.rail-link{color:var(--nav-rail-text)}
+.rail-link.is-selected:before{background:color-mix(in srgb,var(--brand) 40%,#fff)}
+.rail-badge{background:#fff;color:var(--sidebar-bg)}
+.systems-dashboard,[data-bs-theme=dark] .systems-dashboard{--sys-teal:var(--accent);--sys-soft:color-mix(in srgb,var(--brand) 8%,transparent)}
+.operational-card:not(.risk){border-left-color:var(--accent)}
+.operational-card:not(.risk):hover{border-color:var(--accent)}
+.insight-mini>div{border-left-color:var(--accent-line)}
+.dashboard-symbol:not([class*=tone-]),.dashboard-module:nth-child(n) .dashboard-symbol{background:var(--accent-soft);color:var(--accent)}
+.experience-primary,.dashboard-hero-actions .btn-light{background:#fff;color:var(--sidebar-bg)}
+.experience-primary:hover{background:#ffffffe6;color:var(--sidebar-bg)}
+.login-company-rule{background:#ffffff80}
+.login-company-security>.icon{color:#ffffffd0}
+.login-company-monogram{color:var(--brand)}
+.page-progress{background:color-mix(in srgb,var(--brand) 14%,transparent)}
+
+/* Selector de paleta */
+.palette-current{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--brand) 50%,var(--sidebar-bg) 50%);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line-strong)}
+.palette-swatch{width:22px;height:22px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--brand) 50%,var(--sidebar-bg) 50%);box-shadow:inset 0 0 0 1px #ffffff30}
+.palette-swatch[data-muestra=institucional]{background:var(--surface-soft);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.palette-option{display:flex;align-items:center;gap:11px}
+.palette-option .icon{margin:0 0 0 auto;color:var(--accent);visibility:hidden}
+.palette-option[aria-pressed=true]{font-weight:650;background:var(--accent-soft)}
+.palette-option[aria-pressed=true] .icon{visibility:visible}
+.palette-note{font-size:12px;color:var(--muted);margin:8px 12px 4px}
+
+/* Selector de módulos: identidad a la izquierda, lista de módulos a la derecha */
+.portal-app .auth-shell{display:block;place-items:normal;padding:0}
+.ingreso{display:grid;grid-template-columns:minmax(340px,38%) minmax(0,1fr);width:100%;min-height:100dvh;background:var(--canvas)}
+.ingreso-marca{position:relative;overflow:hidden;display:flex;flex-direction:column;padding:40px 48px;color:#fff}
+.ingreso-identidad{display:flex;align-items:center;gap:16px;color:#fff;min-width:0}
+.ingreso-identidad:hover{color:#fff}
+.ingreso-identidad img,.ingreso-logo{width:64px;height:64px;padding:6px;border-radius:14px;background:#fff;object-fit:contain;flex-shrink:0}
+.ingreso-logo{display:grid;place-items:center;color:var(--brand)}
+.ingreso-identidad strong{display:block;font-size:20px;font-weight:700;letter-spacing:.03em;line-height:1.3}
+.ingreso-identidad small{display:block;font-size:13px;line-height:1.4;color:#ffffffe6}
+.ingreso-saludo{margin:auto 0;padding:48px 0;position:relative;z-index:1}
+.ingreso-saludo h1{max-width:11em;margin:0 0 14px;color:#fff;font-size:clamp(30px,3vw,42px);font-weight:650;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+.ingreso-saludo p{max-width:36ch;margin:0;font-size:16px;line-height:1.6;color:#ffffffe6}
+.ingreso-pulso{display:block;width:calc(100% + 96px);margin:0 -48px 28px;height:64px;fill:none;stroke:#ffffff59;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ingreso-nota{display:flex;align-items:center;gap:10px;margin:0;font-size:13px;line-height:1.5;color:#ffffffe6}
+.ingreso-nota .icon{width:18px;height:18px;flex-shrink:0}
+.ingreso :is(.ingreso-marca) :focus-visible{outline-color:#fff}
+.ingreso-contenido{display:flex;flex-direction:column;padding:28px 48px 40px;min-width:0}
+.ingreso-acciones{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:40px}
+.ingreso-acciones form{margin:0 0 0 6px}
+.ingreso-acciones .btn{display:inline-flex;align-items:center;gap:8px}
+.ingreso-acciones .btn .icon{width:16px;height:16px}
+.ingreso-lista{width:100%;max-width:720px;margin:auto;padding:28px 0}
+.ingreso-lista h2{margin:0 0 16px;font-size:18px}
+.ingreso-modulos{display:grid;gap:12px}
+.ingreso-modulo{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:20px;padding:18px 22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;transition:border-color .15s,background .15s}
+.ingreso-icono{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:var(--accent-soft);color:var(--accent);transition:background .15s,color .15s}
+.ingreso-icono .icon{width:25px;height:25px}
+.ingreso-modulo h3{margin:0 0 3px;font-size:17px;font-weight:650}
+.ingreso-modulo p{margin:0;font-size:14px;line-height:1.5;color:var(--muted)}
+.ingreso-entrar{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:650;color:var(--accent)}
+.ingreso-entrar .icon{width:18px;height:18px;transition:transform .15s}
+.ingreso-entrar:after{content:"";position:absolute;inset:0;border-radius:14px}
+.ingreso-entrar:focus-visible{outline:0}
+.ingreso-entrar:focus-visible:after{outline:2px solid var(--accent);outline-offset:3px}
+.ingreso-modulo:is(:hover,:focus-within){border-color:var(--accent);background:color-mix(in srgb,var(--brand) 5%,var(--surface))}
+.ingreso-modulo:is(:hover,:focus-within) .ingreso-icono{background:var(--brand);color:#fff}
+.ingreso-modulo:hover .ingreso-entrar .icon{transform:translateX(4px)}
+.ingreso-futuros{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:22px;font-size:13.5px;color:var(--muted)}
+.ingreso-futuros h2{margin:0;font-size:13.5px;font-weight:600;color:inherit}
+.ingreso-futuros article{display:inline-flex;align-items:center;gap:7px}
+.ingreso-futuros .icon{width:16px;height:16px}
+.ingreso-futuros h3{margin:0;font-size:13.5px;font-weight:500;color:inherit}
+@media(max-width:1100px){.ingreso-marca{padding:32px}.ingreso-pulso{width:calc(100% + 64px);margin-inline:-32px}.ingreso-contenido{padding:24px 32px 32px}}
+@media(max-width:860px){
+  .ingreso{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .ingreso-marca{padding:20px}.ingreso-identidad img,.ingreso-logo{width:48px;height:48px;border-radius:11px}
+  .ingreso-saludo{margin:0;padding:24px 0 6px}.ingreso-saludo h1{max-width:none;font-size:26px;margin-bottom:6px}.ingreso-saludo p{font-size:14.5px;max-width:none}
+  .ingreso-pulso,.ingreso-nota{display:none}
+  .ingreso-contenido{padding:14px 20px 28px}.ingreso-lista{margin:0 auto;padding:12px 0 0}
+}
+@media(max-width:520px){
+  .ingreso-modulo{grid-template-columns:44px minmax(0,1fr) 18px;gap:14px;padding:15px}
+  .ingreso-icono{width:44px;height:44px}.ingreso-icono .icon{width:22px;height:22px}
+  .ingreso-entrar>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(prefers-reduced-motion:reduce){.ingreso-modulo,.ingreso-icono,.ingreso-entrar .icon{transition:none}}
+
+/* Contraste mínimo de 4,5 en el filtro activo y en los valores de advertencia. */
+html:not([data-bs-theme=dark]) .experience-filter[aria-pressed=true]{color:var(--info-ink)}
+html:not([data-bs-theme=dark]) .cal-kpis .cal-warning strong{color:var(--warn)}
+[data-bs-theme=dark] body .cal-module-open{color:var(--accent)}
+/* Azul sereno es más claro: los textos de color bajan un punto y los que van sobre azul pasan a blanco. */
+html[data-paleta=sereno]:not([data-bs-theme=dark]) body{--accent:#1c65ae;--info-ink:#1b5a99;--nav-rail-text:#fffffff0}
+[data-paleta=sereno] :is(.dashboard-hero p,.dashboard-hero .dashboard-overline,.dashboard-hero-tags>span,.dashboard-hero-number>span,.dashboard-hero-link,.dashboard-live,.dashboard-date,.login-company-overline,.login-company-platform,.login-company-motto,.login-company-description,.login-company-security strong,.login-company-security span,.rail-signature){color:#fff}
+html:not([data-bs-theme=dark]) .experience-step{color:var(--info-ink)}
+[data-paleta=sereno] .login-company-identity h1{color:#fff}
+.experience-section-nav a:is(:hover,[aria-current]){color:var(--accent)}
+
+[data-paleta=turquesa] body{--nav-rail-text:#fffffff0}
+[data-bs-theme=dark] .main-content .dashboard-absence-value{color:var(--info-ink)}
+.nav-count{background:var(--accent-soft);color:var(--info-ink)}

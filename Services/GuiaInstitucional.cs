@@ -7,6 +7,8 @@ public static class GuiaInstitucional
 {
  public static GuiaProcesoInstitucional Describir(Modulo m)
  {
+  if(m.Area=="Inventario")return new(m.Codigo,m.Nombre,m.Descripcion??"Gestión de inventario institucional.",["Prepara artículos, unidades, bodegas y proveedores.","Registra y revisa el documento en borrador.","Confirma la operación y consulta las existencias y el kardex."],"Documentos y movimientos conservados con usuario, fecha y referencias.","No se permiten existencias negativas ni confirmaciones repetidas; las reversiones conservan la trazabilidad.");
+  if(m.Area=="Nomina")return Sigav.Services.Nomina.DocumentacionNomina.Describir(m);
   if(m.Area=="ActivoFijo")
   {
    var codigo=m.Codigo.Replace("af.biomedica.","af.sistemas.").Replace("af.mantenimiento.","af.sistemas.");

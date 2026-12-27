@@ -5,6 +5,7 @@ using Sigav.Data;
 using Sigav.Models.Navegacion;
 using Sigav.Security;
 using Sigav.Services.Calidad;
+using Sigav.Services.Tickets;
 namespace Sigav.Areas.Calidad.Controllers;
 
 [Area("Calidad")]
@@ -83,6 +84,7 @@ public abstract partial class GestionCalidadController(SigavSeguridadContext db,
     [HttpPost, Permiso(AccionPermiso.Anular)] public Task<IActionResult> Anular(int id,string nota,byte[] version) => Cambiar(id,nota,"Anulado",version,false,true);
     private async Task<IActionResult> Cambiar(int id,string nota,string estado,byte[] version,bool cierre,bool anulacion)
     {
+        await using var tx=db.Database.CurrentTransaction==null?await db.Database.BeginTransactionAsync():null;await ControlDependenciasTicket.Bloquear(db);
         var r=await Consulta.SingleOrDefaultAsync(x=>x.Id==id); if(r==null)return NotFound();
         if(string.IsNullOrWhiteSpace(nota)||nota.Length>4000) return BadRequest("Escribe una observación de hasta 4000 caracteres.");
         if(r.Estado is "Cerrado" or "Anulado")return BadRequest("El registro ya está finalizado.");
@@ -99,7 +101,8 @@ public abstract partial class GestionCalidadController(SigavSeguridadContext db,
         db.Entry(r).Property(x=>x.Version).OriginalValue=version;
         r.Estado=estado; r.Actualizado=DateTimeOffset.UtcNow;
         db.CalSeguimientos.Add(new CalSeguimiento{RegistroId=id,Nota=nota.Trim(),Estado=estado,Usuario=User.Identity!.Name??"Usuario"});
-        try{await db.SaveChangesAsync();}catch(DbUpdateConcurrencyException){return Conflict("Otro usuario modificó el registro. Recarga la página.");}
+        await SincronizacionGestion.DesdeCalidad(db,r,HttpContext.RequestServices.GetRequiredService<Sigav.Services.NavegacionService>().UsuarioId);
+        try{await db.SaveChangesAsync();if(tx!=null)await tx.CommitAsync();}catch(DbUpdateConcurrencyException){return Conflict("Otro usuario modificó el registro. Recarga la página.");}
         return RedirectToAction(nameof(Detalle),new{id});
     }
     private async Task Validar(CalRegistro r)

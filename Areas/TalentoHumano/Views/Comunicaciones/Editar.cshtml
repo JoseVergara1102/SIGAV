@@ -1,7 +1,10 @@
 @model ComunicacionEdicion
 @{ ViewData["Title"]="Editar borrador"; }
 <div class="page-heading"><div><h1>Editar borrador</h1><p>Completa el mensaje antes de autorizarlo.</p></div><a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Volver al detalle</a></div>
-<form asp-action="Editar" method="post" class="surface-card"><div asp-validation-summary="All" class="text-danger"></div><input asp-for="Id" type="hidden" /><input asp-for="Version" type="hidden" />
+<form asp-action="Editar" method="post" class="surface-card" data-communication-editor data-preview-url="@Url.Action("VistaPrevia")" data-preview-empleado="@ViewBag.EmpleadoId"><div asp-validation-summary="All" class="text-danger"></div><input asp-for="Id" type="hidden" /><input asp-for="Version" type="hidden" />
+<partial name="_Periodo" model='@(Model.Periodo??"")'/>
 <div class="mb-3"><label asp-for="Asunto" class="form-label">Asunto</label><input asp-for="Asunto" class="form-control" maxlength="200" required /></div>
-<div class="mb-3"><label asp-for="Cuerpo" class="form-label">Mensaje</label><textarea asp-for="Cuerpo" class="form-control" rows="14" maxlength="12000" required></textarea><p class="form-text">Completa los textos entre corchetes. {nombre} se sustituye por el nombre de cada destinatario.</p></div>
+<div class="mb-3"><label asp-for="Cuerpo" class="form-label">Mensaje</label><textarea asp-for="Cuerpo" class="form-control" rows="10" maxlength="12000" required></textarea><p class="form-text">El saludo carga automáticamente el nombre real. Revisa el resultado y el período en la vista previa.</p></div>
+<partial name="_VistaPreviaEditor"/>
 <p class="form-text">Para cambiar destinatarios o adjunto, anula el borrador y crea una nueva comunicación.</p><button class="btn btn-primary">Guardar cambios</button></form>
+<script src="~/js/comunicaciones-th.js" asp-append-version="true" defer></script>

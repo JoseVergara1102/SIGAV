@@ -1,0 +1,9 @@
+@model ListaCn
+@{var ctrl=ViewContext.RouteData.Values["controller"]!.ToString();}
+<form method="get" class="iv-filters surface-card"><div class="iv-query"><partial name="_Icon" model='@("search")'/><input type="search" name="q" value="@Model.Q" class="form-control" maxlength="150" placeholder="Buscar por código o nombre…" aria-label="Buscar en @Model.Titulo"/></div>
+@if(ctrl=="Cuentas"){<select name="tipo" class="form-select" aria-label="Uso"><option value="">Todos los usos</option>@foreach(var t in Cn.TiposCuenta){<option value="@t.Valor" selected="@(t.Valor==Model.Tipo)">@t.Texto</option>}</select>}
+else if(ctrl=="Terceros"){<select name="tipo" class="form-select" aria-label="Relación"><option value="">Todos</option><option value="Cliente" selected="@(Model.Tipo=="Cliente")">Clientes</option><option value="Proveedor" selected="@(Model.Tipo=="Proveedor")">Proveedores</option></select>}
+else{<input type="hidden" name="tipo" value="@Model.Tipo"/>}
+<select name="estado" class="form-select" aria-label="Estado"><option value="">Todos los estados</option><option value="activo" selected="@(Model.Estado=="activo")">Activos</option><option value="inactivo" selected="@(Model.Estado=="inactivo")">Inactivos</option></select><button class="btn btn-primary">Buscar</button>
+@if(ctrl!="Catalogos"){<a asp-action="Exportar" asp-route-q="@Model.Q" asp-route-tipo="@Model.Tipo" asp-route-estado="@Model.Estado" class="btn btn-outline-secondary" data-download>Exportar CSV</a>}
+<a asp-action="Registrar" asp-route-tipo="@(ctrl=="Catalogos"?Model.Tipo:null)" class="btn btn-outline-primary">Nuevo</a></form>

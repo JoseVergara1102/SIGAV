@@ -2,8 +2,10 @@
     'use strict';
     const normalizar = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
     function secciones(root, index) {
+        if (root.dataset.seccionesPreparadas) return;
         const panels = Array.from(root.children).filter(child => child.matches('section,details') && child.querySelector('h2,summary'));
         if (panels.length < 2) return;
+        root.dataset.seccionesPreparadas = 'true';
         const nav = document.createElement('div'); nav.className = 'catalogo-grupos'; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Secciones de administración');
         let selected = 0;
         const key = `sigav-secciones:${location.pathname}:${index}`;
@@ -31,8 +33,10 @@
         root.before(nav); activar(selected);
     }
     function tarjetas(root, index) {
+        if (root.dataset.tarjetasPreparadas) return;
         const items = Array.from(root.children).filter(child => child.matches('article,.ops-admin-row') && (child.tagName !== 'DETAILS' || child.querySelector('input[name="Id"]')));
         if (items.length <= 15 || root.closest('fieldset[disabled]')) return;
+        root.dataset.tarjetasPreparadas = 'true';
         root.classList.add('coleccion-compacta');
         const bar = document.createElement('div'); bar.className = 'listado-herramientas';
         const label = document.createElement('label'); label.textContent = 'Filtrar estos registros'; label.htmlFor = `tarjetas-${index}-buscar`;
@@ -56,6 +60,7 @@
         search.addEventListener('input', () => { page = 1; pintar(); }); before.addEventListener('click', () => { page--; pintar(); }); after.addEventListener('click', () => { page++; pintar(); }); pintar();
     }
     function preparar(table, index) {
+        if (table.closest('.iv-workspace')?.querySelector('.iv-pagination')) return;
         const body = table.tBodies[0];
         if (!body || table.dataset.listadoPreparado || table.closest('[data-listado="manual"],fieldset[disabled]') || table.querySelector('tbody input[type="checkbox"],tbody table')) return;
         const rows = Array.from(body.rows);
@@ -121,4 +126,5 @@
         document.querySelectorAll('#mainContent .ops-admin-sections>section,#mainContent [data-lista-tarjetas],#mainContent .module-grid').forEach(tarjetas);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+    document.addEventListener('sigav:content-updated', iniciar);
 })();

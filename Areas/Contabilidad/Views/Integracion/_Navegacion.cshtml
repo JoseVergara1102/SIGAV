@@ -1,0 +1,2 @@
+@{var accion=ViewContext.RouteData.Values["action"]?.ToString();}
+<div class="iv-tabs"><a asp-action="Index" class="@(accion=="Index"?"active":"")">Hechos</a><a asp-action="Validacion" class="@(accion=="Validacion"?"active":"")">Validación de módulos</a><a asp-action="Centros" class="@(accion=="Centros"?"active":"")">Centros</a><a asp-action="Reglas" class="@(accion=="Reglas"?"active":"")">Reglas</a><a asp-action="Carga" class="@(accion=="Carga"?"active":"")">Carga histórica</a></div>

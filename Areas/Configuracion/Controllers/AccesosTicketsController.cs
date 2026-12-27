@@ -23,11 +23,12 @@ public class AccesosTicketsController(SigavSeguridadContext db,NavegacionService
         var entrada=new AccesoRolEntrada{RolId=id.Value,Version=politica?.Version??[],AdministradorGlobal=politica?.AdministradorGlobal??false,
             Areas=areas.Select(a=>{var x=accesos.SingleOrDefault(x=>x.AreaId==a.Id);return new AccesoAreaEntrada{AreaId=a.Id,Perfil=x?.Perfil??PerfilesTicket.Ninguno,PuedeCrear=x?.PuedeCrear??false,PuedeAsignar=x?.PuedeAsignar??false,PuedeTransferir=x?.PuedeTransferir??false,VerInternos=x?.VerInternos??false,VerIndicadores=x?.VerIndicadores??false,Exportar=x?.Exportar??false,Cancelar=x?.Cancelar??false};}).ToList()};
         var anteriores=await db.TkAgentes.AsNoTracking().Where(a=>a.Usuario.idRol==id&&a.Activo).Select(a=>a.Area.Nombre).Distinct().OrderBy(a=>a).ToListAsync();
-        return View(new AccesoRolVista(entrada,roles,areas,await nav.PuedeAsync("cfg.ticketroles",AccionPermiso.Editar),politica?.RevisarMigracion??false,await db.Usuarios.CountAsync(u=>u.idRol==id),anteriores));
+        return View(new AccesoRolVista(entrada,roles,areas,!await RolProtegido.Bloqueado(db,User,id.Value)&&await nav.PuedeAsync("cfg.ticketroles",AccionPermiso.Editar),politica?.RevisarMigracion??false,await db.Usuarios.CountAsync(u=>u.idRol==id),anteriores));
     }
     [HttpPost,Permiso(AccionPermiso.Editar)]
     public async Task<IActionResult> Guardar(AccesoRolEntrada entrada)
     {
+        if(await RolProtegido.Bloqueado(db,User,entrada.RolId))return Forbid();
         if(!ModelState.IsValid)return BadRequest(new ValidationProblemDetails(ModelState));
         await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         if(!await db.Roles.AnyAsync(r=>r.idRol==entrada.RolId))return NotFound();

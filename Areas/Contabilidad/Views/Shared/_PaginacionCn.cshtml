@@ -1,0 +1,3 @@
+@model ListaCn
+@{string U(int p){var q=Context.Request.Query.Where(k=>!k.Key.Equals("pagina",StringComparison.OrdinalIgnoreCase)).SelectMany(k=>k.Value.Select(v=>KeyValuePair.Create(k.Key,v)));return Context.Request.PathBase+Context.Request.Path+QueryString.Create(q.Append(KeyValuePair.Create("pagina",(string?)p.ToString())));}}
+<div class="iv-pagination"><span>@Model.Total.ToString("N0",Cn.Es) registro(s) · Página @Model.Pagina de @Model.Paginas</span>@if(Model.Paginas>1){<nav aria-label="Paginación"><a class="btn btn-sm btn-outline-secondary @(Model.Pagina<=1?"disabled":"")" href="@U(Math.Max(1,Model.Pagina-1))">Anterior</a><a class="btn btn-sm btn-outline-secondary @(Model.Pagina>=Model.Paginas?"disabled":"")" href="@U(Model.Pagina+1)">Siguiente</a></nav>}</div>

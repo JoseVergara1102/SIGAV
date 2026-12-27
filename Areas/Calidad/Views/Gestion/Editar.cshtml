@@ -1,7 +1,7 @@
 @model CalRegistro
 @{var modulo=CatalogoCalidad.Modulos[Model.Tipo]; ViewData["Title"]=Model.Id==0?"Nuevo registro":"Editar registro";
 var descripcion=Model.Tipo switch {"documentos"=>"Objeto y alcance del documento","procesos"=>"Objetivo, alcance, entradas y salidas","indicadores"=>"Definición, fuente y período de medición","auditorias"=>"Alcance, criterios y programa de auditoría","mejoramiento"=>"Hallazgo y acción de mejora propuesta","riesgos"=>"Descripción del riesgo, causas y consecuencias",_=>"Descripción y alcance del registro"};}
-<div class="page-heading"><div><div class="eyebrow">CALIDAD · @modulo.Nombre</div><h1>@ViewData["Title"]</h1><p>Completa la información y conserva el seguimiento de cada compromiso.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a></div>
+<div class="page-heading"><div><div class="eyebrow con-dato">CALIDAD · @modulo.Nombre</div><h1>@ViewData["Title"]</h1><p>Completa la información y conserva el seguimiento de cada compromiso.</p></div><a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a></div>
 <form method="post" class="surface-card cal-form">
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 <input type="hidden" asp-for="Id"/><input type="hidden" asp-for="Tipo"/><input type="hidden" name="Version" value="@Convert.ToBase64String(Model.Version)"/>

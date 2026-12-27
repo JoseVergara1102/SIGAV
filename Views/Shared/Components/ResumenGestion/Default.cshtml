@@ -1,2 +1,18 @@
 @model Sigav.ViewComponents.ResumenGestionVista
-@if(Model.Error!=null){<div class="alert alert-warning">@Model.Error</div>}else if(Model.Tarjetas.Count>0){<section class="operational-priorities" aria-label="Prioridades y decisiones"><div class="insight-heading"><div><span class="eyebrow">SEGUIMIENTO Y DECISIONES</span><h2>Qué requiere atención</h2></div></div><p>Corte: @Model.Corte.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm") · datos de los procesos autorizados. Las tarjetas pueden referirse al mismo registro; no se suman como incidentes distintos.</p><div class="operational-cards">@foreach(var t in Model.Tarjetas.OrderByDescending(t=>t.Riesgo)){<a class="operational-card @(t.Riesgo?"risk":"")" href="@Url.Action(t.Accion,t.Controlador,new{area=t.Area})"><span>@t.Titulo</span><strong>@t.Valor</strong><small>@t.Detalle</small></a>}</div></section>}
+@if(Model.Error!=null){<div class="alert alert-warning">@Model.Error</div>}
+else if(Model.Tarjetas.Count>0)
+{
+var conPendientes=Model.Tarjetas.Count(t=>t.Cantidad>0);
+<section class="operational-priorities" aria-label="Prioridades y decisiones" data-priority-panel>
+    <div class="priority-heading"><h2>Pendientes</h2>
+    <div class="experience-priority-tools" hidden data-priority-controls><button type="button" class="experience-filter" data-priority-filter="pending" aria-pressed="false">Por atender <span>@conPendientes</span></button><button type="button" class="experience-filter" data-priority-filter="all" aria-pressed="true">Todos <span>@Model.Tarjetas.Count</span></button><span class="visually-hidden" role="status" aria-live="polite" data-priority-status></span></div></div>
+    <div class="operational-cards">
+    @foreach(var t in Model.Tarjetas.OrderByDescending(t=>t.Riesgo))
+    {
+        <a class="operational-card @(t.Riesgo?"risk":"")" data-priority-card data-pending="@(t.Cantidad>0?"true":"false")" href="@Url.Action(t.Accion,t.Controlador,new{area=t.Area})"><span class="experience-priority-label @(t.Riesgo?"is-risk":t.Cantidad>0?"is-pending":"")">@(t.Riesgo?"Revisión prioritaria":t.Cantidad>0?"Seguimiento":"Sin pendientes en este indicador")</span><span>@t.Titulo</span><strong>@t.Valor</strong><small>@t.Detalle</small><span class="experience-priority-action">Consultar proceso →</span></a>
+    }
+    </div>
+    <p class="experience-no-pending" data-priority-empty hidden><partial name="_Icon" model='@("circle-check")' /> Todo al día. No hay nada por atender.</p>
+    <p class="priority-note">Corte: @Model.Corte.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm"). Un mismo registro puede aparecer en varias tarjetas.</p>
+</section>
+}

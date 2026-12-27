@@ -87,6 +87,7 @@
                 const empty = document.createElement('input'); empty.type = 'hidden'; empty.name = root.dataset.campo; empty.id = root.dataset.campo; root.querySelector('[data-colaborador-valores]').append(empty);
             }
             update(root);
+            root.querySelector('[data-colaborador-valores] input')?.dispatchEvent(new Event('change', {bubbles: true}));
         }
     });
     document.addEventListener('submit', event => {

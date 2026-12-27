@@ -1,0 +1,18 @@
+using System.Data;
+using System.Text.Json;
+using Sigav.Areas.Inventario.Models;
+
+namespace Sigav.Services.Inventario;
+
+public partial class InventarioService
+{
+ public Task<DataSet> ResolverArticulos(string[] codigos)=>Ejecutar("usp_Iv_ResolverArticulos",P("@Codigos",SqlDbType.NVarChar,JsonSerializer.Serialize(codigos),-1));
+ public Task<DataSet> Abastecimiento(string vista,int? id=null,string? q=null,string? tipo=null,string? estado=null,int? bodegaId=null,int? proveedorId=null,int? articuloId=null,DateOnly? desde=null,DateOnly? hasta=null,int pagina=1)=>Ejecutar("usp_Iv_AbastecimientoConsultar",P("@Vista",SqlDbType.NVarChar,vista,30),P("@Id",SqlDbType.Int,id),P("@Q",SqlDbType.NVarChar,q,150),P("@Tipo",SqlDbType.NVarChar,tipo,20),P("@Estado",SqlDbType.NVarChar,estado,20),P("@BodegaId",SqlDbType.Int,bodegaId),P("@ProveedorId",SqlDbType.Int,proveedorId),P("@ArticuloId",SqlDbType.Int,articuloId),P("@Desde",SqlDbType.Date,desde),P("@Hasta",SqlDbType.Date,hasta),P("@Pagina",SqlDbType.Int,Math.Max(1,pagina)));
+ public Task<DataSet> Analitica(string vista,DateOnly? desde=null,DateOnly? hasta=null,int? bodegaId=null,int? categoriaId=null,string? q=null,string? tipo=null,string? estado=null,int pagina=1)=>Ejecutar("usp_Iv_Analitica",P("@Vista",SqlDbType.NVarChar,vista,20),P("@Desde",SqlDbType.Date,desde),P("@Hasta",SqlDbType.Date,hasta),P("@BodegaId",SqlDbType.Int,bodegaId),P("@CategoriaId",SqlDbType.Int,categoriaId),P("@Q",SqlDbType.NVarChar,q,150),P("@Tipo",SqlDbType.NVarChar,tipo,20),P("@Estado",SqlDbType.NVarChar,estado,20),P("@Pagina",SqlDbType.Int,Math.Max(1,pagina)));
+ public async Task<int> GuardarConsignacion(ConsignacionIv x)=>Id(await Ejecutar("usp_Iv_ConsignacionGuardar",P("@Id",SqlDbType.Int,x.Id),P("@Version",SqlDbType.Binary,Version(x.Version),8),P("@Solicitud",SqlDbType.UniqueIdentifier,x.Solicitud),P("@Datos",SqlDbType.NVarChar,JsonSerializer.Serialize(new{x.Tipo,x.ProveedorId,x.BodegaId,x.Fecha,x.Remision,x.Observacion,x.ReferenciaId}),-1),P("@Items",SqlDbType.NVarChar,JsonSerializer.Serialize(x.Items),-1)));
+ public Task<DataSet> ProcesarConsignacion(int id,string? version,string accion,string? motivo=null)=>Ejecutar("usp_Iv_ConsignacionProcesar",P("@Id",SqlDbType.Int,id),P("@Version",SqlDbType.Binary,Version(version),8),P("@Accion",SqlDbType.NVarChar,accion,20),P("@Motivo",SqlDbType.NVarChar,motivo,500));
+ public async Task<int> ClonarOrden(int id,string? version,Guid solicitud)=>Id(await Ejecutar("usp_Iv_ClonarOrden",P("@Id",SqlDbType.Int,id),P("@Version",SqlDbType.Binary,Version(version),8),P("@Solicitud",SqlDbType.UniqueIdentifier,solicitud)));
+ public async Task<int> GuardarPresupuesto(PresupuestoIv x)=>Id(await Ejecutar("usp_Iv_PresupuestoGuardar",P("@Id",SqlDbType.Int,x.Id),P("@Version",SqlDbType.Binary,Version(x.Version),8),P("@Periodo",SqlDbType.Date,x.Periodo),P("@BodegaId",SqlDbType.Int,x.BodegaId),P("@Monto",SqlDbType.Decimal,x.Monto),P("@Observacion",SqlDbType.NVarChar,x.Observacion,500)));
+ public async Task<int> EvaluarProveedor(EvaluacionProveedorIv x)=>Id(await Ejecutar("usp_Iv_EvaluacionProveedor",P("@Datos",SqlDbType.NVarChar,JsonSerializer.Serialize(new{x.ProveedorId,x.OrdenId,x.Fecha,x.Referencia,x.Calidad,x.Cumplimiento,x.Documentacion,x.Servicio,x.Precio,x.Observacion}),-1),P("@Solicitud",SqlDbType.UniqueIdentifier,x.Solicitud)));
+ public Task<DataSet> AnularEvaluacion(int id,string? version,string motivo)=>Ejecutar("usp_Iv_EvaluacionProveedor",P("@Accion",SqlDbType.NVarChar,"Anular",20),P("@Id",SqlDbType.Int,id),P("@Version",SqlDbType.Binary,Version(version),8),P("@Motivo",SqlDbType.NVarChar,motivo,500));
+}

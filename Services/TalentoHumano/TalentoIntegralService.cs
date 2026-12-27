@@ -33,6 +33,8 @@ public class TalentoIntegralService(SigavSeguridadContext db,NavegacionService n
   if(portal){await Exigir("th.portal");if((await th.ExigirMiEmpleado()).Id!=id)throw new ReglaThException("La ficha no está vinculada a tu cuenta.");}else await Exigir("th.empleados");
   var e=await db.ThEmpleados.AsNoTracking().Include(e=>e.Cargo).Include(e=>e.TipoIdentificacion).Include(e=>e.Dependencia).ThenInclude(d=>d!.Sede).SingleOrDefaultAsync(e=>e.Id==id)??throw new ReglaThException("Colaborador no encontrado.");
   var m=new FichaIntegralTh{Empleado=e,EsPortal=portal,Perfil=await db.Set<ThPerfilColaborador>().AsNoTracking().Include(p=>p.Jefe).SingleOrDefaultAsync(p=>p.EmpleadoId==id)??new(){EmpleadoId=id}};
+  m.PuedeConsultarSalario=!portal&&await nav.PuedeAsync("th.salarios");
+  if(m.PuedeConsultarSalario)m.Salario=await db.Set<ThSalario>().AsNoTracking().SingleOrDefaultAsync(s=>s.EmpleadoId==id);
   m.Trayectoria=await db.Set<ThTrayectoriaColaborador>().AsNoTracking().Where(t=>t.EmpleadoId==id).OrderByDescending(t=>t.Inicio).ThenByDescending(t=>t.Id).Take(300).ToListAsync();
   if(portal||await nav.PuedeAsync("th.contratos"))m.Contratos=await db.ThContratos.AsNoTracking().Where(c=>c.EmpleadoId==id).OrderByDescending(c=>c.Inicio).Take(100).ToListAsync();
   if(portal||await nav.PuedeAsync("th.documentos"))m.Documentos=await db.ThDocumentos.AsNoTracking().Where(d=>d.EmpleadoId==id&&d.Estado!=EstadoDocumento.Anulado&&(!portal||d.Estado==EstadoDocumento.Aprobado||d.SubidoPorId==nav.UsuarioId)).OrderByDescending(d=>d.Fecha).Take(200).ToListAsync();

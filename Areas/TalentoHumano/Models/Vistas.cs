@@ -111,6 +111,8 @@ public record AlertaTh(string Tipo,string Titulo,string Detalle,DateOnly Fecha,s
 {
  public string Modulo{get;init;}="";
  public int RegistroId{get;init;}
+ // Día en que la alerta empezó a mostrarse; vacío si no puede determinarse.
+ public DateOnly? Desde{get;init;}
  public int Dias=>Fecha.DayNumber-DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5)).DateTime).DayNumber;
  public string Estado=>Dias<0?"Vencido":Dias==0?"Hoy":"Próximo";
 }

@@ -1,0 +1,9 @@
+@model TicketDetalle
+@inject Sigav.Services.Tickets.TicketsService Tickets
+@{
+ var t=Model.Ticket;var apoyos=await Tickets.ApoyosPendientes(t.Id);var gestion=(GestionIntegradaTicket)ViewData["Gestion"]!;
+}
+<section class="surface-card mb-3 tk-recorrido" aria-label="Recorrido del caso">
+ <ol>@foreach(var p in Sigav.Services.Tickets.RecorridoTicket.Pasos(t)){<li class="is-@p.Estado" aria-current="@(p.Estado=="actual"?"step":null)"><strong>@p.Nombre</strong><small>@p.Detalle</small></li>}</ol>
+ <p><strong>Siguiente paso:</strong> @Sigav.Services.Tickets.RecorridoTicket.Siguiente(t,apoyos,gestion.ProcesoPendiente)</p>
+</section>

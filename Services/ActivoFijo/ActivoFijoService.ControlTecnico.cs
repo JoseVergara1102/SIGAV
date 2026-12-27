@@ -4,10 +4,10 @@ using Sigav.Services.TalentoHumano;
 namespace Sigav.Services.ActivoFijo;
 public partial class ActivoFijoService
 {
- private static List<AfComprobacion> ListaComprobacion(string? actividades=null)
+ private List<AfComprobacion> ListaComprobacion(string? actividades=null)
  {
   var lista=(actividades??"").Split(['\n','\r'],StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-  if(lista.Count==0)lista=["Inspección física del equipo","Verificación de conexiones y alimentación","Revisión de configuración y funcionamiento","Pruebas funcionales posteriores a la intervención"];
+  if(lista.Count==0)lista=TecnicosEspecialidad.Actividades(contexto.Especialidad).ToList();
   if(lista.Count>30||lista.Any(a=>a.Length>300))throw new ReglaThException("Registra hasta 30 actividades, una por línea y con máximo 300 caracteres cada una.");
   return lista.Select(a=>new AfComprobacion{Actividad=a}).ToList();
  }
@@ -41,4 +41,17 @@ public partial class ActivoFijoService
   await db.SaveChangesAsync();await tx.CommitAsync();
  }
  public Task ReprogramarOrden(int id,string version,DateOnly fecha,string motivo)=>GestionarProgramacion(id,version,fecha,motivo);
+ private void AplicarComprobacionesCierre(AfMantenimiento orden,GrupoComprobacionesEntrada x,bool borrador=false)
+ {
+  if(x.OrdenId!=orden.Id||x.VersionOrden!=Convert.ToBase64String(orden.Version))throw new ReglaThException("Las comprobaciones pertenecen a otra versión de la orden. Recarga antes de finalizar.");
+  if(x.Filas.Count!=orden.Comprobaciones.Count||x.Filas.Count>30||x.Filas.Select(f=>f.Id).Distinct().Count()!=x.Filas.Count)throw new ReglaThException("Revisa todas las comprobaciones de la orden.");
+  var puntos=orden.Comprobaciones.ToDictionary(p=>p.Id);
+  foreach(var f in x.Filas)
+  {
+   if(!puntos.TryGetValue(f.Id,out var punto))throw new ReglaThException("Una comprobación no pertenece a esta orden.");
+   if((f.Resultado.HasValue&&!Enum.IsDefined(f.Resultado.Value))||(!borrador&&(!f.Resultado.HasValue||f.Resultado==ResultadoComprobacionAf.Pendiente))||f.Observacion?.Length>1000)throw new ReglaThException("Completa cada resultado y usa observaciones de hasta 1000 caracteres.");
+   if(!borrador&&(f.Resultado is ResultadoComprobacionAf.NoCumple or ResultadoComprobacionAf.NoAplica)&&string.IsNullOrWhiteSpace(f.Observacion))throw new ReglaThException("Explica cada resultado no cumple o no aplica.");
+   Version(punto,f.Version);punto.Resultado=f.Resultado??ResultadoComprobacionAf.Pendiente;punto.Observacion=f.Observacion?.Trim();punto.UsuarioId=UsuarioId;punto.Fecha=Ahora;
+  }
+ }
 }

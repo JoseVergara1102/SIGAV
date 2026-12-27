@@ -38,12 +38,14 @@ SET XACT_ABORT ON;
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_CorreoTalentoConfiguracion_Insertar @Id int,@Activo bit,@ClaveProtegida nvarchar(max),@NombreRemitente nvarchar(120),@Puerto int,@Remitente nvarchar(150),@Seguridad nvarchar(30),@Servidor nvarchar(200),@Usuario nvarchar(200)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- INSERT dbo.[CorreoTalentoConfiguracion] ([Id],[Activo],[ClaveProtegida],[NombreRemitente],[Puerto],[Remitente],[Seguridad],[Servidor],[Usuario]) OUTPUT INSERTED.[Version] VALUES (@Id,@Activo,@ClaveProtegida,@NombreRemitente,@Puerto,@Remitente,@Seguridad,@Servidor,@Usuario);
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ INSERT dbo.[CorreoTalentoConfiguracion] ([Id],[Activo],[ClaveProtegida],[NombreRemitente],[Puerto],[Remitente],[Seguridad],[Servidor],[Usuario]) OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Id,@Activo,@ClaveProtegida,@NombreRemitente,@Puerto,@Remitente,@Seguridad,@Servidor,@Usuario); SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_CorreoTalentoConfiguracion_Actualizar @Id int,@Activo bit,@ClaveProtegida nvarchar(max),@NombreRemitente nvarchar(120),@Puerto int,@Remitente nvarchar(150),@Seguridad nvarchar(30),@Servidor nvarchar(200),@Usuario nvarchar(200),@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- UPDATE dbo.[CorreoTalentoConfiguracion] SET [Activo]=@Activo,[ClaveProtegida]=@ClaveProtegida,[NombreRemitente]=@NombreRemitente,[Puerto]=@Puerto,[Remitente]=@Remitente,[Seguridad]=@Seguridad,[Servidor]=@Servidor,[Usuario]=@Usuario OUTPUT INSERTED.[Version] WHERE [Id]=@Id AND [Version]=@Version_Original;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[CorreoTalentoConfiguracion] SET [Activo]=@Activo,[ClaveProtegida]=@ClaveProtegida,[NombreRemitente]=@NombreRemitente,[Puerto]=@Puerto,[Remitente]=@Remitente,[Seguridad]=@Seguridad,[Servidor]=@Servidor,[Usuario]=@Usuario OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_CorreoTalentoConfiguracion_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN
@@ -53,12 +55,14 @@ END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThCertificadoEnvio_Insertar @Id uniqueidentifier,@CertificadoId int,@Destinatario nvarchar(150),@Enviado datetimeoffset,@Estado nvarchar(30),@Fecha datetimeoffset,@UsuarioId int
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- INSERT dbo.[ThCertificadoEnvio] ([Id],[CertificadoId],[Destinatario],[Enviado],[Estado],[Fecha],[UsuarioId]) OUTPUT INSERTED.[Version] VALUES (@Id,@CertificadoId,@Destinatario,@Enviado,@Estado,@Fecha,@UsuarioId);
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ INSERT dbo.[ThCertificadoEnvio] ([Id],[CertificadoId],[Destinatario],[Enviado],[Estado],[Fecha],[UsuarioId]) OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Id,@CertificadoId,@Destinatario,@Enviado,@Estado,@Fecha,@UsuarioId); SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThCertificadoEnvio_Actualizar @Id uniqueidentifier,@CertificadoId int,@Destinatario nvarchar(150),@Enviado datetimeoffset,@Estado nvarchar(30),@Fecha datetimeoffset,@UsuarioId int,@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- UPDATE dbo.[ThCertificadoEnvio] SET [CertificadoId]=@CertificadoId,[Destinatario]=@Destinatario,[Enviado]=@Enviado,[Estado]=@Estado,[Fecha]=@Fecha,[UsuarioId]=@UsuarioId OUTPUT INSERTED.[Version] WHERE [Id]=@Id AND [Version]=@Version_Original;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[ThCertificadoEnvio] SET [CertificadoId]=@CertificadoId,[Destinatario]=@Destinatario,[Enviado]=@Enviado,[Estado]=@Estado,[Fecha]=@Fecha,[UsuarioId]=@UsuarioId OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThCertificadoEnvio_Eliminar @Id uniqueidentifier,@Version_Original binary(8)
 AS BEGIN

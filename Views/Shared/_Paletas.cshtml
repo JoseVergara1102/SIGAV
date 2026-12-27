@@ -1,0 +1,17 @@
+@{
+    // Los colores de cada paleta están en wwwroot/css/paletas.css.
+    var paletas=new (string Codigo,string Nombre)[]{("turquesa","Turquesa"),("sereno","Azul sereno"),("salvia","Verde salvia"),("lavanda","Lavanda"),("ciruela","Ciruela"),("pizarra","Pizarra"),("institucional","Color institucional")};
+}
+@if(ViewData["EnLinea"] is true)
+{
+<div class="palette-inline" role="group" aria-label="Color de la interfaz"><span>Color</span>@foreach(var p in paletas){<button type="button" data-paleta-opcion="@p.Codigo" aria-pressed="false" aria-label="@p.Nombre" title="@p.Nombre"><span class="palette-swatch" data-muestra="@p.Codigo" aria-hidden="true"></span></button>}</div>
+}
+else
+{
+<div class="dropdown palette-picker">
+    <button class="icon-button" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Cambiar color de la interfaz" aria-label="Cambiar color de la interfaz"><span class="palette-current" aria-hidden="true"></span></button>
+    <div class="dropdown-menu dropdown-menu-end"><h2 class="dropdown-header">Color de la interfaz</h2>
+    @foreach(var p in paletas){<button type="button" class="dropdown-item palette-option" data-paleta-opcion="@p.Codigo" aria-pressed="false"><span class="palette-swatch" data-muestra="@p.Codigo" aria-hidden="true"></span><span>@p.Nombre</span><partial name="_Icon" model='@("check")' /></button>}
+    <p class="palette-note">Se guarda solo en este navegador.</p></div>
+</div>
+}

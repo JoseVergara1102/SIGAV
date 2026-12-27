@@ -1,0 +1,64 @@
+/* Selección de módulo: el ancho del panel y las columnas dependen de cuántos módulos tiene la cuenta. */
+.seleccion-contexto{position:fixed;inset:0;background:radial-gradient(ellipse at 12% 10%,color-mix(in srgb,var(--brand) 16%,transparent),transparent 55%),radial-gradient(ellipse at 90% 90%,color-mix(in srgb,var(--brand) 12%,transparent),transparent 55%),var(--canvas)}
+/* El velo negro de Bootstrap ensucia el fondo; aquí no hay página detrás que oscurecer. */
+.portal-app .modal-backdrop{display:none}
+.seleccion-modulos-modal{--columnas:4;--ancho:1360px;display:block}
+.seleccion-columnas-1{--columnas:1;--ancho:640px}
+.seleccion-columnas-2{--columnas:2;--ancho:800px}
+.seleccion-columnas-3{--columnas:3;--ancho:1080px}
+.seleccion-modulos-modal .modal-dialog{max-width:var(--ancho);padding:0 1.5rem}
+.seleccion-modulos-modal .modal-content{border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 24px 70px #0b1b2d26}
+
+.seleccion-encabezado{padding:1.75rem 2rem 1.5rem;gap:1.5rem;align-items:flex-start}
+.seleccion-encabezado>div{min-width:0;flex:1}
+.seleccion-encabezado>form{flex-shrink:0;width:auto;margin:0 0 0 auto}
+.seleccion-encabezado button{display:flex;align-items:center;gap:.4rem;white-space:nowrap;font-size:.8rem}
+.seleccion-marca{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .75rem;font-size:.8rem;color:var(--muted)}
+.seleccion-marca strong{font-size:1.05rem;font-weight:800;letter-spacing:.1em;color:var(--accent)}
+.seleccion-encabezado h1{margin:.6rem 0 .5rem;font-size:clamp(1.4rem,2.2vw,1.85rem);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.seleccion-saludo{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .85rem}
+.seleccion-saludo p{margin:0;font-size:.9rem;color:var(--muted)}
+.seleccion-rol{display:inline-flex;align-items:center;gap:.4rem;padding:.25rem .7rem;border-radius:20px;background:var(--accent-soft);color:var(--accent);font-size:.76rem;font-weight:600}
+.seleccion-rol svg{width:15px;height:15px}
+
+.seleccion-modulos-modal .modal-body{padding:1.75rem 2rem;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.seleccion-modulos-grid{display:grid;grid-template-columns:repeat(var(--columnas),minmax(0,1fr));grid-auto-rows:1fr;gap:1rem}
+.seleccion-modulo{display:grid;grid-template:"icono flecha" auto "texto texto" 1fr/1fr auto;gap:1.1rem .75rem;min-width:0;min-height:184px;padding:1.35rem;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft);color:var(--ink);text-decoration:none;transition:background .15s,border-color .15s,transform .15s}
+.seleccion-modulo:hover,.seleccion-modulo:focus-visible{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);transform:translateY(-2px)}
+.seleccion-modulo:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seleccion-modulo-icono{grid-area:icono;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.seleccion-modulo-icono svg{width:24px;height:24px}
+.seleccion-modulo-texto{grid-area:texto;display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.seleccion-modulo-texto strong{font-size:1.05rem;font-weight:700}
+.seleccion-modulo-texto>span{color:var(--muted);font-size:.84rem;line-height:1.5;overflow-wrap:anywhere}
+.seleccion-modulo-flecha{grid-area:flecha;color:var(--muted);transition:color .15s}
+.seleccion-modulo-flecha svg{width:18px;height:18px}
+.seleccion-modulo:hover .seleccion-modulo-flecha,.seleccion-modulo:focus-visible .seleccion-modulo-flecha{color:var(--accent)}
+
+.seleccion-pie{padding:.9rem 2rem;justify-content:space-between;gap:.7rem;font-size:.78rem;color:var(--muted)}
+.seleccion-pie span:last-child{display:flex;align-items:center;gap:.4rem}
+.seleccion-pie svg{width:14px;height:14px}
+.seleccion-vacia{padding:2.5rem 1rem;text-align:center;color:var(--muted)}
+.seleccion-vacia>svg{width:38px;height:38px;margin-bottom:1rem;color:var(--accent)}
+.seleccion-vacia h2{font-size:1.15rem;color:var(--ink)}
+
+/* Pantallas angostas o de poca altura: tarjeta horizontal, más baja. */
+@media(max-width:1100px),(max-height:740px){
+ .seleccion-modulo{grid-template:"icono texto flecha" auto/auto 1fr auto;align-items:start;gap:.9rem;min-height:0;padding:1rem}
+ .seleccion-modulo-icono{width:42px;height:42px}
+ .seleccion-encabezado{padding-block:1.2rem 1rem}
+ .seleccion-modulos-modal .modal-body{padding-block:1.2rem}
+}
+@media(max-width:1100px){.seleccion-columnas-3,.seleccion-columnas-4{--columnas:2}}
+@media(max-width:700px){
+ .seleccion-modulos-modal{--columnas:1}
+ .seleccion-modulos-modal .modal-dialog{min-height:calc(100% - .8rem);height:calc(100% - .8rem);margin:.4rem;padding:.4rem}
+ .seleccion-modulos-modal .modal-content{max-height:100%;border-radius:18px}
+ .seleccion-encabezado{flex-wrap:wrap;gap:.7rem;padding:1.2rem}
+ .seleccion-encabezado>div{flex-basis:100%}
+ .seleccion-encabezado>form{order:-1}
+ .seleccion-modulos-modal .modal-body{padding:1rem 1.2rem}
+ .seleccion-modulos-grid{gap:.7rem}
+ .seleccion-pie{padding:.8rem 1.2rem}
+}
+@media(prefers-reduced-motion:reduce){.seleccion-modulo{transition:none}.seleccion-modulo:hover,.seleccion-modulo:focus-visible{transform:none}}

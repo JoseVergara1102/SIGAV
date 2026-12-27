@@ -13,8 +13,8 @@ public enum EstadoProceso { Borrador, Abierto, Cerrado }
 public enum EtapaCandidato { Postulado, Revision, Entrevista, Seleccionado, Contratado, Descartado }
 public class ThCargo : IRegistroTh
 {
- public int Id {get;set;} [Required,StringLength(20)] public string Codigo {get;set;}="";
- [Required,StringLength(100)] public string Nombre {get;set;}=""; public bool Activo {get;set;}=true;
+ public int Id {get;set;} [Required,StringLength(30)] public string Codigo {get;set;}="";
+ [Required,StringLength(150)] public string Nombre {get;set;}=""; public bool Activo {get;set;}=true;
  [Timestamp] public byte[] Version {get;set;}=[]; string IRegistroTh.ReferenciaAuditoria=>Codigo;
 }
 public class ThEmpleado : IRegistroTh
@@ -22,10 +22,10 @@ public class ThEmpleado : IRegistroTh
  public int Id {get;set;} public int? UsuarioId {get;set;} public Usuario? Usuario {get;set;}
  [Range(1,int.MaxValue)] public int TipoIdentificacionId {get;set;} public TipoIdentificacion TipoIdentificacion {get;set;}=null!;
  [Required,StringLength(30),RegularExpression(@"[A-Za-z0-9-]+")] public string NumeroIdentificacion {get;set;}="";
- [Required,StringLength(80)] public string Nombres {get;set;}="";
- [Required,StringLength(80)] public string Apellidos {get;set;}="";
+ [Required,StringLength(100)] public string Nombres {get;set;}="";
+ [Required,StringLength(100)] public string Apellidos {get;set;}="";
  [DataType(DataType.Date)] public DateOnly? FechaNacimiento {get;set;}
- [DataType(DataType.Date)] public DateOnly FechaIngreso {get;set;}
+ [DataType(DataType.Date)] public DateOnly? FechaIngreso {get;set;}
  [StringLength(150),EmailAddress] public string? Email {get;set;}
  [StringLength(30)] public string? Telefono {get;set;}
  [StringLength(200)] public string? Direccion {get;set;}
@@ -40,7 +40,7 @@ public class ThEmpleado : IRegistroTh
 public class ThContrato : IRegistroTh
 {
  public int Id {get;set;} [Range(1,int.MaxValue)] public int EmpleadoId {get;set;} public ThEmpleado Empleado {get;set;}=null!;
- [Required,StringLength(50)] public string Numero {get;set;}="";
+ [Required,StringLength(40)] public string Numero {get;set;}="";
  [EnumDataType(typeof(TipoContrato))] public TipoContrato Tipo {get;set;}
  [DataType(DataType.Date)] public DateOnly Inicio {get;set;}
  [DataType(DataType.Date)] public DateOnly? Fin {get;set;}

@@ -1,0 +1,29 @@
+@model SeguimientoTickets
+@{
+ ViewData["Title"]="Seguimiento de casos";
+ var etapas=Sigav.Services.Tickets.RecorridoTicket.Etapas;
+ (string Codigo,Func<AreaSeguimiento,int> Total)[] columnas=[("recibir",a=>a.PorRecibir),("gestion",a=>a.EnGestion),("espera",a=>a.EnEspera),("confirmar",a=>a.PorConfirmar)];
+}
+<div class="page-heading"><div><div class="eyebrow">MESA DE SERVICIOS · SEGUIMIENTO</div><h1>Seguimiento de casos</h1><p>En qué etapa está cada caso de tus áreas, qué proceso lo atiende y qué falta para finalizarlo.</p></div><div class="d-flex flex-wrap gap-2"><a asp-action="Kanban" class="btn btn-outline-secondary">Tablero por estado</a>@if(await Nav.PuedeAsync("tk.mis",AccionPermiso.Crear)){<a asp-controller="Casos" asp-action="Registrar" class="btn btn-primary">Radicar un caso</a>}</div></div>
+<section class="surface-card p-0 mb-4"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Área</th>@foreach(var e in etapas){<th>@e.Nombre</th>}<th>Plazo vencido</th></tr></thead><tbody>
+@foreach(var a in Model.Areas)
+{
+<tr class="@(Model.AreaId==a.AreaId?"table-active":"")"><th scope="row"><a asp-action="Seguimiento" asp-route-areaId="@a.AreaId">@a.Area</a></th>
+@foreach(var c in columnas){var n=c.Total(a);<td>@if(n>0){<a asp-action="Seguimiento" asp-route-areaId="@a.AreaId" asp-route-etapa="@c.Codigo"><strong>@n</strong></a>}else{<span class="text-muted">0</span>}</td>}
+<td>@if(a.Vencidos>0){<a asp-action="Index" asp-route-areaId="@a.AreaId" asp-route-vencidos="true" class="text-danger"><strong>@a.Vencidos</strong></a>}else{<span class="text-muted">0</span>}</td></tr>
+}
+@if(Model.Areas.Count==0){<tr><td colspan="6" class="ops-empty">Tu rol no tiene áreas de atención autorizadas.</td></tr>}
+</tbody></table></div></section>
+<section class="surface-card"><div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3"><h2 class="mb-0">@(etapas.FirstOrDefault(e=>e.Codigo==Model.Etapa).Nombre??"Casos vigentes")@(Model.AreaId!=null?" · "+Model.Areas.FirstOrDefault(a=>a.AreaId==Model.AreaId)?.Area:"") <span class="ops-status">@Model.Total</span></h2>@if(Model.AreaId!=null||Model.Etapa!=null){<a asp-action="Seguimiento" class="btn btn-sm btn-outline-secondary">Ver todos</a>}</div>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Caso</th><th>Responsable</th><th>Proceso del área</th><th>Siguiente paso</th><th>Meta de solución</th></tr></thead><tbody>
+@foreach(var c in Model.Casos)
+{
+var t=c.Ticket;
+<tr><td><a asp-controller="Casos" asp-action="Detalle" asp-route-id="@t.Id">@t.Codigo · @t.Titulo</a><small class="d-block">@t.Area.Nombre · @t.Categoria.Nombre</small>@if(t.RiesgoAsistencial){<small class="d-block text-danger">Riesgo asistencial</small>}</td>
+<td>@(t.Asignado?.nombre??t.Asignado?.usuario??"Sin asignar")<small class="d-block">@t.Estado · @t.Prioridad.Nombre</small></td><td>@c.Proceso</td><td>@c.Siguiente</td>
+<td class="@(t.Vencido?"text-danger":"")">@t.VenceResolucion.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm")@if(t.Vencido){<small class="d-block">Vencido</small>}</td></tr>
+}
+@if(Model.Casos.Count==0){<tr><td colspan="5" class="ops-empty">No hay casos vigentes con este criterio.</td></tr>}
+</tbody></table></div>
+@if(Model.Total>15){<nav class="d-flex gap-2 align-items-center" aria-label="Páginas de casos">@if(Model.Pagina>1){<a asp-action="Seguimiento" asp-route-areaId="@Model.AreaId" asp-route-etapa="@Model.Etapa" asp-route-pagina="@(Model.Pagina-1)" class="btn btn-sm btn-outline-secondary">Anterior</a>}<span>Página @Model.Pagina de @((Model.Total+14)/15)</span>@if(Model.Pagina*15<Model.Total){<a asp-action="Seguimiento" asp-route-areaId="@Model.AreaId" asp-route-etapa="@Model.Etapa" asp-route-pagina="@(Model.Pagina+1)" class="btn btn-sm btn-outline-secondary">Siguiente</a>}</nav>}
+</section>

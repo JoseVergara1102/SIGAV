@@ -9,8 +9,10 @@
         requestAnimationFrame(() => tema.scrollIntoView({ block: 'start' }));
     }
     window.addEventListener('hashchange', abrir);
-    document.querySelectorAll('.cal-manual-index a').forEach(a => a.addEventListener('click', () => {
+    document.addEventListener('click', event => {
+        const a = event.target.closest('.cal-manual-index a');
+        if (!a) return;
         if (a.hash === location.hash) abrir();
-    }));
+    });
     abrir();
 })();

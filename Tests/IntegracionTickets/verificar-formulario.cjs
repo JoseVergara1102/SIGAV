@@ -27,6 +27,8 @@ const port = 9267;
     const evaluate = async expression => { const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text); return result.result.value; };
     const check = (ok, text) => { if (!ok) throw new Error(text); console.log('OK: ' + text); };
     await send('Runtime.enable'); await send('Page.enable');
+    // La prueba local no consulta servicios HTTP; la prioridad se verifica en MesaServiciosTests.
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.fetch=async()=>({redirected:false,ok:true,json:async()=>({calculada:false,prioridad:"Prueba local",respuestaMinutos:60,resolucionMinutos:480})});' });
     await send('Page.navigate', { url: pathToFileURL(path.join(output, 'formulario.html')).href });
     for (let n = 0; n < 50; n++) { if (await evaluate('document.readyState === "complete" && !!document.querySelector("[data-ticket-area]")')) break; await delay(100); }
     await evaluate(`window.area=document.querySelector('[data-ticket-area]'); window.category=document.querySelector('[data-ticket-category]'); window.sede=document.querySelector('[data-ticket-sede]'); window.dep=document.querySelector('[data-ticket-dependencia]'); area.value=[...area.options].find(o=>o.dataset.codigo==='TH').value; area.dispatchEvent(new Event('change'));`);
@@ -40,6 +42,16 @@ const port = 9267;
     check(await evaluate(`!document.querySelector('[data-ticket-campo="documento"]').hidden && !document.querySelector('[name="Entrada.DirigidoA"]').required`), 'Certificado laboral muestra el destinatario opcional');
     await evaluate(`area.value=[...area.options].find(o=>o.dataset.codigo==='SIS').value; area.dispatchEvent(new Event('change'));`);
     check(await evaluate(`dep.value===area.selectedOptions[0].dataset.dependencia && dep.disabled && document.querySelector('[data-ticket-contexto]').hidden && !document.querySelector('[data-ticket-referencia]').hidden && category.value===''`), 'Cambiar a Sistemas actualiza la dependencia, limpia la categoría y muestra la referencia técnica');
+    await evaluate(`
+      const original=document.querySelector('[data-ticket-form]');
+      const nuevo=document.createElement('form');nuevo.setAttribute('data-ticket-form','');
+      nuevo.innerHTML='<select data-ticket-area><option value="1">A</option><option value="2">B</option></select><select data-ticket-category><option value="">Seleccionar</option><option value="10" data-area="1">Servicio A</option><option value="20" data-area="2">Servicio B</option></select>';
+      original.replaceWith(nuevo);document.dispatchEvent(new CustomEvent('sigav:content-updated'));
+      window.nuevo=nuevo;
+    `);
+    check(await evaluate(`nuevo.querySelector('[data-ticket-category]').options.length===2 && nuevo.querySelector('[data-ticket-category]').options[1].value==='10'`), 'Los formularios renovados conservan el filtro de servicios por área');
+    await evaluate(`document.dispatchEvent(new CustomEvent('sigav:content-updated'));const a=nuevo.querySelector('[data-ticket-area]');a.value='2';a.dispatchEvent(new Event('change'));`);
+    check(await evaluate(`nuevo.querySelector('[data-ticket-category]').options.length===2 && nuevo.querySelector('[data-ticket-category]').options[1].value==='20'`), 'Reinicializar no pierde categorías de otras áreas ni duplica manejadores');
     check(errors.length === 0, 'El formulario funciona sin errores JavaScript');
     console.log('Pruebas de navegador aprobadas sin enviar formularios ni crear tickets.');
   } finally { if (ws) ws.close(); child.kill(); }

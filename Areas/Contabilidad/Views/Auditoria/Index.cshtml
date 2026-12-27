@@ -1,0 +1,4 @@
+@model ListaCn
+@{ViewData["Title"]=Model.Titulo;}
+<partial name="_EncabezadoCn" model="Model"/><form method="get" class="iv-filters surface-card"><div class="iv-query"><partial name="_Icon" model='@("search")'/><input type="search" name="q" value="@Model.Q" class="form-control" maxlength="150" placeholder="Usuario, operación o motivo…" aria-label="Buscar"/></div><label class="iv-date">Desde<input type="date" name="desde" value="@(Model.Desde?.ToString("yyyy-MM-dd"))" class="form-control"/></label><label class="iv-date">Hasta<input type="date" name="hasta" value="@(Model.Hasta?.ToString("yyyy-MM-dd"))" class="form-control"/></label><button class="btn btn-primary">Buscar</button></form>
+<section class="surface-card iv-card"><partial name="_TablaCn" model="new TablaCn{Filas=Model.Filas}"/><partial name="_PaginacionCn" model="Model"/></section>

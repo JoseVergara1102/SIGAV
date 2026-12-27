@@ -129,6 +129,7 @@ public partial class AdministracionThService(SigavSeguridadContext db,Navegacion
     await db.Database.ExecuteSqlInterpolatedAsync($"EXEC dbo.usp_ThPostulacion_CambiarEleccion @Id={postulacion.Id},@EleccionId={nuevaEleccion}");
     db.Auditoria.Add(new(){Fecha=RelojTh.Ahora,Usuario=contexto.HttpContext?.User.Identity?.Name??nav.UsuarioId.ToString(),Entidad=nameof(ThPostulacion),Operacion="Modified",Registro=id,Antes=JsonSerializer.Serialize(new{EleccionId=anteriorEleccion}),Despues=JsonSerializer.Serialize(new{EleccionId=nuevaEleccion})});x=await Buscar(tipo,id);
    }
+   var decisionAnterior=(x as ThAusencia)?.Estado??(x as ThVacacion)?.Estado;
    foreach(var p in Propiedades(x).Where(p=>Editable(x.GetType(),p)))
    {
     if(!valores.TryGetValue(p.Name,out var valor))continue;var t=Nullable.GetUnderlyingType(p.ClrType)??p.ClrType;
@@ -138,6 +139,8 @@ public partial class AdministracionThService(SigavSeguridadContext db,Navegacion
    if(x is ThPasoInduccion paso){if(respuestaInduccion?.Length>250)throw new ReglaThException("La respuesta admite hasta 250 caracteres.");paso.RespuestaHash=string.IsNullOrWhiteSpace(paso.Pregunta)?null:string.IsNullOrWhiteSpace(respuestaInduccion)?paso.RespuestaHash:RelojTh.Hash(RelojTh.Normalizar(respuestaInduccion));}
    if(firma!=null){var leida=await FirmasUsuario.Leer(firma);if(leida.HasValue)switch(x){case ThCertificado certificado:certificado.FirmaImagen=leida.Value.Imagen;certificado.FirmaTipo=leida.Value.Tipo;break;case ThEmpleado empleado:empleado.FirmaImagen=leida.Value.Imagen;empleado.FirmaTipo=leida.Value.Tipo;break;default:throw new ReglaThException("Este registro no admite firma.");}}
    await Validar(x);if(archivo!=null){if(x is not ThDocumento documento)throw new ReglaThException("Este registro no admite un archivo.");nuevo=await archivos.Guardar(archivo,documento.Titulo,documento.Categoria,nav.UsuarioId,documento.EmpleadoId,documento.CandidatoId);anterior=new(){ClaveArchivo=documento.ClaveArchivo};documento.ClaveArchivo=nuevo.ClaveArchivo;documento.NombreOriginal=nuevo.NombreOriginal;documento.TipoContenido=nuevo.TipoContenido;documento.Sha256=nuevo.Sha256;documento.Longitud=nuevo.Longitud;}
+   var decision=(x as ThAusencia)?.Estado??(x as ThVacacion)?.Estado;
+   if(decision!=decisionAnterior&&(decision is EstadoNovedad.Aprobada or EstadoNovedad.Anulada))await Sigav.Services.Tickets.SincronizacionGestion.DesdeLaboral(db,(x as ThAusencia)?.Id,(x as ThVacacion)?.Id,decision==EstadoNovedad.Aprobada,nav.UsuarioId);
    AuditarAuxiliares(x,"Modified");await db.SaveChangesAsync();await tx.CommitAsync();
   }
   catch{if(nuevo!=null)archivos.Descartar(nuevo);throw;}

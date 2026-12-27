@@ -1,0 +1,39 @@
+@model GestionIntegradaTicket
+@{
+ var hoy=Sigav.Services.TalentoHumano.RelojTh.Hoy;var desde=Model.Desde??hoy;var hasta=Model.Hasta??desde;
+ var vacaciones=Model.ServicioCodigo=="th.vacaciones";
+}
+@if(Model.RegistrarNovedad)
+{
+ <details open="@(!vacaciones&&Model.Desde!=null)"><summary class="py-2">Registrar permiso, incapacidad o novedad</summary>
+  <form method="post" asp-action="RegistrarNovedad" asp-route-id="@Model.TicketId"><input type="hidden" name="version" value="@Model.Version"/>
+   <p class="text-muted">Queda pendiente de aprobación en Talento Humano. Al aprobarla se resuelve este ticket.</p>
+   <div class="ops-fields">
+    <div><label class="form-label">Colaborador *</label>@await Component.InvokeAsync("ColaboradorBuscador",new{campo="novedad.EmpleadoId",valor=Model.EmpleadoId,modulo="th.novedades"})</div>
+    <div><label for="novedad-motivo">Motivo *</label><select id="novedad-motivo" name="novedad.MotivoId" required class="form-select"><option value="">Seleccionar</option>@foreach(var m in Model.Motivos){<option value="@m.Id">@m.Nombre</option>}</select></div>
+    <div><label for="novedad-inicio">Inicio *</label><input id="novedad-inicio" name="novedad.Inicio" type="datetime-local" required value="@desde.ToString("yyyy-MM-dd")T07:00" class="form-control"/></div>
+    <div><label for="novedad-fin">Finalización *</label><input id="novedad-fin" name="novedad.Fin" type="datetime-local" required value="@hasta.ToString("yyyy-MM-dd")T15:00" class="form-control"/></div>
+    <div><label for="novedad-horas">Horas de ausencia *</label><input id="novedad-horas" name="novedad.Horas" type="number" step="0.01" min="0.01" max="10000" required class="form-control"/></div>
+    <div><label for="novedad-observacion">Observación administrativa</label><input id="novedad-observacion" name="novedad.Observacion" maxlength="500" class="form-control" placeholder="Sin diagnósticos ni historia clínica"/></div>
+   </div><button class="btn btn-primary mt-3">Registrar novedad</button>
+  </form>
+ </details>
+}
+@if(Model.RegistrarVacaciones)
+{
+ <details open="@vacaciones"><summary class="py-2">Registrar vacaciones</summary>
+  <form method="post" asp-action="RegistrarVacaciones" asp-route-id="@Model.TicketId"><input type="hidden" name="version" value="@Model.Version"/>
+   <p class="text-muted">Verifica el período causado y los días hábiles. Queda pendiente de aprobación; al aprobarlo se resuelve este ticket.</p>
+   <div class="ops-fields">
+    <div><label class="form-label">Colaborador *</label>@await Component.InvokeAsync("ColaboradorBuscador",new{campo="vacaciones.EmpleadoId",valor=Model.EmpleadoId,modulo="th.vacaciones"})</div>
+    <div><label for="vacaciones-dias">Días hábiles *</label><input id="vacaciones-dias" name="vacaciones.DiasHabiles" type="number" step="0.5" min="0.5" max="365" required class="form-control"/></div>
+    <div><label for="vacaciones-causado">Causadas desde *</label><input id="vacaciones-causado" name="vacaciones.CausacionInicio" type="date" required class="form-control"/></div>
+    <div><label for="vacaciones-causado-fin">Causadas hasta *</label><input id="vacaciones-causado-fin" name="vacaciones.CausacionFin" type="date" required class="form-control"/></div>
+    <div><label for="vacaciones-inicio">Disfrute desde *</label><input id="vacaciones-inicio" name="vacaciones.Inicio" type="date" required value="@desde.ToString("yyyy-MM-dd")" class="form-control"/></div>
+    <div><label for="vacaciones-fin">Disfrute hasta *</label><input id="vacaciones-fin" name="vacaciones.Fin" type="date" required value="@hasta.ToString("yyyy-MM-dd")" class="form-control"/></div>
+    <div><label for="vacaciones-reintegro">Fecha de reintegro *</label><input id="vacaciones-reintegro" name="vacaciones.Reintegro" type="date" required value="@hasta.AddDays(1).ToString("yyyy-MM-dd")" class="form-control"/></div>
+    <div><label for="vacaciones-observaciones">Observaciones</label><input id="vacaciones-observaciones" name="vacaciones.Observaciones" maxlength="1000" class="form-control"/></div>
+   </div><button class="btn btn-primary mt-3">Registrar vacaciones</button>
+  </form>
+ </details>
+}

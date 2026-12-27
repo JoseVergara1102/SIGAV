@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Sigav.Data;
 using Sigav.Models.Navegacion;
 using Sigav.Security;
@@ -10,12 +11,27 @@ namespace SigavCCV.Controllers;
 [Modulo("inicio.panel")]
 public class HomeController(NavegacionService nav,ILogger<HomeController> logger) : Controller
 {
+    [AllowAnonymous, HttpGet]
+    public IActionResult Index()=>RedirectToAction("Login","Cuenta");
+
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Panel()
     {
-        if(User.IsInRole("Usuario")&&await nav.PuedeAsync("th.portal"))return RedirectToAction("Index","Portal",new{area="TalentoHumano"});
-        try { return View(await nav.PanelAsync()); }
-        catch(Exception ex) when(ErroresDatos.EsError(ex)) { logger.LogError(ex,"Error cargando panel.");ViewData["Error"]="No se pudo cargar toda la información del panel.";return View(new DashboardModelo()); }
+        try { return View("Index", await nav.PanelAsync()); }
+        catch(Exception ex) when(ErroresDatos.EsError(ex)) { logger.LogError(ex,"Error cargando panel.");ViewData["Error"]="No se pudo cargar toda la información del panel.";return View("Index", new DashboardModelo()); }
+    }
+    [HttpGet, AccesoSesion]
+    public async Task<IActionResult> Abrir(string modulo)
+    {
+        if(FlujoInicio.EsUsuario(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value))modulo="tk";
+        if(string.IsNullOrWhiteSpace(modulo)||modulo.Length>80)return NotFound();
+        if(!(await nav.CatalogoAsync()).Any(m=>m.PadreId==null&&m.Codigo==modulo)||Sigav.Models.ModulosSigav.Buscar(modulo)?.Disponible==false)return NotFound();
+        if(!(await nav.ModulosIngresoAsync()).Any(m=>m.Codigo==modulo))return Forbid();
+        var entorno = await nav.EntornoAsync();
+        var destino = entorno.Menu.FirstOrDefault(n => n.Modulo.Codigo == modulo)?.Destino;
+        if (destino == null) return Forbid();
+        nav.GuardarModuloSeleccionado(modulo);
+        return RedirectToAction(destino.Accion, destino.Controlador, new { area = destino.Area ?? "" });
     }
     [HttpGet,Modulo("inicio.dashboard")]
     public async Task<IActionResult> Dashboard()

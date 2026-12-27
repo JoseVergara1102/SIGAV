@@ -44,7 +44,7 @@ public partial class EscenarioTh:IAsyncDisposable
  {
   using var form=new MultipartFormDataContent();var html=await (await PaginaToken(client,"/")).Content.ReadAsStringAsync();form.Add(new StringContent(Input(html,"__RequestVerificationToken")),"__RequestVerificationToken");foreach(var x in fields)form.Add(new StringContent(x.Value),x.Key);form.Add(new ByteArrayContent(bytes),field,filename);return await client.PostAsync(path,form);
  }
- private static async Task<HttpResponseMessage> PaginaToken(HttpClient client,string source){var page=await client.GetAsync(source);if(page.StatusCode==HttpStatusCode.Redirect&&page.Headers.Location?.ToString()=="/TalentoHumano/Portal")page=await client.GetAsync(page.Headers.Location);if(page.StatusCode!=HttpStatusCode.OK)throw new Exception("No se puede obtener token: "+source+" "+page.StatusCode);return page;}
+ private static async Task<HttpResponseMessage> PaginaToken(HttpClient client,string source){var page=await client.GetAsync(source);for(var n=0;n<5&&page.StatusCode==HttpStatusCode.Redirect&&page.Headers.Location?.ToString() is{ } destino&&destino.StartsWith("/");n++)page=await client.GetAsync(page.Headers.Location);if(page.StatusCode!=HttpStatusCode.OK)throw new Exception("No se puede obtener token: "+source+" "+page.StatusCode);return page;}
  private static async Task Redirigir(HttpResponseMessage r,string msg)
  {
   if(r.StatusCode!=HttpStatusCode.Redirect){var html=await Html(r);var summary=Regex.Match(html,@"<(?:div|ul)[^>]*(?:validation-summary-errors|alert-danger)[^>]*>([\s\S]*?)</(?:div|ul)>").Value;Console.WriteLine("ERROR HTTP "+(int)r.StatusCode+": "+Regex.Replace(summary,"<[^>]+>"," "));if(r.StatusCode==HttpStatusCode.InternalServerError)Console.WriteLine(html[..Math.Min(1500,html.Length)]);}

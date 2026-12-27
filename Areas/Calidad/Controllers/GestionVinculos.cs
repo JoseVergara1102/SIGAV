@@ -32,6 +32,7 @@ public abstract partial class GestionCalidadController
   if(!ModelState.IsValid||string.IsNullOrWhiteSpace(motivo)||motivo.Length>500)return BadRequest("Indica el motivo del retiro, hasta 500 caracteres.");
   var r=await Consulta.SingleOrDefaultAsync(x=>x.Id==id);if(r==null)return NotFound();if(!PuedeModificar(r,version))return BadRequest("Registro finalizado o versión inválida.");
   var v=await db.CalVinculos.SingleOrDefaultAsync(x=>x.Id==vinculoId&&x.RegistroId==id&&!x.Retirado);if(v==null)return NotFound();
+  if(v.Sincronizar)return BadRequest("Este vínculo sincroniza la atención del ticket y se conserva como trazabilidad operativa. Finaliza o anula la gestión mediante sus acciones autorizadas.");
   Tocar(r,version);v.Retirado=true;v.MotivoRetiro=motivo.Trim();v.RetiradoPor=User.Identity!.Name??"Usuario";v.RetiradoEn=DateTimeOffset.UtcNow;
   Anotar(r,$"Vínculo #{vinculoId} retirado de la consulta activa. Se conserva su trazabilidad.");return await GuardarActividad(id);
  }

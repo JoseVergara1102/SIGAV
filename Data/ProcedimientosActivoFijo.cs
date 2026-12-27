@@ -33,10 +33,10 @@ public static class ProcedimientosActivoFijo
   }
  }
 
- public static string Generar(IModel model)
+ public static string Generar(IModel model,IReadOnlyCollection<Type>? tipos=null)
  {
   var sql = new StringBuilder("-- Contratos de persistencia de Activo Fijo. Editables por DBA.\nSET XACT_ABORT ON;\n");
-  foreach (var e in model.GetEntityTypes().Where(e => e.ClrType.Namespace == "Sigav.Areas.ActivoFijo.Models").OrderBy(e => e.GetTableName()))
+  foreach (var e in model.GetEntityTypes().Where(e => e.ClrType.Namespace == "Sigav.Areas.ActivoFijo.Models"&&(tipos==null||tipos.Contains(e.ClrType))).OrderBy(e => e.GetTableName()))
   {
    var table = e.GetTableName()!;
    // SQL Server recibe estos parámetros por posición; debe coincidir con el orden del mapeo EF (clave primero).
@@ -48,18 +48,20 @@ public static class ProcedimientosActivoFijo
    string Parameter(IProperty p) => "@" + p.Name + " " + Type(p);
    var version = props.FirstOrDefault(p => p.Name == "Version");
    var output = string.Join(",",props.Where(p=>p.Name=="Version"||p.Name=="Id"&&p.ClrType==typeof(int)).Select(p=>"INSERTED."+Column(p)));
+   var generadas=props.Where(p=>p.Name=="Version"||p.Name=="Id"&&p.ClrType==typeof(int)).ToArray();
+   var capturar=$" DECLARE @SigavResultadoGenerado TABLE ({string.Join(",",generadas.Select(p=>Column(p)+" "+Type(p)))});\n";
    void Procedure(string action, string parameters, string body)
    {
     var statement = $"CREATE OR ALTER PROCEDURE dbo.usp_{table}_{action} {parameters}\nAS\nBEGIN\n SET NOCOUNT ON; SET XACT_ABORT ON;\n{body}\nEND;";
     sql.AppendLine("EXEC(N'" + statement.Replace("'", "''") + "');");
    }
    Procedure("Insertar", string.Join(",", insertable.Select(Parameter)),
-    $" INSERT dbo.[{table}] ({string.Join(",", insertable.Select(Column))}) OUTPUT {output} VALUES ({string.Join(",", insertable.Select(p => "@" + p.Name))});");
+    capturar+$" INSERT dbo.[{table}] ({string.Join(",", insertable.Select(Column))}) OUTPUT {output} INTO @SigavResultadoGenerado VALUES ({string.Join(",", insertable.Select(p => "@" + p.Name))}); SELECT {string.Join(",",generadas.Select(Column))} FROM @SigavResultadoGenerado;");
    var where = "[Id]=@Id" + (version != null ? " AND [Version]=@Version_Original" : "");
    var parameters = string.Join(",", props.Select(p => p.Name == "Version" ? "@Version_Original binary(8)" : Parameter(p)));
    // Cero filas de versión es un conflicto de concurrencia para EF.
    var update = version != null
-    ? $" UPDATE dbo.[{table}] SET {string.Join(",", writable.Select(p => Column(p) + "=@" + p.Name))} OUTPUT INSERTED.[Version] WHERE {where};"
+    ? $" DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8)); UPDATE dbo.[{table}] SET {string.Join(",", writable.Select(p => Column(p) + "=@" + p.Name))} OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE {where}; SELECT [Version] FROM @SigavResultadoGenerado;"
     : $" UPDATE dbo.[{table}] SET {string.Join(",", writable.Select(p => Column(p) + "=@" + p.Name))} WHERE {where}; SELECT @@ROWCOUNT AS Filas;";
    Procedure("Actualizar", parameters, update);
    Procedure("Eliminar", Parameter(props.Single(p=>p.Name=="Id")) + (version != null ? ",@Version_Original binary(8)" : ""), $" DELETE dbo.[{table}] WHERE {where}; SELECT @@ROWCOUNT AS Filas;");

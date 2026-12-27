@@ -10,7 +10,7 @@ public partial class EscenarioAf
   var rol=await Db.Roles.SingleAsync(r=>r.nombre=="Sistemas");var usuario=await Db.Usuarios.SingleAsync(u=>u.idCliente==UsrB);usuario.idRol=rol.idRol;await Db.SaveChangesAsync();
   await Redirect(await Post("/Cuenta/Login",new(){["usuario"]=Usuario+"B",["pass"]="123"},B,"/Cuenta/Login"),"Técnico inicia sesión con rol Sistemas");
   var tipo=await Db.TiposIdentificacion.FirstAsync(t=>t.estado);
-  var tecnico=new ThEmpleado{UsuarioId=UsrB,TipoIdentificacionId=tipo.idTipoIdentificacion,NumeroIdentificacion="N"+Tag,Nombres=Prefix,Apellidos="Responsable",FechaIngreso=ActivoFijoService.Hoy,FechaRegistro=ActivoFijoService.Ahora};
+  var tecnico=new ThEmpleado{UsuarioId=UsrB,TipoIdentificacionId=tipo.idTipoIdentificacion,NumeroIdentificacion=Prefix+"B",Nombres=Prefix,Apellidos="Responsable",FechaIngreso=ActivoFijoService.Hoy,FechaRegistro=ActivoFijoService.Ahora};
   Db.ThEmpleados.Add(tecnico);await Db.SaveChangesAsync();
   try{
    async Task<AfMantenimiento> Leer(int id){Db.ChangeTracker.Clear();return await Db.AfMantenimientos.AsNoTracking().SingleAsync(o=>o.Id==id);}
@@ -22,7 +22,7 @@ public partial class EscenarioAf
    Check(bandeja.Contains("Orden MT-"+orden.Id.ToString("D6"))&&bandeja.Contains("Nueva asignación pendiente de recibir"),"Notificación personal contiene enlace y estado");
    var otra=await Get("/ActivoFijo/Equipos");Check(!otra.Contains("Orden MT-"+orden.Id.ToString("D6")),"Otra cuenta no recibe la notificación ajena");
    Check(!bandeja.Contains("Una plataforma para todos los procesos"),"Notificaciones no muestran el aviso de ejemplo");
-   var clave=System.Text.RegularExpressions.Regex.Match(bandeja,"name=\"clave\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+   var clave=System.Text.RegularExpressions.Regex.Match(bandeja[bandeja.IndexOf("Orden MT-"+orden.Id.ToString("D6"))..],"name=\"clave\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
    Check(clave.Length==64,"Notificación presenta identificador de lectura");
    var ajena=await Post("/Notificaciones/MarcarLeida",new(){["clave"]=clave,["returnUrl"]="/ActivoFijo/Equipos"});
    Check(ajena.StatusCode==System.Net.HttpStatusCode.BadRequest,"No permite marcar notificación de otro usuario");
@@ -31,6 +31,22 @@ public partial class EscenarioAf
    Check(!sinAviso.Contains("Orden MT-"+orden.Id.ToString("D6")),"Lectura persistida retira la notificación del desplegable");
    Check((await Leer(orden.Id)).Estado==EstadoMantenimientoAf.Programado&&(await Leer(orden.Id)).RecepcionTecnico==null,"Leer notificación no inicia ni confirma recepción de la orden");
    await Redirect(await Post("/Notificaciones/MarcarLeida",new(){["clave"]=clave,["returnUrl"]="/ActivoFijo/Equipos"},B),"Marcar leída de nuevo es idempotente");
+   // Entrar a la notificación la marca como leída; con más de tres días sin leer aparece además el recordatorio.
+   async Task<string> Pagina(string ruta)=>System.Net.WebUtility.HtmlDecode(await B.GetStringAsync(ruta));
+   async Task Fechar(int dias){var fecha=ActivoFijoService.Ahora.AddDays(-dias);await Db.AfMovimientos.Where(m=>m.OrdenId==orden.Id).ExecuteUpdateAsync(s=>s.SetProperty(m=>m.Fecha,fecha));}
+   await Db.Database.ExecuteSqlAsync($"DELETE dbo.NavNotificacionesLeidas WHERE UsuarioId={UsrB} AND Clave={clave}");
+   var reciente=await Pagina("/ActivoFijo/Equipos");Check(reciente.Contains("/Notificaciones/Abrir?clave="+clave)&&!reciente.Contains("data-avisos-atrasados"),"Una notificación reciente no genera recordatorio");
+   await Fechar(2);Check(!(await Pagina("/ActivoFijo/Equipos")).Contains("data-avisos-atrasados"),"Con dos días sin leer todavía no hay recordatorio");
+   await Fechar(5);var atrasada=await Pagina("/Cuenta/Perfil");
+   Check(atrasada.Contains("data-avisos-atrasados")&&atrasada.Contains("Hace 5 días")&&System.Text.RegularExpressions.Regex.IsMatch(atrasada,"data-ingreso=\"[0-9a-f]{32}\""),"Con más de tres días sin leer aparece el recordatorio con su antigüedad");
+   Check(atrasada.Contains("Mantenimientos a mi cargo")&&atrasada.Contains("Vinculación")&&atrasada.Contains("Equipos a mi cargo")&&atrasada.Contains("Actividad reciente"),"El perfil reúne cuenta, vinculación, equipos y actividad");
+   if(Environment.GetEnvironmentVariable("SIGAV_UI_DIR") is {Length:>0} carpetaUi)await File.WriteAllTextAsync(Path.Combine(carpetaUi,"perfil.html"),await B.GetStringAsync("/Cuenta/Perfil"));
+   var abrirAjena=await A.GetAsync("/Notificaciones/Abrir?clave="+clave);Check(abrirAjena.Headers.Location?.ToString().Contains("Mantenimientos/Detalle")!=true&&(await Pagina("/ActivoFijo/Equipos")).Contains("name=\"clave\" value=\""+clave),"Otra cuenta no puede abrir ni marcar la notificación");
+   var abrir=await B.GetAsync("/Notificaciones/Abrir?clave="+clave);Check(abrir.StatusCode==System.Net.HttpStatusCode.Redirect&&abrir.Headers.Location!.ToString()=="/ActivoFijo/Mantenimientos/Detalle/"+orden.Id,"Entrar a la notificación lleva a su registro");
+   var leida=await Pagina("/ActivoFijo/Equipos");Check(!leida.Contains(clave)&&!leida.Contains("data-avisos-atrasados"),"Entrar la marca como leída y retira el recordatorio");
+   Check((await Leer(orden.Id)).RecepcionTecnico==null,"Entrar desde la notificación no confirma la recepción");
+   Check((await B.GetAsync("/Notificaciones/Abrir?clave="+clave)).Headers.Location!.ToString().Contains("Mantenimientos/Detalle"),"Volver a entrar desde otra pestaña sigue funcionando");
+   Check((await B.GetAsync("/Notificaciones/Abrir?clave="+new string('0',64))).StatusCode==System.Net.HttpStatusCode.Redirect,"Una notificación que ya no está vigente no produce error");
    B.DefaultRequestHeaders.Add("X-Requested-With","XMLHttpRequest");
    try{var ajax=await Post("/Notificaciones/MarcarLeida",new(){["clave"]=clave,["returnUrl"]="/ActivoFijo/Equipos"},B);var parcial=await ajax.Content.ReadAsStringAsync();Check(ajax.IsSuccessStatusCode&&parcial.Contains("data-pending-total")&&!parcial.Contains("<html"),"Lectura dinámica actualiza solo el desplegable");}finally{B.DefaultRequestHeaders.Remove("X-Requested-With");}
    await B.GetStringAsync("/ActivoFijo/Mantenimientos/Detalle/"+orden.Id);

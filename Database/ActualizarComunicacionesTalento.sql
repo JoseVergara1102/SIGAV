@@ -51,12 +51,14 @@ SET XACT_ABORT ON;
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThComunicacion_Insertar @Id uniqueidentifier,@AprobadaPorId int,@Asunto nvarchar(200),@ClaveArchivo nvarchar(80),@Creada datetimeoffset,@CreadaPorId int,@Cuerpo nvarchar(max),@Estado nvarchar(30),@Finalizada datetimeoffset,@Iniciada datetimeoffset,@Longitud bigint,@NombreAdjunto nvarchar(180),@Programada datetimeoffset,@Sha256 nvarchar(64),@Tipo nvarchar(30),@TipoAdjunto nvarchar(100)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- INSERT dbo.[ThComunicacion] ([Id],[AprobadaPorId],[Asunto],[ClaveArchivo],[Creada],[CreadaPorId],[Cuerpo],[Estado],[Finalizada],[Iniciada],[Longitud],[NombreAdjunto],[Programada],[Sha256],[Tipo],[TipoAdjunto]) OUTPUT INSERTED.[Version] VALUES (@Id,@AprobadaPorId,@Asunto,@ClaveArchivo,@Creada,@CreadaPorId,@Cuerpo,@Estado,@Finalizada,@Iniciada,@Longitud,@NombreAdjunto,@Programada,@Sha256,@Tipo,@TipoAdjunto);
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ INSERT dbo.[ThComunicacion] ([Id],[AprobadaPorId],[Asunto],[ClaveArchivo],[Creada],[CreadaPorId],[Cuerpo],[Estado],[Finalizada],[Iniciada],[Longitud],[NombreAdjunto],[Programada],[Sha256],[Tipo],[TipoAdjunto]) OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Id,@AprobadaPorId,@Asunto,@ClaveArchivo,@Creada,@CreadaPorId,@Cuerpo,@Estado,@Finalizada,@Iniciada,@Longitud,@NombreAdjunto,@Programada,@Sha256,@Tipo,@TipoAdjunto); SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThComunicacion_Actualizar @Id uniqueidentifier,@AprobadaPorId int,@Asunto nvarchar(200),@ClaveArchivo nvarchar(80),@Creada datetimeoffset,@CreadaPorId int,@Cuerpo nvarchar(max),@Estado nvarchar(30),@Finalizada datetimeoffset,@Iniciada datetimeoffset,@Longitud bigint,@NombreAdjunto nvarchar(180),@Programada datetimeoffset,@Sha256 nvarchar(64),@Tipo nvarchar(30),@TipoAdjunto nvarchar(100),@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- UPDATE dbo.[ThComunicacion] SET [AprobadaPorId]=@AprobadaPorId,[Asunto]=@Asunto,[ClaveArchivo]=@ClaveArchivo,[Creada]=@Creada,[CreadaPorId]=@CreadaPorId,[Cuerpo]=@Cuerpo,[Estado]=@Estado,[Finalizada]=@Finalizada,[Iniciada]=@Iniciada,[Longitud]=@Longitud,[NombreAdjunto]=@NombreAdjunto,[Programada]=@Programada,[Sha256]=@Sha256,[Tipo]=@Tipo,[TipoAdjunto]=@TipoAdjunto OUTPUT INSERTED.[Version] WHERE [Id]=@Id AND [Version]=@Version_Original;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[ThComunicacion] SET [AprobadaPorId]=@AprobadaPorId,[Asunto]=@Asunto,[ClaveArchivo]=@ClaveArchivo,[Creada]=@Creada,[CreadaPorId]=@CreadaPorId,[Cuerpo]=@Cuerpo,[Estado]=@Estado,[Finalizada]=@Finalizada,[Iniciada]=@Iniciada,[Longitud]=@Longitud,[NombreAdjunto]=@NombreAdjunto,[Programada]=@Programada,[Sha256]=@Sha256,[Tipo]=@Tipo,[TipoAdjunto]=@TipoAdjunto OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThComunicacion_Eliminar @Id uniqueidentifier,@Version_Original binary(8)
 AS BEGIN
@@ -66,12 +68,14 @@ END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThComunicacionDestino_Insertar @ComunicacionId uniqueidentifier,@Destinatario nvarchar(150),@EmpleadoId int,@Enviado datetimeoffset,@Estado nvarchar(30),@Resultado nvarchar(500)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- INSERT dbo.[ThComunicacionDestino] ([ComunicacionId],[Destinatario],[EmpleadoId],[Enviado],[Estado],[Resultado]) OUTPUT INSERTED.[Id],INSERTED.[Version] VALUES (@ComunicacionId,@Destinatario,@EmpleadoId,@Enviado,@Estado,@Resultado);
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[ThComunicacionDestino] ([ComunicacionId],[Destinatario],[EmpleadoId],[Enviado],[Estado],[Resultado]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@ComunicacionId,@Destinatario,@EmpleadoId,@Enviado,@Estado,@Resultado); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThComunicacionDestino_Actualizar @Id int,@ComunicacionId uniqueidentifier,@Destinatario nvarchar(150),@EmpleadoId int,@Enviado datetimeoffset,@Estado nvarchar(30),@Resultado nvarchar(500),@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- UPDATE dbo.[ThComunicacionDestino] SET [ComunicacionId]=@ComunicacionId,[Destinatario]=@Destinatario,[EmpleadoId]=@EmpleadoId,[Enviado]=@Enviado,[Estado]=@Estado,[Resultado]=@Resultado OUTPUT INSERTED.[Version] WHERE [Id]=@Id AND [Version]=@Version_Original;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[ThComunicacionDestino] SET [ComunicacionId]=@ComunicacionId,[Destinatario]=@Destinatario,[EmpleadoId]=@EmpleadoId,[Enviado]=@Enviado,[Estado]=@Estado,[Resultado]=@Resultado OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThComunicacionDestino_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN

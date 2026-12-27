@@ -11,6 +11,9 @@ namespace Sigav.Areas.Configuracion.Controllers;
 [Area("Configuracion"), Modulo("cfg.usuarios")]
 public class UsuariosController(SigavSeguridadContext db, ILogger<UsuariosController> logger) : Controller
 {
+    // Editan e inhabilitan cuentas; las de Administrador solo las gestiona otro Administrador.
+    public const string RolesGestion="Administrador,Coordinador de Sistemas";
+    private async Task<bool> CuentaReservada(int rolId)=>!User.IsInRole("Administrador")&&await db.Roles.AnyAsync(r=>r.idRol==rolId&&r.nombre=="Administrador");
     [HttpGet, Permiso(AccionPermiso.Consultar)]
     public async Task<IActionResult> Index(string? q,bool? activo,int pagina=1)
     {
@@ -91,12 +94,12 @@ public class UsuariosController(SigavSeguridadContext db, ILogger<UsuariosContro
         if(activo&&await db.Usuarios.CountAsync(u=>u.idCliente!=excluir&&u.estado&&u.Rol.nombre=="Administrador")>=5)
             ModelState.AddModelError(nameof(UsuarioRegistro.estado),"Solo se permiten 5 usuarios activos con rol Administrador. Desactiva uno antes de activar o crear otro.");
     }
-    [HttpPost,Authorize(Roles="Administrador"),Permiso(AccionPermiso.Editar)]
+    [HttpPost,Authorize(Roles=RolesGestion),Permiso(AccionPermiso.Editar)]
     public async Task<IActionResult> Estado(int id,string version,bool habilitar)
     {
         try{
             await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-            var u=await db.Usuarios.SingleOrDefaultAsync(u=>u.idCliente==id);if(u==null)return NotFound();
+            var u=await db.Usuarios.SingleOrDefaultAsync(u=>u.idCliente==id);if(u==null)return NotFound();if(await CuentaReservada(u.idRol))return Forbid();
             if(version!=VersionUsuario(u))throw new ReglaThException("El usuario cambió. Recarga la lista antes de modificar su estado.");
             if(!habilitar&&User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value==id.ToString())throw new ReglaThException("No puedes inhabilitar tu propia cuenta.");
             if(habilitar){await ValidarAdministrador(u.idRol,true,u.idCliente);if(!ModelState.IsValid)throw new ReglaThException("No se puede habilitar la cuenta: revisa el límite de administradores activos.");if(!await db.Roles.AnyAsync(r=>r.idRol==u.idRol&&r.estado))throw new ReglaThException("El rol de la cuenta está inactivo.");}
@@ -105,21 +108,21 @@ public class UsuariosController(SigavSeguridadContext db, ILogger<UsuariosContro
         return RedirectToAction(nameof(Index));
     }
     private static string VersionUsuario(Usuario u)=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new{u.idCliente,u.usuario,u.nombre,u.idTipoIdentificacion,u.numeroIdentificacion,u.idRol,u.estado,Firma=u.FirmaImagen==null?null:Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(u.FirmaImagen))}))));
-    [HttpGet,Authorize(Roles="Administrador"),Permiso(AccionPermiso.Editar)]
+    [HttpGet,Authorize(Roles=RolesGestion),Permiso(AccionPermiso.Editar)]
     public async Task<IActionResult> Editar(int id)
     {
-        var u=await db.Usuarios.AsNoTracking().SingleOrDefaultAsync(u=>u.idCliente==id);if(u==null)return NotFound();
+        var u=await db.Usuarios.AsNoTracking().SingleOrDefaultAsync(u=>u.idCliente==id);if(u==null)return NotFound();if(await CuentaReservada(u.idRol))return Forbid();
         ViewBag.FirmaActual=FirmasUsuario.DataUrl(u.FirmaImagen,u.FirmaTipo);
         await CargarOpciones();
         return View(new UsuarioEdicion{idCliente=u.idCliente,usuario=u.usuario,nombre=u.nombre,idTipoIdentificacion=u.idTipoIdentificacion,numeroIdentificacion=u.numeroIdentificacion,idRol=u.idRol,estado=u.estado,Version=VersionUsuario(u)});
     }
-    [HttpPost,Authorize(Roles="Administrador"),Permiso(AccionPermiso.Editar),RequestSizeLimit(2*1024*1024)]
+    [HttpPost,Authorize(Roles=RolesGestion),Permiso(AccionPermiso.Editar),RequestSizeLimit(2*1024*1024)]
     public async Task<IActionResult> Editar(UsuarioEdicion x)
     {
         try
         {
             await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-            var u=await db.Usuarios.SingleOrDefaultAsync(u=>u.idCliente==x.idCliente);if(u==null)return NotFound();
+            var u=await db.Usuarios.SingleOrDefaultAsync(u=>u.idCliente==x.idCliente);if(u==null)return NotFound();if(await CuentaReservada(u.idRol))return Forbid();
             ViewBag.FirmaActual=FirmasUsuario.DataUrl(u.FirmaImagen,u.FirmaTipo);
             if(x.Version!=VersionUsuario(u))ModelState.AddModelError("","El usuario cambió en otra sesión. Recarga la página antes de guardar.");
             if(await db.Usuarios.AnyAsync(u=>u.idCliente!=x.idCliente&&u.usuario==x.usuario))ModelState.AddModelError(nameof(x.usuario),"Ya existe un usuario con ese nombre.");
@@ -128,7 +131,7 @@ public class UsuariosController(SigavSeguridadContext db, ILogger<UsuariosContro
             if(!await db.TiposIdentificacion.AnyAsync(t=>t.idTipoIdentificacion==x.idTipoIdentificacion&&t.estado))ModelState.AddModelError(nameof(x.idTipoIdentificacion),"Selecciona un tipo de identificación activo y válido.");
             await ValidarAdministrador(x.idRol,x.estado,x.idCliente);
             if(await db.ThEmpleados.AnyAsync(e=>e.UsuarioId==u.idCliente&&(e.TipoIdentificacionId!=x.idTipoIdentificacion||e.NumeroIdentificacion!=x.numeroIdentificacion)))ModelState.AddModelError(nameof(x.numeroIdentificacion),"La identificación debe coincidir con la ficha del colaborador vinculada.");
-            if(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value==u.idCliente.ToString()&&(!x.estado||!await db.Roles.AnyAsync(r=>r.idRol==x.idRol&&r.nombre=="Administrador")))ModelState.AddModelError("","No puedes desactivar tu propia cuenta ni retirarte el rol Administrador.");
+            if(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value==u.idCliente.ToString()&&(!x.estado||x.idRol!=u.idRol))ModelState.AddModelError("","No puedes desactivar tu propia cuenta ni cambiar tu propio rol.");
             if(ModelState.IsValid)
             {
                 var firma=await FirmasUsuario.Leer(x.Firma);

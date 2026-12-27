@@ -37,7 +37,7 @@ public static class ProcedimientosSistema
  public static string Generar(IModel model,IReadOnlyCollection<Type>? tipos)
  {
   var sql=new StringBuilder("-- Persistencia de todos los módulos, seguridad y configuración.\nSET XACT_ABORT ON;\n");
-  foreach(var e in model.GetEntityTypes().Where(e=>e.FindPrimaryKey()!=null&&e.ClrType.Namespace!="Sigav.Areas.ActivoFijo.Models"&&(tipos==null||tipos.Contains(e.ClrType))).OrderBy(e=>e.GetTableName()))
+  foreach(var e in model.GetEntityTypes().Where(e=>e.FindPrimaryKey()!=null&&e.ClrType.Namespace!="Sigav.Areas.ActivoFijo.Models"&&e.FindAnnotation("Sigav:MaestroCompartido")?.Value is not true&&(tipos==null||tipos.Contains(e.ClrType))).OrderBy(e=>e.GetTableName()))
   {
    var table=e.GetTableName()!;var props=e.GetProperties().ToArray();
    string Col(IProperty p)=>"["+p.GetColumnName()+"]";
@@ -45,14 +45,16 @@ public static class ProcedimientosSistema
    string Param(IProperty p,string? name=null)=>"@"+(name??p.Name)+" "+Type(p);
    void Proc(string action,string parameters,string body)=>sql.AppendLine("EXEC(N'"+($"CREATE OR ALTER PROCEDURE dbo.usp_{table}_{action} {parameters}\nAS BEGIN\n SET NOCOUNT ON; SET XACT_ABORT ON;\n{body}\nEND;").Replace("'","''")+"');");
    var insert=props.Where(p=>!Generada(p)).ToArray();var generated=props.Where(Generada).ToArray();
-   var output=generated.Length==0?"":" OUTPUT "+string.Join(",",generated.Select(p=>"INSERTED."+Col(p)));
-   Proc("Insertar",string.Join(",",insert.Select(p=>Param(p))),$" INSERT dbo.[{table}] ({string.Join(",",insert.Select(Col))}){output} VALUES ({string.Join(",",insert.Select(p=>"@"+p.Name))});");
+   string Captura(IProperty[] campos)=>campos.Length==0?"":$" DECLARE @SigavResultadoGenerado TABLE ({string.Join(",",campos.Select(p=>Col(p)+" "+Type(p)))});\n";
+   string Retorno(IProperty[] campos)=>campos.Length==0?"":$" SELECT {string.Join(",",campos.Select(Col))} FROM @SigavResultadoGenerado;";
+   var output=generated.Length==0?"":" OUTPUT "+string.Join(",",generated.Select(p=>"INSERTED."+Col(p)))+" INTO @SigavResultadoGenerado";
+   Proc("Insertar",string.Join(",",insert.Select(p=>Param(p))),Captura(generated)+$" INSERT dbo.[{table}] ({string.Join(",",insert.Select(Col))}){output} VALUES ({string.Join(",",insert.Select(p=>"@"+p.Name))});"+Retorno(generated));
    var predicate=string.Join(" AND ",props.Where(p=>p.IsPrimaryKey()||p.IsConcurrencyToken).Select(p=>Col(p)+"=@"+p.Name+(p.IsPrimaryKey()?"":"_Original")));
    var updateParameters=props.Where(p=>!Generada(p)||p.IsPrimaryKey()||Original(p)).Select(p=>Param(p,Original(p)&&!p.IsPrimaryKey()?p.Name+"_Original":p.Name));
    var set=props.Where(p=>!p.IsPrimaryKey()&&!Generada(p)&&!Original(p)).ToArray();var returned=props.Where(p=>!p.IsPrimaryKey()&&Generada(p)).ToArray();
    var assignments=set.Length==0?Col(props.First(p=>p.IsPrimaryKey()))+"="+Col(props.First(p=>p.IsPrimaryKey())):string.Join(",",set.Select(p=>Col(p)+"=@"+p.Name));
-   output=returned.Length==0?"":" OUTPUT "+string.Join(",",returned.Select(p=>"INSERTED."+Col(p)));
-   Proc("Actualizar",string.Join(",",updateParameters),$" UPDATE dbo.[{table}] SET {assignments}{output} WHERE {predicate};"+(returned.Length==0?" SELECT @@ROWCOUNT AS Filas;":""));
+   output=returned.Length==0?"":" OUTPUT "+string.Join(",",returned.Select(p=>"INSERTED."+Col(p)))+" INTO @SigavResultadoGenerado";
+   Proc("Actualizar",string.Join(",",updateParameters),Captura(returned)+$" UPDATE dbo.[{table}] SET {assignments}{output} WHERE {predicate};"+(returned.Length==0?" SELECT @@ROWCOUNT AS Filas;":Retorno(returned)));
    Proc("Eliminar",string.Join(",",props.Where(p=>p.IsPrimaryKey()||p.IsConcurrencyToken).Select(p=>Param(p,p.IsPrimaryKey()?p.Name:p.Name+"_Original"))),$" DELETE dbo.[{table}] WHERE {predicate}; SELECT @@ROWCOUNT AS Filas;");
   }
   return sql.ToString();

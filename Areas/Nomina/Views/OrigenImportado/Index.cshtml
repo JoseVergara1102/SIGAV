@@ -1,0 +1,22 @@
+@model System.Data.DataSet
+@using System.Data
+@using System.Text.Json
+@{
+    ViewData["Title"]="Información importada del origen de nómina";
+    var tabla=ViewData["Tabla"] as string;var pagina=(int)(ViewData["Pagina"]??1);
+    var detalle=ViewData["Detalle"] is not null;
+    string Nombre(string codigo)=>codigo switch{"empleado"=>"Empleados","contratos"=>"Contratos","concepto"=>"Conceptos","nomina"=>"Nóminas históricas","nomina_empleados"=>"Resultados por empleado","nomina_empleados_conceptos"=>"Conceptos liquidados","prestamos_y_libranzas"=>"Préstamos y libranzas","detalle_prestamos_y_libranzas"=>"Cuotas y abonos de préstamos","vacaciones_por_empleado"=>"Vacaciones disfrutadas","parametros_anuales"=>"Parámetros anuales","saldos_para_liquidacion"=>"Acumulados por concepto",_=>System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(codigo.Replace('_',' '))};
+}
+<div class="page-heading"><div><div class="eyebrow">NÓMINA / CONSULTAS</div><h1>Información importada del origen de nómina</h1><p>Contratos, configuración y registros históricos del origen de nómina.</p></div><a class="btn btn-outline-primary" asp-controller="Contratos" asp-action="Index">Contratos de Nómina</a></div>
+<form method="get" class="d-flex gap-2 mb-4"><label class="visually-hidden" for="tabla-origen">Información a consultar</label><select id="tabla-origen" name="tabla" class="form-select"><option value="">Todas las categorías</option>@foreach(DataRow fila in Model.Tables[0].Rows){<option value="@fila["Tabla"]" selected="@(tabla==fila["Tabla"].ToString())">@Nombre((string)fila["Tabla"]) · @fila["Registros"]</option>}</select><button class="btn btn-primary">Consultar</button></form>
+@if(detalle && Model.Tables[1].Rows.Count>0){
+    var fila=Model.Tables[1].Rows[0];using var datos=JsonDocument.Parse((string)fila["Datos"]);
+    <section class="surface-card p-4"><h2 class="h4">@Nombre((string)fila["Tabla"]) · @fila["Clave"]</h2><p>@fila["Estado"] · @fila["Detalle"]</p><dl class="row">@foreach(var campo in datos.RootElement.EnumerateObject()){
+        <dt class="col-sm-4">@Nombre(campo.Name)</dt><dd class="col-sm-8 text-break">@(campo.Value.ValueKind==JsonValueKind.Null?"—":campo.Value.ToString())</dd>
+    }</dl><a class="btn btn-outline-secondary" asp-route-tabla="@fila["Tabla"]">Volver a los registros</a></section>
+}else{
+    <div class="surface-card table-responsive"><table class="table align-middle"><thead><tr><th>Información</th><th>Identificador de origen</th><th>Descripción</th><th>Estado</th><th></th></tr></thead><tbody>@foreach(DataRow fila in Model.Tables[1].Rows.Cast<DataRow>().Take(20)){
+        <tr><td>@Nombre((string)fila["Tabla"])</td><td>@fila["Clave"]</td><td>@fila["Nombre"]<small class="d-block text-muted">@fila["Detalle"]</small></td><td>@fila["Estado"]</td><td><a class="btn btn-sm btn-outline-primary" asp-route-tabla="@fila["Tabla"]" asp-route-id="@fila["Id"]">Detalle</a></td></tr>
+    }</tbody></table>@if(Model.Tables[1].Rows.Count==0){<p class="p-4">No hay registros para esta consulta.</p>}</div>
+    <nav class="d-flex gap-3 mt-3" aria-label="Páginas de información importada">@if(pagina>1){<a asp-route-tabla="@tabla" asp-route-pagina="@(pagina-1)">Anterior</a>}<span>Página @pagina</span>@if(Model.Tables[1].Rows.Count>20){<a asp-route-tabla="@tabla" asp-route-pagina="@(pagina+1)">Siguiente</a>}</nav>
+}

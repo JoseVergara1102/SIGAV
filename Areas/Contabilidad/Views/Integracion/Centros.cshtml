@@ -1,0 +1,12 @@
+@model ListaCn
+@{ViewData["Title"]=Model.Titulo;var editar=await Nav.PuedeAsync("con.integracion",AccionPermiso.Editar);}
+<partial name="_EncabezadoCn" model="Model"/><partial name="_MensajesCn"/><partial name="_Navegacion"/>
+<p class="iv-muted">Una coincidencia exacta de código se reconoce automáticamente. Si los códigos son distintos, define la equivalencia. Guardarla no cambia asientos anteriores ni registra movimientos.</p>
+<form method="get" class="iv-filters surface-card"><input name="q" value="@Model.Q" type="search" maxlength="150" class="form-control" placeholder="Código o nombre del centro…" aria-label="Buscar centro"/><select name="origen" class="form-select" aria-label="Módulo"><option value="">Todos los módulos</option>@foreach(var o in new[]{"Inventario","Nomina"}){<option value="@o" selected="@(Model.Tipo==o)">@Cn.Rotulo(o)</option>}</select><button class="btn btn-primary">Buscar</button></form>
+<section class="surface-card iv-card">
+@foreach(DataRow r in Model.Filas.Rows){<article class="cn-centro-origen"><div><strong>@r.S("Codigo") · @r.S("Nombre")</strong><p>@Cn.Rotulo(r.S("Origen")) · @(r.S("Efectivo")==""?"Sin centro contable válido":r.I("Id")>0?"Equivalencia definida":"Coincidencia exacta de código")</p></div>
+ @if(editar){<form method="post" asp-action="GuardarCentro"><input type="hidden" name="origen" value="@r.S("Origen")"/><input type="hidden" name="clave" value="@r.S("Clave")"/><input type="hidden" name="version" value="@(r["Version"]==DBNull.Value?"":Convert.ToBase64String((byte[])r["Version"]))"/><label class="visually-hidden" for="centro-@r.S("Origen")-@r.S("Clave")">Centro contable de @r.S("Nombre")</label><select id="centro-@r.S("Origen")-@r.S("Clave")" name="centroId" class="form-select"><option value="">Usar coincidencia de código</option>@foreach(DataRow c in Model.Datos.Tables[2].Rows){<option value="@c.I("Id")" selected="@(c.I("Id")==r.I("CentroId"))">@c.S("Codigo") · @c.S("Nombre")</option>}</select><button class="btn btn-outline-primary">Guardar</button></form>}
+ else{<span>@r.S("Efectivo")</span>}
+</article>}
+@if(Model.Filas.Rows.Count==0){<p>No hay centros con estos filtros.</p>}
+<partial name="_PaginacionCn" model="Model"/></section>

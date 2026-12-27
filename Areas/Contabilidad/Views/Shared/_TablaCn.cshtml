@@ -1,0 +1,10 @@
+@model TablaCn
+@{var cols=Model.Filas.Columns.Cast<DataColumn>().Where(c=>c.ColumnName[0]!='_').ToList();var nivel=Model.Filas.Columns.Contains("_Nivel");var enlace=Model.Columna??cols.FirstOrDefault()?.ColumnName;}
+@if(Model.Filas.Rows.Count==0){<div class="iv-empty"><partial name="_Icon" model='@("folder")'/><h3>Sin resultados</h3><p>@Model.Vacio</p></div>}
+else{<div class="table-responsive"><table class="table table-hover align-middle cn-table"><thead><tr>@foreach(var c in cols){<th scope="col" class="@(Cn.Numerica(c)?"cn-num":"")">@c.ColumnName</th>}</tr></thead><tbody>
+@foreach(DataRow r in Model.Filas.Rows){var url=Model.Enlace?.Invoke(r);var grupo=nivel&&r.I("_Nivel")<=2;<tr class="@(grupo?"cn-grupo":"")">
+@foreach(var c in cols){var v=Cn.Celda(r,c);var negativo=Cn.Numerica(c)&&r[c]!=DBNull.Value&&r.D(c.ColumnName)<0;
+<td class="@(Cn.Numerica(c)?"cn-num":"") @(negativo?"iv-negative":"") @(nivel&&c.ColumnName=="Cuenta"?"cn-n"+Math.Min(r.I("_Nivel"),8):"")">@if(c.ColumnName==enlace&&url!=null){<a href="@url" class="cn-link">@(v==""?"Ver":v)</a>}else if(c.ColumnName=="Estado"&&v!=""){<span class="iv-badge @Cn.Clase(r.S(c.ColumnName))">@v</span>}else{@v}</td>}</tr>}
+</tbody>
+@if(Model.Totales!=null){<tfoot><tr>@for(var i=0;i<cols.Count;i++){var n=cols[i].ColumnName;<td class="@(Cn.Numerica(cols[i])?"cn-num":"")">@if(Model.Totales.Table.Columns.Contains(n)){@Cn.Num(Model.Totales.D(n))}else if(i==0){<text>Total</text>}</td>}</tr></tfoot>}
+</table></div>}

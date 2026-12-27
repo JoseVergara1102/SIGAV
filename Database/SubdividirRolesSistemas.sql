@@ -24,6 +24,12 @@ INSERT dbo.NavPermisos(RolId,ModuloId,Consultar,Crear,Editar,Eliminar,Aprobar,An
  FROM dbo.NavModulos m
  WHERE (m.Codigo IN(N'inicio',N'inicio.panel',N'inicio.dashboard',N'af',N'af.dashboard',N'af.sistemas') OR m.Codigo LIKE N'af.sistemas.%')
  AND NOT EXISTS(SELECT 1 FROM dbo.NavPermisos p WHERE p.RolId=@Coordinador AND p.ModuloId=m.Id);
+-- El Coordinador de Sistemas administra Configuración con el mismo alcance que el Administrador.
+INSERT dbo.NavPermisos(RolId,ModuloId,Consultar,Crear,Editar,Eliminar,Aprobar,Anular,Exportar,Imprimir)
+ SELECT @Coordinador,p.ModuloId,p.Consultar,p.Crear,p.Editar,p.Eliminar,p.Aprobar,p.Anular,p.Exportar,p.Imprimir
+ FROM dbo.NavPermisos p JOIN dbo.NavModulos m ON m.Id=p.ModuloId JOIN dbo.Roles r ON r.idRol=p.RolId
+ WHERE r.nombre=N'Administrador' AND p.Consultar=1 AND (m.Codigo=N'cfg' OR m.Codigo LIKE N'cfg.%')
+ AND NOT EXISTS(SELECT 1 FROM dbo.NavPermisos x WHERE x.RolId=@Coordinador AND x.ModuloId=p.ModuloId);
 DECLARE @Tecnicos TABLE(Codigo nvarchar(80),Crear bit,Editar bit,Aprobar bit,Imprimir bit);
 INSERT @Tecnicos VALUES
  (N'inicio',0,0,0,0),(N'inicio.panel',0,0,0,0),(N'inicio.dashboard',0,0,0,0),

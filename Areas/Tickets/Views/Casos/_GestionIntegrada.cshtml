@@ -1,0 +1,75 @@
+@model GestionIntegradaTicket
+@if(Model.Referencias.Count>0||Model.VincularEquipo||Model.CrearOrden||Model.RegistrarControl||Model.RegistrarEvento||Model.CrearCalidad||Model.RegistrarNovedad||Model.RegistrarVacaciones||Model.Derivables.Count>0)
+{
+<section class="surface-card mb-3 tk-integracion" aria-labelledby="gestion-integrada">
+ <div class="page-heading"><div><div class="eyebrow">ATENCIÓN CONECTADA</div><h2 id="gestion-integrada">Gestión del área</h2><p>Consulta el proceso vinculado y continúa la atención desde su módulo.</p></div><span class="cal-module-icon"><partial name="_Icon" model='@("link")'/></span></div>
+ @foreach(var r in Model.Referencias){<article class="cal-linked-record"><div><strong>@r.Nombre</strong><p><span class="ops-status">@(r.Estado switch{"EnCurso"=>"En curso","EnMantenimiento"=>"En mantenimiento","FueraServicio"=>"Fuera de servicio",_=>r.Estado})</span></p></div><a asp-area="@r.Area" asp-controller="@r.Controlador" asp-action="@r.Accion" asp-all-route-data='new Dictionary<string,string>{[r.Parametro]=r.Id.ToString()}' class="btn btn-outline-primary">Abrir gestión</a></article>}
+ @if(Model.VincularEquipo)
+ {
+  <details><summary class="py-2">Vincular un activo y su orden técnica</summary>
+   <form method="post" asp-action="VincularEquipo" asp-route-id="@Model.TicketId" data-ticket-equipo data-buscar-url="@Url.Action("BuscarEquipos",new{id=Model.TicketId})" data-ordenes-url="@Url.Action("OrdenesEquipo",new{id=Model.TicketId})">
+    <input type="hidden" name="version" value="@Model.Version"/>
+    <label for="buscar-equipo">Buscar por código, nombre o serie</label><input id="buscar-equipo" type="search" maxlength="150" class="form-control" autocomplete="off" value="@Model.Referencia" data-equipo-buscar/>
+    <p class="text-muted" role="status" aria-live="polite" data-equipo-mensaje>Escribe al menos dos caracteres. Solo aparecen activos del área del ticket.</p>
+    <label for="equipo-gestion">Activo *</label><select id="equipo-gestion" name="equipoId" required class="form-select" data-equipo-resultados data-native-select><option value="">Selecciona un activo</option></select>
+    <label for="orden-gestion" class="mt-3">Orden vigente del activo (opcional)</label><select id="orden-gestion" name="ordenId" class="form-select" data-equipo-ordenes data-native-select><option value="">Vincular solo el activo</option></select>
+    <button class="btn btn-primary mt-3" data-equipo-enviar disabled>Vincular activo</button>
+   </form>
+  </details>
+ }
+ @if(Model.RegistrarActivo)
+ {
+  <details><summary class="py-2">@(Model.Biomedica?"El equipo no está en el inventario: registrarlo":"La instalación o el equipo no está en el inventario: registrarlo")</summary>
+   @if(Model.UbicacionesActivo.Count==0||Model.CategoriasActivo.Count==0){<p class="text-muted">El área todavía no tiene ubicaciones o categorías activas. <a asp-area="ActivoFijo" asp-controller="Catalogos@(Model.SufijoActivo)" asp-action="Index" asp-route-seccion="ubicaciones">Configurar catálogos del área</a></p>}
+   else{<form method="post" asp-action="RegistrarActivo" asp-route-id="@Model.TicketId"><input type="hidden" name="version" value="@Model.Version"/>
+    <p class="text-muted">Se crea en el inventario del área y queda vinculado a este caso. Después puedes completar su ficha técnica.</p>
+    <label for="activo-nombre">Nombre *</label><input id="activo-nombre" name="Nombre" required maxlength="150" class="form-control" placeholder="@(Model.Biomedica?"Ejemplo: monitor de signos vitales cama 4":"Ejemplo: iluminación del pasillo de urgencias")"/>
+    <label for="activo-categoria" class="mt-3">Categoría *</label><select id="activo-categoria" name="CategoriaId" required class="form-select"><option value="">Seleccionar categoría</option>@foreach(var c in Model.CategoriasActivo){<option value="@c.Id">@c.Nombre</option>}</select>
+    <label for="activo-ubicacion" class="mt-3">Ubicación *</label><select id="activo-ubicacion" name="UbicacionId" required class="form-select"><option value="">Seleccionar ubicación</option>@foreach(var u in Model.UbicacionesActivo){<option value="@u.Id">@u.Nombre</option>}</select>
+    <div class="ops-fields mt-3"><div><label for="activo-marca">Marca</label><input id="activo-marca" name="Marca" maxlength="80" class="form-control"/></div><div><label for="activo-modelo">Modelo</label><input id="activo-modelo" name="Modelo" maxlength="100" class="form-control"/></div><div><label for="activo-serie">Serie</label><input id="activo-serie" name="Serie" maxlength="100" class="form-control"/></div></div>
+    <button class="btn btn-primary mt-3">Registrar y vincular</button></form>}
+  </details>
+ }
+ @if(Model.RegistrarControl||Model.RegistrarEvento)
+ {
+  <div class="d-flex flex-wrap gap-2 my-3">
+   @if(Model.RegistrarControl){<a asp-area="ActivoFijo" asp-controller="Controles@(Model.SufijoActivo)" asp-action="Registrar" asp-route-equipoId="@Model.EquipoId" asp-route-ticketId="@Model.TicketId" class="btn btn-outline-primary">@(Model.Biomedica?"Registrar calibración o control":"Registrar inspección o ronda")</a>}
+   @if(Model.RegistrarEvento){<a asp-area="ActivoFijo" asp-controller="EventosBiomedica" asp-action="Registrar" asp-route-equipoId="@Model.EquipoId" asp-route-ticketId="@Model.TicketId" class="btn btn-outline-primary">Abrir seguimiento de tecnovigilancia</a>}
+  </div>
+ }
+ @if(Model.CrearOrden)
+ {
+  <details><summary class="py-2">Crear orden de trabajo desde este ticket</summary><p>La asignación del ticket se actualizará con el técnico elegido. La ejecución y sus soportes se registran en la orden.</p>
+   @if(Model.Tecnicos.Count==0){<p class="text-muted">No hay responsables activos con permiso para atender tickets y órdenes de esta área. Revisa sus accesos y disponibilidad.</p>}
+   else{<form method="post" asp-action="CrearOrden" asp-route-id="@Model.TicketId"><input type="hidden" name="version" value="@Model.Version"/>
+    <label for="tecnico-gestion">Responsable técnico *</label><select id="tecnico-gestion" name="tecnicoId" required class="form-select"><option value="">Seleccionar responsable</option>@foreach(var tecnico in Model.Tecnicos){<option value="@tecnico.UsuarioId">@tecnico.Nombre · @tecnico.Abiertos abiertos</option>}</select>
+    <label for="tipo-gestion" class="mt-3">Tipo de orden *</label><select id="tipo-gestion" name="tipo" required class="form-select"><option value="Correctivo" selected="@(!Model.OrdenPreventiva)">Correctiva</option><option value="Preventivo" selected="@Model.OrdenPreventiva">Preventiva</option></select>
+    <label for="fecha-gestion" class="mt-3">Fecha programada *</label><input id="fecha-gestion" name="fecha" type="date" required min="@Sigav.Services.ActivoFijo.ActivoFijoService.Hoy.ToString("yyyy-MM-dd")" max="2100-12-31" value="@Sigav.Services.ActivoFijo.ActivoFijoService.Hoy.ToString("yyyy-MM-dd")" class="form-control"/>
+    <label for="descripcion-gestion" class="mt-3">Trabajo solicitado *</label><textarea id="descripcion-gestion" name="descripcion" required maxlength="2000" rows="3" class="form-control"></textarea><button class="btn btn-primary mt-3">Crear orden y sincronizar asignación</button>
+   </form>}
+  </details>
+ }
+ @if(Model.CrearCalidad)
+ {
+  <form method="post" asp-action="CrearGestionCalidad" asp-route-id="@Model.TicketId" class="mt-3"><input type="hidden" name="version" value="@Model.Version"/>
+   <label for="proceso-calidad">Iniciar gestión de Calidad *</label><select id="proceso-calidad" name="tipo" required class="form-select"><option value="">Seleccionar proceso</option>@foreach(var tipo in Model.TiposCalidad){<option value="@tipo.Codigo">@tipo.Nombre</option>}</select>
+   <p class="text-muted mt-2">Se crea un borrador vinculado. Completa la ficha, las acciones y las revisiones en Calidad. Al aprobar su cierre se actualiza la atención del ticket.</p><button class="btn btn-primary">Crear gestión vinculada</button>
+  </form>
+ }
+ @if(Model.RegistrarNovedad||Model.RegistrarVacaciones){<partial name="_GestionLaboral" model="Model"/>}
+ @if(Model.Derivables.Count>0)
+ {
+  <details><summary class="py-2">Pedir apoyo a otra área</summary>
+   <form method="post" asp-action="Derivar" asp-route-id="@Model.TicketId"><input type="hidden" name="version" value="@Model.Version"/>
+    <p class="text-muted">Se radica un caso nuevo a tu nombre en la otra área, vinculado a este y con su misma afectación. La descripción y los soportes de este caso no se copian.</p>
+    <label for="apoyo-servicio">Área y servicio *</label><select id="apoyo-servicio" name="categoriaId" required class="form-select"><option value="">Seleccionar servicio</option>@foreach(var area in Model.Derivables.GroupBy(c=>c.Area.Nombre)){<optgroup label="@area.Key">@foreach(var c in area){<option value="@c.Id">@c.Nombre</option>}</optgroup>}</select>
+    <label for="apoyo-titulo" class="mt-3">Asunto *</label><input id="apoyo-titulo" name="titulo" required maxlength="180" class="form-control"/>
+    <label for="apoyo-descripcion" class="mt-3">Qué necesitas de esa área *</label><textarea id="apoyo-descripcion" name="descripcion" required maxlength="8000" rows="3" class="form-control" placeholder="Sin nombres de pacientes ni información clínica"></textarea>
+    <label class="ops-check mt-3"><input type="checkbox" name="obligatoria" value="true"/> Este caso no puede resolverse hasta que la otra área termine</label>
+    <button class="btn btn-primary mt-3">Radicar apoyo</button>
+   </form>
+  </details>
+ }
+ @if(Model.RetirarEquipo){<details class="mt-3"><summary>Corregir vínculo con el activo</summary><form method="post" asp-action="RetirarEquipo" asp-route-id="@Model.TicketId"><input type="hidden" name="version" value="@Model.Version"/><label for="motivo-equipo">Motivo del retiro *</label><input id="motivo-equipo" name="motivo" required maxlength="500" class="form-control"/><button class="btn btn-outline-secondary mt-2" data-confirm="¿Retirar el vínculo con el activo? El motivo queda en la trazabilidad.">Retirar vínculo</button></form></details>}
+</section>
+}

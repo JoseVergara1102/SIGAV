@@ -34,5 +34,6 @@ public partial class SigavSeguridadContext
         var vinculo=m.Entity<CalVinculo>();vinculo.ToTable("CalVinculos");
         vinculo.HasOne(x=>x.Registro).WithMany().HasForeignKey(x=>x.RegistroId).OnDelete(DeleteBehavior.Restrict);
         vinculo.HasIndex(x=>new{x.RegistroId,x.Fuente,x.OrigenId}).IsUnique().HasFilter("[Retirado] = 0");
+        vinculo.HasIndex(x=>x.OrigenId,"UX_CalVinculos_TicketGestion").IsUnique().HasFilter("[Fuente] = N'ticket' AND [Sincronizar] = 1 AND [Retirado] = 0");
     }
 }

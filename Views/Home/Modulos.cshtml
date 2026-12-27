@@ -1,0 +1,17 @@
+﻿@model Sigav.Models.SeleccionModuloModelo
+@{ViewData["Title"]="Seleccionar módulo";ViewData["SelectorModulos"]=true;
+ // Filas completas siempre que sea posible: 8 módulos en 4 × 2, 6 o 9 en columnas de 3.
+ var columnas=Model.Modulos.Count switch{<=1=>1,2 or 4=>2,3 or 5 or 6 or 9=>3,_=>4};}
+<div class="seleccion-contexto" aria-hidden="true"></div>
+<div class="modal show seleccion-modulos-modal seleccion-columnas-@columnas" id="seleccionModuloModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="seleccionModuloTitulo" aria-describedby="seleccionModuloDescripcion" data-bs-backdrop="static" data-bs-keyboard="false">
+ <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl"><div class="modal-content">
+  <div class="modal-header seleccion-encabezado"><div><div class="seleccion-marca"><strong>SIGAV</strong><span>@Model.Institucion.Nombre</span></div><h1 class="modal-title" id="seleccionModuloTitulo">¿En qué módulo vas a trabajar?</h1><div class="seleccion-saludo"><p id="seleccionModuloDescripcion">Hola, @Model.NombreUsuario. Selecciona uno de tus módulos disponibles.</p><span class="seleccion-rol"><partial name="_Icon" model='@("shield-check")'/>@Model.Rol</span></div></div><form asp-area="" asp-controller="Cuenta" asp-action="Salir" method="post"><button class="btn btn-outline-secondary" type="submit"><partial name="_Icon" model='@("log-out")'/><span>Cerrar sesión</span></button></form></div>
+  <div class="modal-body">
+   @if(Model.Error!=null){<div class="seleccion-vacia" role="alert"><partial name="_Icon" model='@("triangle-alert")'/><h2>No pudimos cargar tus módulos</h2><p>@Model.Error</p><a asp-area="" asp-controller="Cuenta" asp-action="SeleccionarModulo" class="btn btn-primary">Volver a intentar</a></div>}
+   else if(Model.Modulos.Count==0){<div class="seleccion-vacia"><partial name="_Icon" model='@("key-round")'/><h2>Tu cuenta aún no tiene módulos disponibles</h2><p>Solicita al administrador la asignación de los accesos que necesitas.</p></div>}
+   else{<div class="seleccion-modulos-grid">@foreach(var modulo in Model.Modulos){<a class="seleccion-modulo" data-module-card="@modulo.Codigo" asp-area="" asp-controller="Home" asp-action="Abrir" asp-route-modulo="@modulo.Codigo"><span class="seleccion-modulo-icono"><partial name="_Icon" model="modulo.Icono"/></span><span class="seleccion-modulo-texto"><strong>@modulo.Nombre</strong><span>@modulo.Descripcion</span></span><span class="seleccion-modulo-flecha"><partial name="_Icon" model='@("arrow-up-right")'/></span></a>}</div>}
+  </div>
+  <div class="modal-footer seleccion-pie"><span>@(Model.Modulos.Count==1?"1 módulo disponible":Model.Modulos.Count+" módulos disponibles")</span><span><partial name="_Icon" model='@("lock-keyhole")'/> Accesos según tu rol</span></div>
+ </div></div>
+</div>
+@section Scripts{<script src="~/js/seleccion-modulos.js" asp-append-version="true"></script>}

@@ -1,0 +1,19 @@
+@model TicketKanban
+@{ViewData["Title"]="Tablero de atención";}
+<div class="page-heading"><div><div class="eyebrow">MESA DE SERVICIOS · BANDEJA</div><h1>Tablero de atención</h1><p>Organiza los casos por estado. Abre una tarjeta para gestionar la atención y consultar su trazabilidad.</p></div><a asp-action="Seguimiento" asp-route-areaId="@Model.AreaId" class="btn btn-outline-primary">Seguimiento de casos</a><a asp-action="Index" asp-route-mios="@Model.Mios" asp-route-areaId="@Model.AreaId" asp-route-buscar="@Model.Buscar" class="btn btn-outline-secondary">Vista de lista</a></div>
+<form method="get" class="surface-card ops-filter"><label>Buscar<input name="buscar" value="@Model.Buscar" maxlength="180" class="form-control" placeholder="Número o asunto"/></label><label>Área<select name="areaId" class="form-select"><option value="">Todas mis áreas</option>@foreach(var a in Model.Areas){<option value="@a.Id" selected="@(Model.AreaId==a.Id)">@a.Nombre</option>}</select></label><label class="ops-check"><input type="checkbox" name="mios" value="true" checked="@Model.Mios"/> Asignados a mí</label><button class="btn btn-primary">Consultar</button></form>
+<div class="ops-kanban" aria-label="Tickets por estado">
+@foreach(var columna in Model.Columnas)
+{
+<section class="ops-kanban-column" aria-label="@columna.Estado"><header><h2>@columna.Estado</h2><span class="ops-status">@columna.Total</span></header>
+@foreach(var t in columna.Tickets)
+{
+<a asp-controller="Casos" asp-action="Detalle" asp-route-id="@t.Id" class="ops-kanban-ticket @(t.Vencido?"ops-kanban-overdue":"")"><div><strong>@t.Codigo</strong><span class="ops-status">@t.Prioridad.Nombre</span></div><h3>@t.Titulo</h3><small>@t.Area.Nombre · @t.Categoria.Nombre</small><span>@(t.Asignado?.nombre??t.Asignado?.usuario??"Sin asignar")</span>
+@if(t.RiesgoAsistencial){<span class="text-danger">Riesgo asistencial</span>}
+<small>Meta: @t.VenceResolucion.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM HH:mm") @(t.Vencido?"· Vencido":"")</small></a>
+}
+@if(columna.Total==0){<p class="ops-empty">Sin casos en este estado.</p>}
+@if(columna.Total>30){<a asp-action="Index" asp-route-estado="@columna.Estado" asp-route-mios="@Model.Mios" asp-route-areaId="@Model.AreaId" asp-route-buscar="@Model.Buscar" class="btn btn-outline-secondary">Consultar @columna.Total casos en la lista</a><small>Se muestran los primeros 30 casos prioritarios de esta columna.</small>}
+</section>
+}
+</div>

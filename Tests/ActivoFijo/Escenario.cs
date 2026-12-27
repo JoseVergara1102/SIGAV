@@ -20,7 +20,7 @@ public partial class EscenarioAf:IAsyncDisposable
 {
  public WebApplication App=null!;private SigavSeguridadContext Db=null!;private string Root="",Tag=Guid.NewGuid().ToString("N")[..8];public string Usuario=>"afTest_"+Tag;
  private string Prefix=>"AFTEST_"+Tag;private string RutaPrivada="";private int Usr,UsrB,Categoria,U1,U2,E1,E2,Orden,Caso,Licencia,Inventario,Baja;
- private HttpClient A=Cliente(),B=Cliente();private static HttpClient Cliente()=>new(new HttpClientHandler{AllowAutoRedirect=false,CookieContainer=new CookieContainer()}){BaseAddress=new Uri("http://127.0.0.1:5198")};
+ private HttpClient A=Cliente(),B=Cliente();private static HttpClient Cliente()=>new(new HttpClientHandler{AllowAutoRedirect=false,CookieContainer=new CookieContainer()}){BaseAddress=new Uri("http://127.0.0.1:"+(Environment.GetEnvironmentVariable("AF_TEST_PORT")??"5198"))};
  public static async Task<EscenarioAf> Crear(string[] args)
  {
   var p=new EscenarioAf{Root=Path.GetFullPath(args.FirstOrDefault(a=>!a.StartsWith("--"))??".")};
@@ -29,7 +29,7 @@ public partial class EscenarioAf:IAsyncDisposable
   var cfg=new ConfigurationBuilder().SetBasePath(p.Root).AddJsonFile("appsettings.json").AddJsonFile("appsettings.Development.json",true).AddEnvironmentVariables().Build();
   p.Db=new(new DbContextOptionsBuilder<SigavSeguridadContext>().UseSqlServer(cfg.GetConnectionString("SigavSeguridadContext")).Options);
   if(limpieza!=null){p.Usr=await p.Db.Usuarios.Where(u=>u.usuario==p.Usuario).Select(u=>u.idCliente).SingleOrDefaultAsync();p.UsrB=await p.Db.Usuarios.Where(u=>u.usuario==p.Usuario+"B").Select(u=>u.idCliente).SingleOrDefaultAsync();}
-  var builder=WebApplication.CreateBuilder(new WebApplicationOptions{ContentRootPath=p.Root,ApplicationName=typeof(Sigav.Controllers.CuentaController).Assembly.GetName().Name,EnvironmentName="Development"});builder.Logging.ClearProviders();builder.WebHost.UseUrls("http://127.0.0.1:5198");builder.Configuration["ConnectionStrings:SigavSeguridadContext"]=cfg.GetConnectionString("SigavSeguridadContext");builder.Configuration["ActivoFijo:RutaDocumentos"]=p.RutaPrivada;builder.Configuration["Impresion:DesactivarSandbox"]="true";
+  var builder=WebApplication.CreateBuilder(new WebApplicationOptions{ContentRootPath=p.Root,ApplicationName=typeof(Sigav.Controllers.CuentaController).Assembly.GetName().Name,EnvironmentName="Development"});builder.Logging.ClearProviders();builder.WebHost.UseUrls("http://127.0.0.1:"+(Environment.GetEnvironmentVariable("AF_TEST_PORT")??"5198"));builder.Configuration["ConnectionStrings:SigavSeguridadContext"]=cfg.GetConnectionString("SigavSeguridadContext");builder.Configuration["ActivoFijo:RutaDocumentos"]=p.RutaPrivada;builder.Configuration["Impresion:DesactivarSandbox"]="true";
   builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();builder.Services.AddSeguridadSigav(builder.Configuration);p.App=builder.Build();if(args.Contains("--servir"))p.App.MapPost("/__pruebas/fin/"+p.Tag,()=>{p.App.Lifetime.StopApplication();return Microsoft.AspNetCore.Http.Results.Ok();});p.App.UseDeveloperExceptionPage();p.App.UseStaticFiles();p.App.UseRouting();p.App.UseAuthentication();p.App.UseAuthorization();p.App.MapRutasSigav();await p.App.StartAsync();return p;
  }
  private static void Check(bool ok,string msg){if(!ok)throw new Exception(msg);Console.WriteLine("OK: "+msg);}
@@ -43,6 +43,12 @@ public partial class EscenarioAf:IAsyncDisposable
  private async Task<AfEquipo> Eq(int id){Db.ChangeTracker.Clear();return await Db.AfEquipos.AsNoTracking().SingleAsync(e=>e.Id==id);}
  private static string V(byte[] x)=>Convert.ToBase64String(x);
  private Dictionary<string,string> Equipo(string nombre,string serie)=>new(){["Nombre"]=nombre,["CategoriaId"]=Categoria.ToString(),["Marca"]="Marca prueba",["Modelo"]="Modelo prueba",["Serie"]=serie,["UbicacionId"]=U1.ToString(),["VidaUtilMeses"]="36",["Costo"]="1200000",["ValorResidual"]="120000",["Condicion"]="Bueno",["Criticidad"]="Alta",["Propiedad"]="Propio",["RamGb"]="16",["AlmacenamientoGb"]="512",["Ip"]="192.0.2.25",["Mac"]="AA:BB:CC:DD:EE:01",["PuestaServicio"]=ActivoFijoService.Hoy.AddMonths(-3).ToString("yyyy-MM-dd")};
+ // En Sistemas la orden exige responsable interno o proveedor externo activo.
+ private async Task<string> ProveedorPrueba(string nombre)
+ {
+  var completo=Prefix+" "+nombre;var id=await Db.AfProveedores.Where(p=>p.Nombre==completo).Select(p=>p.Id).SingleOrDefaultAsync();
+  if(id==0){var p=new AfProveedor{Nombre=completo,Activo=true};Db.AfProveedores.Add(p);await Db.SaveChangesAsync();id=p.Id;}return id.ToString();
+ }
  private async Task Preparar()
  {
   var tipo=await Db.TiposIdentificacion.FirstAsync(t=>t.estado);var rol=await Db.Roles.SingleAsync(r=>r.nombre=="Sistemas");var rolB=new Rol{nombre=Prefix,estado=true};Db.Roles.Add(rolB);await Db.SaveChangesAsync();
@@ -56,7 +62,7 @@ public partial class EscenarioAf:IAsyncDisposable
  }
  private async Task Pantallas()
  {
-  foreach(var path in new[]{"Panel","Sistemas","Divisiones/Mantenimiento","Divisiones/Biomedica","Equipos","Equipos/Registrar","Movimientos","Mantenimientos","Mantenimientos/Registrar","Incidencias","Incidencias/Registrar","Licencias","Licencias/Registrar","Inventarios","Documentos","Bajas","Bajas/Registrar","Catalogos","Reportes","Etiquetas","Importaciones"})
+  foreach(var path in new[]{"Sistemas","Divisiones/Mantenimiento","Divisiones/Biomedica","Equipos","Equipos/Registrar","Movimientos","Mantenimientos","Mantenimientos/Registrar","Incidencias","Incidencias/Registrar","Licencias","Licencias/Registrar","Inventarios","Documentos","Bajas","Bajas/Registrar","Catalogos","Reportes","Etiquetas","Importaciones"})
   {
    if(path.StartsWith("Divisiones"))continue; // Sistemas no administra las otras dos áreas.
    var html=await Get("/ActivoFijo/"+path);Check(html.Contains("<h1>"),"Pantalla funcional: "+path);

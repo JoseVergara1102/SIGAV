@@ -96,7 +96,7 @@ y vacaciones aprobadas. No calcula automáticamente límites laborales.
 
 ALCANCE DE INTEGRACIONES
 Se reutilizan la mesa de ayuda y los activos existentes del colaborador.
-No se conectan biométricos, SISMA Salud, nómina, WhatsApp ni servicios de IA.
+No se conectan biométricos, ORIGEN Salud, nómina, WhatsApp ni servicios de IA.
 Nómina consolida y exporta; no liquida salarios, prestaciones ni recargos.
 Asistencia registra datos y referencias; no ingiere marcaciones automáticamente.
 El retiro documenta paz y salvo; no desactiva cuentas ni libera activos sin

@@ -3,11 +3,25 @@ using Sigav.Security;
 using Sigav.Models.Navegacion;
 using Sigav.Services.Tickets;
 using Sigav.Services.Calidad;
+using Sigav.Services.TalentoHumano;
+using Sigav.Areas.TalentoHumano.Models;
 namespace Sigav.Areas.Tickets.Controllers;
 [Area("Tickets"),Modulo("tk.indicadores"),ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
 public class IndicadoresController(TicketsService tickets):Controller
 {
- [HttpGet]public async Task<IActionResult> Index(DateTime? desde,DateTime? hasta,int? areaId){if(!ModelState.IsValid)return BadRequest(new ValidationProblemDetails(ModelState));ViewBag.Areas=await tickets.AreasIndicadores();return View(await tickets.Auditoria(desde,hasta,areaId));}
+ [HttpGet]public async Task<IActionResult> Index(DateTime? desde,DateTime? hasta,int? areaId){if(!ModelState.IsValid)return BadRequest(new ValidationProblemDetails(ModelState));ViewBag.Areas=await tickets.AreasIndicadores();return View(await tickets.Estadisticas(desde,hasta,areaId));}
+ private async Task<ReporteInstitucional> Informe(DateTime? desde,DateTime? hasta,int? areaId,TalentoHumanoService reportero,bool numeros)
+ {
+  var m=await tickets.Estadisticas(desde,hasta,areaId,true);var areas=areaId.HasValue?string.Join(", ",m.Indicadores.Areas.Select(a=>a.Area)):"todas las áreas autorizadas";
+  var r=await reportero.Reporte("Indicadores de la mesa de servicio",$"Casos radicados del {m.Indicadores.Desde:dd/MM/yyyy} al {m.Indicadores.Hasta:dd/MM/yyyy} · Área: {areas}");TicketsService.LlenarInforme(r,m,numeros);Response.Headers.CacheControl="private, no-store";return r;
+ }
+ // El informe reúne los mismos datos que la exportación, por eso exige el mismo permiso.
+ [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> Imprimir(DateTime? desde,DateTime? hasta,int? areaId,[FromServices]TalentoHumanoService reportero){if(!ModelState.IsValid)return BadRequest(new ValidationProblemDetails(ModelState));return View("~/Views/Shared/Reportes/Tabla.cshtml",await Informe(desde,hasta,areaId,reportero,false));}
+ [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> Excel(DateTime? desde,DateTime? hasta,int? areaId,[FromServices]TalentoHumanoService reportero,[FromServices]ExcelThService excel)
+ {
+  if(!ModelState.IsValid)return BadRequest(new ValidationProblemDetails(ModelState));var rango=TicketsService.RangoAuditoria(desde,hasta);
+  return File(await excel.Crear(await Informe(desde,hasta,areaId,reportero,true)),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",$"Indicadores-tickets-{rango.Desde:yyyyMMdd}-{rango.Hasta:yyyyMMdd}.xlsx");
+ }
  [HttpGet]public async Task<IActionResult> Casos(DateTime? desde,DateTime? hasta,int? areaId,string filtro="todos",int pagina=1){if(!ModelState.IsValid)return BadRequest(new ValidationProblemDetails(ModelState));return View(await tickets.CasosAuditoria(desde,hasta,areaId,filtro,pagina));}
  private static string N(double? n)=>n?.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)??"";
  private static string P(decimal? n)=>n?.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture)??"";

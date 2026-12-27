@@ -1,0 +1,6 @@
+@inject Sigav.Services.NavegacionService Nav
+@{var actual=ViewContext.RouteData.Values["controller"]?.ToString();}
+<nav class="nm-workflow" aria-label="Procesos de nómina">
+@foreach(var paso in new[]{("Panel","panel","Inicio","layout-dashboard"),("Empleados","empleados","Colaboradores","users"),("Contratos","contratos","Contratos","badge-check"),("Periodos","periodos","Periodos","clock"),("Novedades","novedades","Novedades","list-tree"),("Liquidaciones","liquidaciones","Liquidación y pagos","chart-no-axes-combined")}){
+if(await Nav.PuedeAsync("nom."+paso.Item2)){<a asp-controller="@paso.Item1" asp-action="Index" class="@(actual==paso.Item1?"is-active":"")" aria-current="@(actual==paso.Item1?"page":null)"><partial name="_Icon" model="paso.Item4"/><span>@paso.Item3</span></a>}}
+</nav>

@@ -37,15 +37,17 @@ public class MantenimientosController(SigavSeguridadContext db,NavegacionService
  [HttpGet]public async Task<IActionResult> Index(EstadoMantenimientoAf? estado,int? equipoId,bool? misOrdenes=null,int? tecnicoId=null,string? seguimiento=null,int pagina=1)
  {
   if(!ModelState.IsValid||estado.HasValue&&!Enum.IsDefined(estado.Value)||seguimiento is not (null or "" or "vencidas" or "sinrecibir"))return BadRequest();
-  var propias=misOrdenes??(Af.EspecialidadNombre=="Sistemas"&&await Nav.EsAuxiliarSistemasAsync());
-  var supervisor=Af.EspecialidadNombre=="Sistemas"&&await Nav.PuedeAsync("af.sistemas.delegacion",AccionPermiso.Crear);
+  var sistemas=Af.EspecialidadNombre=="Sistemas";
+  var supervisor=sistemas?await Nav.PuedeAsync("af.sistemas.delegacion",AccionPermiso.Crear):await Coordina();
+  var propias=misOrdenes??(sistemas?await Nav.EsAuxiliarSistemasAsync():!supervisor);
   if(!supervisor)tecnicoId=null;
   var consulta=Db.AfMantenimientos.AsNoTracking().Where(o=>(equipoId==null||o.EquipoId==equipoId)&&(!propias||o.UsuarioTecnicoId==Nav.UsuarioId||o.UsuarioTecnicoId==null&&o.RegistradoPorId==Nav.UsuarioId));
   if(supervisor)
   {
    ViewBag.CargaTecnicos=await consulta.Where(o=>o.Estado==EstadoMantenimientoAf.Programado||o.Estado==EstadoMantenimientoAf.EnCurso).GroupBy(o=>new{o.UsuarioTecnicoId,o.Tecnico}).Select(g=>new SeguimientoTecnicoAf{UsuarioId=g.Key.UsuarioTecnicoId,Nombre=g.Key.Tecnico,Pendientes=g.Count(),SinRecibir=g.Count(o=>o.UsuarioTecnicoId!=null&&o.RecepcionTecnico==null),EnCurso=g.Count(o=>o.Estado==EstadoMantenimientoAf.EnCurso),Vencidas=g.Count(o=>o.Programada<ActivoFijoService.Hoy)}).OrderByDescending(t=>t.Vencidas).ThenBy(t=>t.Nombre).ToListAsync();
-   ViewBag.Responsables=new Microsoft.AspNetCore.Mvc.Rendering.SelectList(await TecnicosSistemas().Select(e=>new{Id=e.UsuarioId,Nombre=e.Nombres+" "+e.Apellidos}).OrderBy(e=>e.Nombre).ToListAsync(),"Id","Nombre",tecnicoId);
+   if(!sistemas)ViewBag.Responsables=await CuentasTecnicas(tecnicoId);else ViewBag.Responsables=new Microsoft.AspNetCore.Mvc.Rendering.SelectList(await TecnicosSistemas().Select(e=>new{Id=e.UsuarioId,Nombre=e.Nombres+" "+e.Apellidos}).OrderBy(e=>e.Nombre).ToListAsync(),"Id","Nombre",tecnicoId);
   }
+  if(!sistemas)ViewBag.CuentasGenerar=await CuentasTecnicas(supervisor?null:Nav.UsuarioId,!supervisor);
   if(tecnicoId.HasValue)consulta=consulta.Where(o=>o.UsuarioTecnicoId==tecnicoId);
   ViewBag.Pendientes=await consulta.CountAsync(o=>o.Estado==EstadoMantenimientoAf.Programado||o.Estado==EstadoMantenimientoAf.EnCurso);
   ViewBag.SinRecibir=await consulta.CountAsync(o=>o.UsuarioTecnicoId!=null&&o.RecepcionTecnico==null&&(o.Estado==EstadoMantenimientoAf.Programado||o.Estado==EstadoMantenimientoAf.EnCurso));
@@ -59,11 +61,22 @@ public class MantenimientosController(SigavSeguridadContext db,NavegacionService
   return View(await consulta.Include(o=>o.Equipo).OrderByDescending(o=>o.Programada).ThenByDescending(o=>o.Id).Skip((pagina-1)*15).Take(15).ToListAsync());
  }
  private IQueryable<Sigav.Areas.TalentoHumano.Models.ThEmpleado> TecnicosSistemas()=>Db.ThEmpleados.AsNoTracking().Where(e=>e.Activo&&e.UsuarioId!=null&&e.Usuario!.estado&&e.Usuario.Rol.estado&&(e.Usuario.Rol.nombre=="Sistemas"||e.Usuario.Rol.nombre=="Auxiliar de Sistemas"));
- private async Task OpcionesTecnicos(){var q=TecnicosSistemas();if(!await Nav.PuedeAsync("af.sistemas.delegacion",AccionPermiso.Crear))q=q.Where(e=>e.UsuarioId==Nav.UsuarioId);ViewBag.TecnicosSistemas=new Microsoft.AspNetCore.Mvc.Rendering.SelectList(await q.OrderBy(e=>e.Nombres).ThenBy(e=>e.Apellidos).Select(e=>new{e.Id,Nombre=e.Nombres+" "+e.Apellidos}).ToListAsync(),"Id","Nombre",ViewBag.TecnicoColaboradorId);}
+ // Mantenimiento y Biomédica: coordina quien aprueba órdenes; atiende quien puede editarlas.
+ private EspecialidadAf Especialidad=>HttpContext.RequestServices.GetRequiredService<ContextoAf>().Especialidad;
+ private Task<bool> Coordina()=>Nav.PuedeAsync("af.sistemas.mantenimientos",AccionPermiso.Aprobar);
+ private async Task<Microsoft.AspNetCore.Mvc.Rendering.SelectList> CuentasTecnicas(int? seleccionada=null,bool soloPropia=false)=>new((await TecnicosEspecialidad.Consultar(Db,Especialidad,Nav.UsuarioId)).Where(t=>!soloPropia||t.UsuarioId==Nav.UsuarioId),"UsuarioId","Nombre",seleccionada);
+ [HttpPost,Permiso(AccionPermiso.Aprobar)]public Task<IActionResult> Asignar(int id,string version,int usuarioTecnicoId,string motivo)=>Ejecutar(()=>Af.AsignarOrdenEspecialidad(id,version,usuarioTecnicoId,motivo),"Orden asignada. El responsable recibirá la notificación y debe confirmar su recepción.",nameof(Detalle),new{id});
+ private async Task OpcionesTecnicos(){if(Especialidad!=EspecialidadAf.Sistemas){ViewBag.CuentasTecnicas=await CuentasTecnicas(ViewBag.UsuarioTecnicoId as int?,!await Coordina());return;}var q=TecnicosSistemas();if(!await Nav.PuedeAsync("af.sistemas.delegacion",AccionPermiso.Crear))q=q.Where(e=>e.UsuarioId==Nav.UsuarioId);ViewBag.TecnicosSistemas=new Microsoft.AspNetCore.Mvc.Rendering.SelectList(await q.OrderBy(e=>e.Nombres).ThenBy(e=>e.Apellidos).Select(e=>new{e.Id,Nombre=e.Nombres+" "+e.Apellidos}).ToListAsync(),"Id","Nombre",ViewBag.TecnicoColaboradorId);}
  [HttpPost,Modulo("af.sistemas.delegacion"),Permiso(AccionPermiso.Crear)]public Task<IActionResult> Delegar(int id,string version,int tecnicoColaboradorId,string motivo)=>Ejecutar(()=>Af.DelegarOrden(id,version,tecnicoColaboradorId,motivo),"Tarea delegada al auxiliar. La asignación queda registrada en la hoja de vida.",nameof(Detalle),new{id});
  [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(int? equipoId,DateOnly? fecha){await Opciones();await OpcionesTecnicos();return View(new AfMantenimiento{EquipoId=equipoId??0,Programada=fecha is {Year:>=2000 and <=2099}?fecha.Value:ActivoFijoService.Hoy});}
- [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar([Bind("EquipoId,Tipo,Programada,Descripcion,Tecnico,ProveedorId")]AfMantenimiento x,string? modalidad,int? tecnicoColaboradorId)
+ [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar([Bind("EquipoId,Tipo,Programada,Descripcion,Tecnico,ProveedorId")]AfMantenimiento x,string? modalidad,int? tecnicoColaboradorId,int? usuarioTecnicoId=null)
  {
+  if(Af.EspecialidadNombre!="Sistemas"&&modalidad is "Cuenta" or "Externo")
+  {
+   ViewBag.Modalidad=modalidad;ViewBag.UsuarioTecnicoId=usuarioTecnicoId;ModelState.Remove(nameof(x.Tecnico));
+   if(modalidad=="Cuenta"){x.ProveedorId=null;ModelState.Remove(nameof(x.ProveedorId));x.UsuarioTecnicoId=usuarioTecnicoId;if(usuarioTecnicoId==null)ModelState.AddModelError("usuarioTecnicoId","Selecciona la persona responsable.");}
+   else if(await Db.AfProveedores.AsNoTracking().SingleOrDefaultAsync(p=>p.Id==x.ProveedorId&&p.Activo) is{} externo)x.Tecnico=externo.Nombre;else ModelState.AddModelError(nameof(x.ProveedorId),"Selecciona un proveedor activo.");
+  }
   if(Af.EspecialidadNombre=="Sistemas")
   {
    ViewBag.Modalidad=modalidad;ViewBag.TecnicoColaboradorId=tecnicoColaboradorId;
@@ -82,16 +95,36 @@ public class MantenimientosController(SigavSeguridadContext db,NavegacionService
   if(ModelState.IsValid)try{var id=await Af.Programar(x);return RedirectToAction(nameof(Detalle),new{id});}catch(Exception ex)when(Controlado(ex)){Error(ex);}
   await Opciones();await OpcionesTecnicos();return View(x);
  }
- [HttpGet]public async Task<IActionResult> Detalle(int id){var o=await Db.AfMantenimientos.AsNoTracking().Include(o=>o.Equipo).Include(o=>o.Proveedor).Include(o=>o.Comprobaciones).ThenInclude(p=>p.Usuario).SingleOrDefaultAsync(o=>o.Id==id);if(o==null)return NotFound();if(Af.EspecialidadNombre=="Sistemas"&&await Nav.PuedeAsync("af.sistemas.delegacion",AccionPermiso.Crear))await OpcionesTecnicos();ViewBag.RevisionActual=await Db.Set<AfRevisionOrden>().AsNoTracking().Where(r=>r.OrdenId==id).OrderByDescending(r=>r.Id).FirstOrDefaultAsync();ViewBag.HistorialOrden=await Db.AfMovimientos.AsNoTracking().Include(m=>m.Usuario).Where(m=>m.OrdenId==id).OrderByDescending(m=>m.Id).ToListAsync();ViewBag.Consumos=await Nav.PuedeAsync("af.sistemas.repuestos")?await Db.AfMovimientosRepuesto.AsNoTracking().Include(m=>m.Repuesto).Where(m=>m.OrdenId==id&&m.Tipo==TipoMovimientoRepuestoAf.Salida).ToListAsync():new List<AfMovimientoRepuesto>();return View(o);}
+ [HttpGet]public async Task<IActionResult> Detalle(int id){var o=await Db.AfMantenimientos.AsNoTracking().Include(o=>o.Equipo).Include(o=>o.Proveedor).Include(o=>o.Comprobaciones).ThenInclude(p=>p.Usuario).SingleOrDefaultAsync(o=>o.Id==id);if(o==null)return NotFound();if(Af.EspecialidadNombre=="Sistemas"?await Nav.PuedeAsync("af.sistemas.delegacion",AccionPermiso.Crear):await Coordina()){await OpcionesTecnicos();ViewBag.PuedeAsignar=true;}ViewBag.RevisionActual=await Db.Set<AfRevisionOrden>().AsNoTracking().Where(r=>r.OrdenId==id).OrderByDescending(r=>r.Id).FirstOrDefaultAsync();ViewBag.HistorialOrden=await Db.AfMovimientos.AsNoTracking().Include(m=>m.Usuario).Where(m=>m.OrdenId==id).OrderByDescending(m=>m.Id).ToListAsync();ViewBag.Consumos=await Nav.PuedeAsync("af.sistemas.repuestos")?await Db.AfMovimientosRepuesto.AsNoTracking().Include(m=>m.Repuesto).Where(m=>m.OrdenId==id&&m.Tipo==TipoMovimientoRepuestoAf.Salida).ToListAsync():new List<AfMovimientoRepuesto>();return View(o);}
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> RecibirOrden(int id,string version)=>Ejecutar(()=>Af.RecibirOrdenTecnico(id,version),"Recepción confirmada. La orden queda disponible para atenderla.",nameof(Detalle),new{id});
- [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> GuardarAvance(OrdenAvance x)=>Ejecutar(async()=>{if(!ModelState.IsValid)throw new ReglaThException("Revisa la longitud de los campos.");await Af.GuardarAvanceOrden(x);},"Avance guardado. La orden continúa en curso.",nameof(Detalle),new{id=x.Id});
+ [HttpPost,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> GuardarAvance(OrdenAvance x)
+ {
+  try{if(!ModelState.IsValid)throw new ReglaThException("Revisa los campos indicados. Conservamos la información que escribiste.");await Af.GuardarAvanceOrden(x);TempData["Mensaje"]="Avance técnico y comprobaciones guardados. Puedes continuar después sin volver a llenarlos.";return RedirectToAction(nameof(Detalle),new{id=x.Id});}
+  catch(Exception ex)when(Controlado(ex)){Error(ex);}
+  return await MostrarEntradaCierre(new OrdenCierre{Id=x.Id,Version=x.Version??"",Diagnostico=x.Diagnostico??"",Trabajo=x.Trabajo??"",Repuestos=x.Repuestos,Pruebas=x.Pruebas??"",Costo=x.Costo??0,Comprobaciones=x.Comprobaciones});
+ }
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> NoRealizado(int id,string version,string motivo)=>Ejecutar(()=>Af.CancelarOrden(id,version,motivo,true),"El responsable registró que no se realizó el mantenimiento.",nameof(Detalle),new{id});
- [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> FinalizarAsignada(OrdenCierre x)=>Ejecutar(async()=>{if(!ModelState.IsValid)throw new ReglaThException("Completa diagnóstico, trabajo, pruebas y costo válidos.");await Af.ExigirAsignacionPropia(x.Id);await Af.CerrarOrden(x);},"Mantenimiento realizado y registrado en la hoja de vida.",nameof(Detalle),new{id=x.Id});
+ [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> FinalizarAsignada(OrdenCierre x)=>GuardarCierre(x,true);
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Iniciar(int id,string version)=>Ejecutar(()=>Af.IniciarOrden(id,version),"Orden iniciada. El equipo está en mantenimiento.",nameof(Detalle),new{id});
- [HttpPost,Permiso(AccionPermiso.Aprobar)]public Task<IActionResult> Cerrar(OrdenCierre x)=>Ejecutar(async()=>{if(!ModelState.IsValid)throw new ReglaThException("Completa diagnóstico, trabajo, pruebas y costo válidos.");await Af.CerrarOrden(x);},"Orden finalizada; hoja de vida actualizada.",nameof(Detalle),new{id=x.Id});
+ [HttpPost,Permiso(AccionPermiso.Aprobar)]public Task<IActionResult> Cerrar(OrdenCierre x)=>GuardarCierre(x,false);
+ private async Task<IActionResult> GuardarCierre(OrdenCierre x,bool asignada)
+ {
+  try{
+   if(asignada)await Af.ExigirAsignacionPropia(x.Id);
+   if(!ModelState.IsValid)throw new ReglaThException("Revisa los campos indicados. Conservamos la información que escribiste.");
+   await Af.CerrarOrden(x);TempData["Mensaje"]="Mantenimiento y comprobaciones guardados; hoja de vida e incidencia vinculada actualizadas según el resultado operativo.";
+   return RedirectToAction(nameof(Detalle),new{id=x.Id});
+  }catch(Exception ex)when(Controlado(ex)){Error(ex);}
+  return await MostrarEntradaCierre(x);
+ }
+ private async Task<IActionResult> MostrarEntradaCierre(OrdenCierre x)
+ {
+  Db.ChangeTracker.Clear();ViewData["EntradaCierre"]=x;
+  var resultado=await Detalle(x.Id);if(resultado is ViewResult vista)vista.ViewName=nameof(Detalle);return resultado;
+ }
  [HttpPost,Permiso(AccionPermiso.Anular)]public Task<IActionResult> Cancelar(int id,string version)=>Ejecutar(()=>Af.CancelarOrden(id,version),"Orden cancelada.",nameof(Detalle),new{id});
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Plan([Bind("EquipoId,Nombre,FrecuenciaMeses,ProximaFecha,Actividades")]AfPlanMantenimiento x)=>Ejecutar(async()=>{if(!ModelState.IsValid)throw new ReglaThException("Completa los datos del plan.");await Af.GuardarPlan(x);},"Plan preventivo registrado.");
- [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Generar(string tecnico,int? equipoId)=>Ejecutar(()=>Af.GenerarOrdenes(tecnico,equipoId),"Órdenes preventivas del horizonte configurado generadas sin duplicar las pendientes.");
+ [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Generar(string? tecnico,int? equipoId,int? usuarioTecnicoId=null)=>Ejecutar(()=>Af.GenerarOrdenes(tecnico,equipoId,usuarioTecnicoId),"Órdenes preventivas del horizonte configurado generadas sin duplicar las pendientes.");
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> EstadoPlan(int id,string version,bool activo)=>Ejecutar(async()=>{var p=await Db.AfPlanes.SingleOrDefaultAsync(p=>p.Id==id)??throw new ReglaThException("Plan no encontrado.");Af.Version(p,version);await Af.Equipo(p.EquipoId);p.Activo=activo;await Db.SaveChangesAsync();},"Estado del plan actualizado.");
  [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult> Reporte(int id){var o=await Db.AfMantenimientos.AsNoTracking().Include(o=>o.Equipo).Include(o=>o.Comprobaciones).ThenInclude(p=>p.Usuario).SingleOrDefaultAsync(o=>o.Id==id);if(o==null)return NotFound();var r=await Reporte("Informe de mantenimiento",$"MT-{o.Id:D6} · {o.Equipo.Codigo} · {o.Estado}");r.Parrafos=[$"Equipo: {o.Equipo.Nombre} · {o.Equipo.Marca} {o.Equipo.Modelo} · Serie {o.Equipo.Serie}",$"Tipo: {o.Tipo}. Técnico: {o.Tecnico}. Programación: {o.Programada:dd/MM/yyyy}. Inicio: {o.Inicio:dd/MM/yyyy}. Cierre: {o.Cierre:dd/MM/yyyy}.","Solicitud: "+o.Descripcion,"Diagnóstico: "+o.Diagnostico,"Trabajo realizado: "+o.Trabajo,"Repuestos: "+o.Repuestos,"Pruebas: "+o.Pruebas,$"Costo registrado: {o.Costo:N2} COP."];r.Parrafos.Add("Resultado declarado: "+(o.Realizado==true?"Mantenimiento realizado":o.Realizado==false?"Mantenimiento no realizado":"Sin declaración"));if(o.MotivoNoRealizado!=null)r.Parrafos.Add("Motivo no realizado: "+o.MotivoNoRealizado);if(o.RecepcionTecnico.HasValue)r.Parrafos.Add("Recepción de la orden: "+RelojTh.Fecha(o.RecepcionTecnico.Value));r.Columnas=["Actividad","Resultado","Observación","Usuario","Fecha"];r.Filas=o.Comprobaciones.OrderBy(p=>p.Id).Select(p=>new List<string>{p.Actividad,p.Resultado.ToString(),p.Observacion??"",p.Usuario?.nombre??p.Usuario?.usuario??"",p.Fecha.HasValue?RelojTh.Fecha(p.Fecha.Value):""}).ToList();return View("Informe",r);}
 }

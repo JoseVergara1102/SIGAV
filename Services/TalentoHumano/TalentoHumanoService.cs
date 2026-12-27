@@ -17,7 +17,8 @@ public class TalentoHumanoService(SigavSeguridadContext db,NavegacionService nav
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
   var e=editar?await db.ThEmpleados.SingleOrDefaultAsync(e=>e.Id==x.Id)??throw new ReglaThException("No se encontró el colaborador."):new ThEmpleado{FechaRegistro=RelojTh.Ahora};
   if(editar){Version(e,x.Version);x.NumeroIdentificacion=e.NumeroIdentificacion;}
-  if(x.FechaIngreso.Year<1900||x.FechaIngreso.Year>2100||x.FechaNacimiento?.Year<1900||x.FechaNacimiento>RelojTh.Hoy||x.FechaNacimiento>x.FechaIngreso)throw new ReglaThException("Revisa las fechas de nacimiento e ingreso.");
+  x.NumeroIdentificacion=x.NumeroIdentificacion.Trim();
+  if(x.FechaIngreso?.Year<1900||x.FechaIngreso?.Year>2100||x.FechaNacimiento?.Year<1900||x.FechaNacimiento>RelojTh.Hoy||x.FechaNacimiento>x.FechaIngreso)throw new ReglaThException("Revisa las fechas de nacimiento e ingreso.");
   if((x.CargoId.HasValue&&!await db.ThCargos.AnyAsync(c=>c.Id==x.CargoId&&c.Activo))||!await db.TiposIdentificacion.AnyAsync(t=>t.idTipoIdentificacion==x.TipoIdentificacionId&&t.estado))throw new ReglaThException("Selecciona un cargo activo o déjalo pendiente, y verifica el tipo de identificación.");
   if(x.DependenciaId!=null&&!await db.Dependencias.AnyAsync(d=>d.Id==x.DependenciaId&&d.Activa&&d.Sede.Activa))throw new ReglaThException("Selecciona una dependencia y sede activas.");
   if(await db.ThEmpleados.AnyAsync(e=>e.Id!=(editar?x.Id:0)&&e.TipoIdentificacionId==x.TipoIdentificacionId&&e.NumeroIdentificacion==x.NumeroIdentificacion))throw new ReglaThException("Ya existe un colaborador con esa identificación.");
@@ -27,7 +28,7 @@ public class TalentoHumanoService(SigavSeguridadContext db,NavegacionService nav
    if(await db.ThEmpleados.AnyAsync(e=>e.Id!=(editar?x.Id:0)&&e.UsuarioId==x.UsuarioId))throw new ReglaThException("Esa cuenta ya está vinculada a otro colaborador.");
   }
   e.UsuarioId=x.UsuarioId;e.TipoIdentificacionId=x.TipoIdentificacionId;e.NumeroIdentificacion=x.NumeroIdentificacion.Trim();e.Nombres=x.Nombres.Trim();e.Apellidos=x.Apellidos.Trim();e.FechaNacimiento=x.FechaNacimiento;e.FechaIngreso=x.FechaIngreso;e.Email=x.Email;e.Telefono=x.Telefono;e.Direccion=x.Direccion;e.CargoId=x.CargoId;e.DependenciaId=x.DependenciaId;e.Activo=x.Activo;if(firma.HasValue){e.FirmaImagen=firma.Value.Imagen.ToArray();e.FirmaTipo=firma.Value.Tipo;}
-  if(!editar)db.ThEmpleados.Add(e);await db.SaveChangesAsync();await tx.CommitAsync();
+  if(!editar)db.ThEmpleados.Add(e);await db.SaveChangesAsync();await tx.CommitAsync();x.Id=e.Id;
  }
  public async Task GuardarContrato(ThContrato x,bool editar)
  {
@@ -54,12 +55,29 @@ public class TalentoHumanoService(SigavSeguridadContext db,NavegacionService nav
   if(inicio.Year<1900||fin<=inicio||fin.Year>2100||horas<=0||horas>10000||decimal.Round(horas,2)!=horas||horas>(decimal)(fin-inicio).TotalHours)throw new ReglaThException("Las horas deben ser positivas, tener hasta dos decimales y no superar la duración de la novedad; revisa las fechas.");
   if(await db.ThAusencias.AnyAsync(a=>a.Id!=excluir&&a.EmpleadoId==empleadoId&&a.Estado!=EstadoNovedad.Anulada&&a.Inicio<fin&&a.Fin>inicio))throw new ReglaThException("La novedad se superpone con otro registro del colaborador.");
  }
+ /// <summary>Valida y agrega la novedad al contexto. Quien llama abre la transacción serializable y guarda.</summary>
+ public async Task<ThAusencia> PrepararAusencia(AusenciaEntrada x)
+ {
+  if(x.Observacion?.Length>500)throw new ReglaThException("La observación admite hasta 500 caracteres.");
+  var inicio=RelojTh.Local(x.Inicio);var fin=RelojTh.Local(x.Fin);await ValidarAusencia(x.EmpleadoId,x.MotivoId,inicio,fin,x.Horas);
+  var a=new ThAusencia{EmpleadoId=x.EmpleadoId,MotivoId=x.MotivoId,Inicio=inicio,Fin=fin,Horas=x.Horas,Observacion=x.Observacion,Estado=EstadoNovedad.Pendiente,RegistradoPorId=UsuarioId};
+  db.ThAusencias.Add(a);return a;
+ }
  public async Task GuardarAusencia(AusenciaEntrada x,int? empleadoForzado=null)
  {
   if(empleadoForzado.HasValue)x.EmpleadoId=empleadoForzado.Value;
-  var inicio=RelojTh.Local(x.Inicio);var fin=RelojTh.Local(x.Fin);
-  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);await ValidarAusencia(x.EmpleadoId,x.MotivoId,inicio,fin,x.Horas);
-  db.ThAusencias.Add(new ThAusencia{EmpleadoId=x.EmpleadoId,MotivoId=x.MotivoId,Inicio=inicio,Fin=fin,Horas=x.Horas,Observacion=x.Observacion,Estado=EstadoNovedad.Pendiente,RegistradoPorId=UsuarioId});await db.SaveChangesAsync();await tx.CommitAsync();
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);await PrepararAusencia(x);await db.SaveChangesAsync();await tx.CommitAsync();
+ }
+ /// <summary>Única decisión sobre novedades: la usan Novedades y Ausentismo, y actualiza el ticket de origen.</summary>
+ public async Task EstadoAusencia(int id,string version,bool aprobar)
+ {
+  await using var tx=db.Database.CurrentTransaction==null?await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable):null;
+  await Sigav.Services.Tickets.ControlDependenciasTicket.Bloquear(db);
+  var a=await db.ThAusencias.SingleOrDefaultAsync(a=>a.Id==id)??throw new ReglaThException("Novedad no encontrada.");Version(a,version);
+  if(aprobar){if(a.Estado!=EstadoNovedad.Pendiente)throw new ReglaThException("La novedad ya fue procesada.");await ExigirEmpleado(a.EmpleadoId);a.Estado=EstadoNovedad.Aprobada;}
+  else{if(a.Estado==EstadoNovedad.Anulada)throw new ReglaThException("La novedad ya está anulada.");a.Estado=EstadoNovedad.Anulada;}
+  await Sigav.Services.Tickets.SincronizacionGestion.DesdeLaboral(db,id,null,aprobar,UsuarioId);
+  await db.SaveChangesAsync();if(tx!=null)await tx.CommitAsync();
  }
  public async Task GuardarTurno(TurnoEntrada x,bool editar)
  {
@@ -88,11 +106,11 @@ public class TalentoHumanoService(SigavSeguridadContext db,NavegacionService nav
  {
   var hoy=RelojTh.Hoy;var config=await db.ThConfiguracion.AsNoTracking().OrderBy(p=>p.Id).FirstOrDefaultAsync()??new ThParametros();var result=new List<AlertaTh>();
   var contratos=await db.ThContratos.AsNoTracking().Include(c=>c.Empleado).Where(c=>c.Estado==EstadoContrato.Activo&&c.Fin!=null&&c.Empleado.Activo&&(empleadoId==null||c.EmpleadoId==empleadoId)).ToListAsync();
-  foreach(var c in contratos.Where(c=>c.Fin<=hoy.AddDays(config.DiasContratos)))result.Add(new("Contrato",c.Numero,c.Empleado.NombreCompleto,c.Fin!.Value,empleadoId==null?$"/TalentoHumano/Contratos/Detalle/{c.Id}":"/TalentoHumano/Portal/MiFicha#contratos",c.EmpleadoId){Modulo="th.contratos",RegistroId=c.Id});
+  foreach(var c in contratos.Where(c=>c.Fin<=hoy.AddDays(config.DiasContratos)))result.Add(new("Contrato",c.Numero,c.Empleado.NombreCompleto,c.Fin!.Value,empleadoId==null?$"/TalentoHumano/Contratos/Detalle/{c.Id}":"/TalentoHumano/Portal/MiFicha#contratos",c.EmpleadoId){Modulo="th.contratos",RegistroId=c.Id,Desde=c.Fin.Value.AddDays(-config.DiasContratos)});
   var vencimientos=await db.ThVencimientos.AsNoTracking().Include(v=>v.Empleado).Where(v=>v.Activo&&(v.EmpleadoId==null||v.Empleado!.Activo)&&(empleadoId==null||v.EmpleadoId==empleadoId)).ToListAsync();
-  foreach(var v in vencimientos.Where(v=>v.FechaVencimiento<=hoy.AddDays(v.DiasAnticipacion)))result.Add(new(v.Tipo==TipoVencimiento.Poliza?"Póliza":"Curso normativo",v.Nombre,v.Empleado?.NombreCompleto??"Institucional",v.FechaVencimiento,empleadoId==null?$"/TalentoHumano/Vencimientos/{(v.Tipo==TipoVencimiento.CursoNormativo?"DetalleCurso":"Detalle")}/{v.Id}":"/TalentoHumano/Portal/MiFicha#vigencias",v.EmpleadoId){Modulo=v.Tipo==TipoVencimiento.CursoNormativo?"th.capacitaciones":"th.vencimientos",RegistroId=v.Id});
+  foreach(var v in vencimientos.Where(v=>v.FechaVencimiento<=hoy.AddDays(v.DiasAnticipacion)))result.Add(new(v.Tipo==TipoVencimiento.Poliza?"Póliza":"Curso normativo",v.Nombre,v.Empleado?.NombreCompleto??"Institucional",v.FechaVencimiento,empleadoId==null?$"/TalentoHumano/Vencimientos/{(v.Tipo==TipoVencimiento.CursoNormativo?"DetalleCurso":"Detalle")}/{v.Id}":"/TalentoHumano/Portal/MiFicha#vigencias",v.EmpleadoId){Modulo=v.Tipo==TipoVencimiento.CursoNormativo?"th.capacitaciones":"th.vencimientos",RegistroId=v.Id,Desde=v.FechaVencimiento.AddDays(-v.DiasAnticipacion)});
   var empleados=await db.ThEmpleados.AsNoTracking().Where(e=>e.Activo&&e.FechaNacimiento!=null&&(empleadoId==null||e.Id==empleadoId)).ToListAsync();
-  foreach(var e in empleados){var f=e.FechaNacimiento!.Value;var cumple=new DateOnly(hoy.Year,f.Month,Math.Min(f.Day,DateTime.DaysInMonth(hoy.Year,f.Month)));if(cumple<hoy)cumple=new DateOnly(hoy.Year+1,f.Month,Math.Min(f.Day,DateTime.DaysInMonth(hoy.Year+1,f.Month)));if(cumple<=hoy.AddDays(config.DiasCumpleanos))result.Add(new("Cumpleaños",e.NombreCompleto,"Cumpleaños próximo",cumple,empleadoId==null?$"/TalentoHumano/Ficha/Index/{e.Id}":"/TalentoHumano/Portal/MiFicha#datos",e.Id){Modulo="th.empleados",RegistroId=e.Id});}
+  foreach(var e in empleados){var f=e.FechaNacimiento!.Value;var cumple=new DateOnly(hoy.Year,f.Month,Math.Min(f.Day,DateTime.DaysInMonth(hoy.Year,f.Month)));if(cumple<hoy)cumple=new DateOnly(hoy.Year+1,f.Month,Math.Min(f.Day,DateTime.DaysInMonth(hoy.Year+1,f.Month)));if(cumple<=hoy.AddDays(config.DiasCumpleanos))result.Add(new("Cumpleaños",e.NombreCompleto,"Cumpleaños próximo",cumple,empleadoId==null?$"/TalentoHumano/Ficha/Index/{e.Id}":"/TalentoHumano/Portal/MiFicha#datos",e.Id){Modulo="th.empleados",RegistroId=e.Id,Desde=cumple.AddDays(-config.DiasCumpleanos)});}
   await AgregarAlertasRequisitos(result,empleadoId);
   return result.OrderBy(a=>a.Fecha).ThenBy(a=>a.Tipo).ToList();
  }
@@ -108,7 +126,7 @@ public class TalentoHumanoService(SigavSeguridadContext db,NavegacionService nav
   foreach(var e in empleados)foreach(var requisito in reglas.Where(r=>TalentoIntegralService.Aplica(r,e,perfiles.FirstOrDefault(p=>p.EmpleadoId==e.Id))))
   {
    actuales.TryGetValue((e.Id,requisito.Id),out var v);var estado=TalentoIntegralService.EstadoCumplimiento(requisito,v,RelojTh.Hoy);if(estado=="Cumple")continue;
-   result.Add(new("Requisito · "+estado,requisito.Nombre,e.NombreCompleto,v?.Vencimiento??RelojTh.Hoy,empleadoId.HasValue?"/TalentoHumano/Portal/MiFicha#cumplimiento":$"/TalentoHumano/Habilitacion/Colaborador/{e.Id}#requisito-{e.Id}-{requisito.Id}",e.Id){Modulo="th.habilitacion",RegistroId=requisito.Id});
+   result.Add(new("Requisito · "+estado,requisito.Nombre,e.NombreCompleto,v?.Vencimiento??RelojTh.Hoy,empleadoId.HasValue?"/TalentoHumano/Portal/MiFicha#cumplimiento":$"/TalentoHumano/Habilitacion/Colaborador/{e.Id}#requisito-{e.Id}-{requisito.Id}",e.Id){Modulo="th.habilitacion",RegistroId=requisito.Id,Desde=v?.Vencimiento?.AddDays(-requisito.DiasAlerta)});
   }
  }
  public async Task<ReporteInstitucional> Reporte(string titulo,string? subtitulo=null)

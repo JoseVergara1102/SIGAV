@@ -17,6 +17,7 @@ public partial class SigavSeguridadContext
     public DbSet<SistemaParametros> ParametrosSistema=>Set<SistemaParametros>();
     private static void ConfigurarTickets(ModelBuilder m)
     {
+        ConfigurarMesaIntegral(m);
         foreach(var tipo in new[]{typeof(TkArea),typeof(TkCategoria),typeof(TkAgente),typeof(TkPrioridad),typeof(TkSla),typeof(TkTicket),typeof(TkMensaje),typeof(TkEvento),typeof(TkAdjunto),typeof(SistemaParametros)})m.Entity(tipo).ToTable(tipo.Name);
         m.Entity<SistemaParametros>().Property(x=>x.Id).ValueGeneratedNever();
         m.Entity<TkPoliticaRol>().ToTable("TkPoliticaRol").HasKey(x=>x.RolId);

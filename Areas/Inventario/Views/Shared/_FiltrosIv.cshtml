@@ -1,0 +1,19 @@
+@model ListaIv
+<form method="get" class="iv-filters surface-card">
+@if(Model.Origen!=null){<input type="hidden" name="origen" value="@Model.Origen"/>}
+@if(Model.Tipo!=null){<input type="hidden" name="tipo" value="@Model.Tipo"/>}
+<div class="iv-query"><partial name="_Icon" model='@("search")'/><input type="search" name="q" value="@Model.Q" class="form-control" maxlength="150" placeholder="Buscar por nombre, código o referencia…" aria-label="Buscar en @Model.Titulo"/></div>
+@if(Model.Vista is "Existencias" or "Kardex" or "Documentos" or "Niveles" or "Prestamos")
+{<select name="bodegaId" class="form-select" aria-label="Bodega"><option value="">Todas las bodegas</option>@foreach(DataRow b in Model.Opciones.Tables[1].Rows){<option value="@b.I("Id")" selected="@(Model.BodegaId==b.I("Id"))">@b.S("Nombre")</option>}</select>}
+@if(Model.Vista=="Maestros")
+{<select name="estado" class="form-select" aria-label="Estado"><option value="">Todos los estados</option><option value="activo" selected="@(Model.Estado=="activo")">Activos</option><option value="inactivo" selected="@(Model.Estado=="inactivo")">Inactivos</option></select>}
+@if(Model.Vista is "Ordenes" or "Documentos" or "Conteos")
+{var estados=Model.Vista=="Ordenes"?new[]{"Borrador","Aprobada","Parcial","Completa","Anulada"}:Model.Vista=="Conteos"?new[]{"Borrador","Aplicado","Anulado"}:new[]{"Borrador","Aplicado","Revertido","Anulado"};<select name="estado" class="form-select" aria-label="Estado"><option value="">Todos los estados</option>@foreach(var e in estados){<option value="@e" selected="@(Model.Estado==e)">@e</option>}</select>}
+@if(Model.Vista=="Existencias")
+{<select name="estado" class="form-select" aria-label="Vencimiento"><option value="">Todos los lotes</option><option value="vence" selected="@(Model.Estado=="vence")">Vencen en 90 días</option><option value="vencido" selected="@(Model.Estado=="vencido")">Vencidos</option></select>}
+@if(Model.Vista=="Kardex")
+{if(Model.ArticuloId.HasValue){<input type="hidden" name="articuloId" value="@Model.ArticuloId"/>}<label class="iv-date">Desde<input name="desde" type="date" value="@(Model.Desde?.ToString("yyyy-MM-dd"))" class="form-control"/></label><label class="iv-date">Hasta<input name="hasta" type="date" value="@(Model.Hasta?.ToString("yyyy-MM-dd"))" class="form-control"/></label>}
+<button class="btn btn-primary">Buscar</button><a asp-action="@ViewContext.RouteData.Values["action"]" asp-route-tipo="@Model.Tipo" asp-route-origen="@Model.Origen" class="btn btn-outline-secondary">Limpiar</a>
+@if(Model.Vista is "Existencias" or "Kardex")
+{<a asp-action="Exportar" asp-route-vista="@Model.Vista" asp-route-q="@Model.Q" asp-route-bodegaId="@Model.BodegaId" asp-route-articuloId="@Model.ArticuloId" asp-route-estado="@Model.Estado" asp-route-desde="@(Model.Desde?.ToString("yyyy-MM-dd"))" asp-route-hasta="@(Model.Hasta?.ToString("yyyy-MM-dd"))" class="btn btn-outline-secondary" data-download>Exportar CSV</a>}
+</form>

@@ -1,0 +1,10 @@
+@model CampoCn
+@{var id="c-"+Model.Nombre;var verdadero=Model.Valor==null||Model.Valor=="true";}
+<div class="@(Model.Ancho?"iv-span-two":"") @(Model.Tipo is "cuenta" or "tercero"?"cn-buscar":"")">
+@if(Model.Tipo=="si"){<div class="iv-checks cn-check"><label><input type="checkbox" name="@Model.Nombre" value="true" checked="@verdadero"/> @Model.Etiqueta</label><input type="hidden" name="@Model.Nombre" value="false"/></div>}
+else{<label for="@id">@Model.Etiqueta@(Model.Requerido?" *":"")</label>
+ if(Model.Tipo=="lista"){<select id="@id" name="@Model.Nombre" class="form-select" required="@Model.Requerido">@if(Model.Requerido){<option value="">Seleccionar…</option>}@foreach(var o in Model.Opciones){<option value="@o.Valor" selected="@(o.Valor==(Model.Valor??""))">@o.Texto</option>}</select>}
+ else if(Model.Tipo is "cuenta" or "tercero"){<input type="hidden" name="@Model.Nombre" value="@Model.Valor" data-cn-id/><input type="search" id="@id" value="@Model.Texto" class="form-control" autocomplete="off" maxlength="150" placeholder="Escribe código o nombre…" data-cn-buscar="@Model.Tipo" data-tipo="@(Model.Filtro=="Todas"?null:Model.Filtro)" data-todas="@(Model.Filtro=="Todas"?"1":null)" required="@Model.Requerido"/><div class="iv-suggestions cn-sugerencias" hidden></div>}
+ else{<input id="@id" name="@Model.Nombre" value="@Model.Valor" type="@(Model.Tipo=="numero"?"number":Model.Tipo=="fecha"?"date":"text")" step="@(Model.Tipo=="numero"?"any":null)" min="@(Model.Tipo=="numero"?"0":null)" maxlength="@(Model.Tipo=="texto"?Model.Max:null)" class="form-control" required="@Model.Requerido" readonly="@Model.SoloLectura"/>}}
+@if(Model.Ayuda!=null){<small class="iv-muted">@Model.Ayuda</small>}
+</div>

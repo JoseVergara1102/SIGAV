@@ -19,7 +19,7 @@ public partial class EscenarioAf
   var cuentaA=await Db.Usuarios.SingleAsync(u=>u.idCliente==Usr);cuentaA.idRol=coordinador.idRol;
   var cuentaB=await Db.Usuarios.SingleAsync(u=>u.idCliente==UsrB);cuentaB.idRol=auxiliar.idRol;
   var tipo=await Db.TiposIdentificacion.FirstAsync(t=>t.estado);
-  var empleado=new ThEmpleado{UsuarioId=UsrB,TipoIdentificacionId=tipo.idTipoIdentificacion,NumeroIdentificacion="R"+Tag,Nombres=Prefix,Apellidos="Auxiliar",FechaIngreso=ActivoFijoService.Hoy,FechaRegistro=ActivoFijoService.Ahora,Activo=true};
+  var empleado=new ThEmpleado{UsuarioId=UsrB,TipoIdentificacionId=tipo.idTipoIdentificacion,NumeroIdentificacion=Prefix+"B",Nombres=Prefix,Apellidos="Auxiliar",FechaIngreso=ActivoFijoService.Hoy,FechaRegistro=ActivoFijoService.Ahora,Activo=true};
   Db.ThEmpleados.Add(empleado);await Db.SaveChangesAsync();
   try
   {

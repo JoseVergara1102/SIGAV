@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sigav.Areas.ActivoFijo.Models;
 using Sigav.Services.TalentoHumano;
+using Sigav.Services.Tickets;
 namespace Sigav.Services.ActivoFijo;
 public partial class ActivoFijoService
 {
@@ -18,20 +19,20 @@ public partial class ActivoFijoService
   if(controles.Any(c=>c.Resultado==ResultadoControlAf.NoConforme))throw new ReglaThException("Existe un control no conforme sin un control posterior conforme del mismo tipo.");
   if(e.RequiereCalibracion&&!controles.Any(c=>c.Tipo==TipoControlAf.Calibracion&&c.Resultado==ResultadoControlAf.Conforme&&c.ProximaFecha>=Hoy))throw new ReglaThException("El activo requiere una calibración documentada conforme y vigente antes de declararlo operativo.");
  }
- public async Task RegistrarControl(AfControlTecnico x)
+ public async Task RegistrarControl(AfControlTecnico x,int? ticketId=null)
  {
   Validar(x);if(x.Fecha.Year<1900||x.Fecha>Hoy||x.ProximaFecha<=x.Fecha||x.ProximaFecha?.Year>2100)throw new ReglaThException("Revisa la fecha del control y su próxima vigencia.");
   if(x.Tipo==TipoControlAf.Calibracion&&(string.IsNullOrWhiteSpace(x.Certificado)||string.IsNullOrWhiteSpace(x.Laboratorio)))throw new ReglaThException("Para calibración registra la referencia del certificado y el laboratorio.");
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);var e=await Equipo(x.EquipoId);if(e.RequiereCalibracion&&x.Tipo==TipoControlAf.Calibracion&&x.ProximaFecha==null)throw new ReglaThException("Indica la próxima fecha para controlar la vigencia de calibración.");
   var c=new AfControlTecnico{EquipoId=e.Id,Tipo=x.Tipo,Resultado=x.Resultado,Fecha=x.Fecha,ProximaFecha=x.ProximaFecha,Responsable=x.Responsable.Trim(),Laboratorio=N(x.Laboratorio),Certificado=N(x.Certificado),Hallazgos=x.Hallazgos.Trim(),Medicion=N(x.Medicion),UsuarioId=UsuarioId,Registrado=Ahora};db.AfControles.Add(c);
-  var antes=FotoEstado(e);if(c.Resultado==ResultadoControlAf.NoConforme&&e.Estado!=EstadoEquipo.EnMantenimiento)e.Estado=EstadoEquipo.FueraServicio;Movimiento(e,TipoMovimientoAf.Mantenimiento,$"Control {c.Tipo}: {c.Resultado}; fecha {c.Fecha:dd/MM/yyyy}.",antes);await db.SaveChangesAsync();await tx.CommitAsync();
+  var antes=FotoEstado(e);if(c.Resultado==ResultadoControlAf.NoConforme&&e.Estado!=EstadoEquipo.EnMantenimiento)e.Estado=EstadoEquipo.FueraServicio;Movimiento(e,TipoMovimientoAf.Mantenimiento,$"Control {c.Tipo}: {c.Resultado}; fecha {c.Fecha:dd/MM/yyyy}.",antes);if(ticketId.HasValue)await SincronizacionGestion.RegistroTecnico(db,ticketId.Value,e,UsuarioId,$"Control técnico registrado en el activo: {TextosAf.Control(c.Tipo)}, resultado {TextosAf.Resultado(c.Resultado).ToLowerInvariant()}.");await db.SaveChangesAsync();await tx.CommitAsync();
  }
- public async Task RegistrarEvento(AfEventoSeguridad x)
+ public async Task RegistrarEvento(AfEventoSeguridad x,int? ticketId=null)
  {
   x.Codigo="TV-"+Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();Validar(x);if(x.Fecha.Year<1900||x.Fecha>Hoy||x.FechaLimite?.Year>2100||x.FechaLimite<x.Fecha)throw new ReglaThException("Revisa la fecha del evento y su fecha de seguimiento.");
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);var e=await Equipo(x.EquipoId);var antes=FotoEstado(e);
   db.AfEventos.Add(new(){Codigo=x.Codigo,EquipoId=e.Id,Tipo=x.Tipo,Fecha=x.Fecha,FechaLimite=x.FechaLimite,Descripcion=x.Descripcion.Trim(),MedidasInmediatas=x.MedidasInmediatas.Trim(),Responsable=x.Responsable.Trim(),Inmoviliza=x.Inmoviliza,UsuarioId=UsuarioId});
-  if(x.Inmoviliza&&e.Estado!=EstadoEquipo.EnMantenimiento)e.Estado=EstadoEquipo.FueraServicio;Movimiento(e,TipoMovimientoAf.Disponibilidad,$"Evento de seguridad {x.Codigo}; inmovilización: {(x.Inmoviliza?"sí":"no")}.",antes);await db.SaveChangesAsync();await tx.CommitAsync();
+  if(x.Inmoviliza&&e.Estado!=EstadoEquipo.EnMantenimiento)e.Estado=EstadoEquipo.FueraServicio;Movimiento(e,TipoMovimientoAf.Disponibilidad,$"Evento de seguridad {x.Codigo}; inmovilización: {(x.Inmoviliza?"sí":"no")}.",antes);if(ticketId.HasValue)await SincronizacionGestion.RegistroTecnico(db,ticketId.Value,e,UsuarioId,$"Seguimiento de tecnovigilancia {x.Codigo} abierto"+(x.Inmoviliza?"; el activo queda fuera de uso hasta resolverlo.":"."));await db.SaveChangesAsync();await tx.CommitAsync();
  }
  public async Task GestionarEvento(int id,string version,string analisis,string accion,string? referencia,DateOnly? reporte,bool cerrar)
  {

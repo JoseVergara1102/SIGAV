@@ -1,0 +1,25 @@
+@model AfMantenimiento
+@{
+    var x=ViewData["EntradaCierre"] as OrdenCierre??new OrdenCierre{Id=Model.Id,Version=Convert.ToBase64String(Model.Version),Diagnostico=Model.Diagnostico??"",Trabajo=Model.Trabajo??"",Repuestos=Model.Repuestos,Pruebas=Model.Pruebas??"",Costo=Model.Costo};
+    var puntos=Model.Comprobaciones.OrderBy(p=>p.Id).ToList();
+    var propias=Model.UsuarioTecnicoId==Nav.UsuarioId;
+}
+<form asp-action="@(propias?"FinalizarAsignada":"Cerrar")" method="post" class="af-card af-fields af-section" id="cierreIntegrado">
+<input type="hidden" name="Id" value="@x.Id"/><input type="hidden" name="Version" value="@x.Version"/>
+<div class="wide" id="comprobaciones"><h2>Registra el trabajo y finaliza en un solo paso</h2><p>Completa las comprobaciones y el resultado técnico. Se guardan juntos al confirmar, sin pasar por otro formulario.</p><div asp-validation-summary="All" class="text-danger" role="alert"></div></div>
+<input type="hidden" name="Comprobaciones.OrdenId" value="@x.Id"/><input type="hidden" name="Comprobaciones.VersionOrden" value="@(x.Comprobaciones?.VersionOrden??x.Version)"/>
+@for(var i=0;i<puntos.Count;i++)
+{
+    var punto=puntos[i];var fila=x.Comprobaciones?.Filas.FirstOrDefault(f=>f.Id==punto.Id);
+    var resultado=fila!=null?fila.Resultado:punto.Resultado;var observacion=fila!=null?fila.Observacion:punto.Observacion;
+    <div class="wide cmms-check"><h3>@punto.Actividad</h3><input name="Comprobaciones.Filas[@i].Id" type="hidden" value="@punto.Id"/><input name="Comprobaciones.Filas[@i].Version" type="hidden" value="@(fila?.Version??Convert.ToBase64String(punto.Version))"/><div class="af-fields"><div><label for="cierreResultado-@punto.Id" class="form-label">Resultado *</label><select id="cierreResultado-@punto.Id" name="Comprobaciones.Filas[@i].Resultado" class="form-select" required><option value="">Selecciona</option>@foreach(var valor in new[]{ResultadoComprobacionAf.Cumple,ResultadoComprobacionAf.NoCumple,ResultadoComprobacionAf.NoAplica}){<option value="@valor" selected="@(resultado==valor)">@(valor==ResultadoComprobacionAf.NoCumple?"No cumple":valor==ResultadoComprobacionAf.NoAplica?"No aplica":"Cumple")</option>}</select></div><div><label for="cierreObservacion-@punto.Id" class="form-label">Observación · necesaria para no cumple / no aplica</label><textarea id="cierreObservacion-@punto.Id" name="Comprobaciones.Filas[@i].Observacion" maxlength="1000" class="form-control">@observacion</textarea></div></div></div>
+}
+<div class="wide"><label for="Diagnostico" class="form-label">Diagnóstico *</label><textarea id="Diagnostico" name="Diagnostico" class="form-control" rows="3" maxlength="2000" required>@x.Diagnostico</textarea></div>
+<div class="wide"><label for="Trabajo" class="form-label">Trabajo realizado *</label><textarea id="Trabajo" name="Trabajo" class="form-control" rows="3" maxlength="3000" required>@x.Trabajo</textarea></div>
+<div class="wide"><label for="Repuestos" class="form-label">Repuestos y componentes utilizados</label><textarea id="Repuestos" name="Repuestos" class="form-control" maxlength="2000">@x.Repuestos</textarea></div>
+<div class="wide"><label for="Pruebas" class="form-label">Pruebas y resultado *</label><textarea id="Pruebas" name="Pruebas" class="form-control" rows="3" maxlength="2000" required>@x.Pruebas</textarea></div>
+<div><label for="Costo" class="form-label">Costo total de la intervención · COP</label><input id="Costo" name="Costo" class="form-control" value="@(ViewData.ModelState.TryGetValue("Costo",out var costo)?costo.AttemptedValue:x.Costo.ToString("0.00"))" required/></div>
+<div><label for="Operativo" class="form-label">Resultado operativo</label><select id="Operativo" name="Operativo" class="form-select"><option value="true" selected="@x.Operativo">Equipo operativo</option><option value="false" selected="@(!x.Operativo)">Fuera de servicio</option></select></div>
+<div class="wide af-actions"><button type="submit" asp-action="GuardarAvance" formnovalidate class="btn btn-outline-primary">Guardar avance sin finalizar</button><button type="submit" class="btn btn-primary">Guardar comprobaciones y finalizar mantenimiento</button></div>
+<p class="wide af-table-note">@(AfUi.EsSistemas?"Las evidencias obligatorias y la revisión del coordinador se conservan. ":"Los soportes se adjuntan en los documentos del activo. ")Si el equipo queda operativo, la incidencia de origen pasa a resuelta; su cierre definitivo requiere confirmación.</p>
+</form>

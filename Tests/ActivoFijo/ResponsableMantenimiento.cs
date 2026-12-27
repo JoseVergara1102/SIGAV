@@ -8,7 +8,7 @@ public partial class EscenarioAf
  {
   await Preparar();await Equipos();
   var tipo=await Db.TiposIdentificacion.FirstAsync(t=>t.estado);
-  var empleado=new ThEmpleado{UsuarioId=Usr,TipoIdentificacionId=tipo.idTipoIdentificacion,NumeroIdentificacion="T"+Tag,Nombres=Prefix,Apellidos="Técnico",FechaIngreso=ActivoFijoService.Hoy,Activo=true,FechaRegistro=ActivoFijoService.Ahora};
+  var empleado=new ThEmpleado{UsuarioId=Usr,TipoIdentificacionId=tipo.idTipoIdentificacion,NumeroIdentificacion=Prefix+"A",Nombres=Prefix,Apellidos="Técnico",FechaIngreso=ActivoFijoService.Hoy,Activo=true,FechaRegistro=ActivoFijoService.Ahora};
   Db.ThEmpleados.Add(empleado);await Db.SaveChangesAsync();
   try{
    var proveedor=new AfProveedor{Nombre=Prefix+" Proveedor",Activo=true};Db.AfProveedores.Add(proveedor);await Db.SaveChangesAsync();

@@ -1,0 +1,5 @@
+@model TkConocimiento
+@inject Sigav.Services.Tickets.TicketsService Tickets
+@{ViewData["Title"]=Model.Titulo;var opciones=await Tickets.OpcionesConocimiento();}
+<div class="page-heading"><div><div class="eyebrow">BASE DE CONOCIMIENTO · @Model.Area.Nombre</div><h1>@Model.Titulo</h1><p>@(Model.Categoria?.Nombre??"Guía general") · Actualizado @Model.Actualizado.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm")</p></div><div class="d-flex gap-2"><a asp-action="Index" class="btn btn-outline-secondary">Volver</a>@if(opciones.Areas.Any(a=>a.Id==Model.AreaId)){<a asp-action="Editar" asp-route-id="@Model.Id" class="btn btn-primary">Editar artículo</a>}</div></div>
+<article class="surface-card"><span class="ops-status">@Model.Estado</span><div class="ops-knowledge-content mt-3">@Model.Contenido</div></article>

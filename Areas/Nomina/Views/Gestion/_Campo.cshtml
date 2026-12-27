@@ -1,0 +1,6 @@
+@model Sigav.Areas.Nomina.Models.CampoGestionVista
+<div class="@(Model.Tipo=="textarea"?"nm-field-wide":"")"><label class="form-label" for="g-@Model.Nombre">@Model.Etiqueta</label>
+@if(Model.Tipo=="select"){<select class="form-select" id="g-@Model.Nombre" name="@Model.Nombre" required="@Model.Obligatorio"><option value="">Seleccionar…</option>@foreach(var opcion in Model.Opciones??[]){<option value="@opcion.Valor" selected="@(opcion.Valor==Model.Valor)">@opcion.Texto</option>}</select>}
+else if(Model.Tipo=="textarea"){<textarea class="form-control" id="g-@Model.Nombre" name="@Model.Nombre" rows="2" maxlength="1000" required="@Model.Obligatorio">@Model.Valor</textarea>}
+else{<input class="form-control" id="g-@Model.Nombre" name="@Model.Nombre" type="@Model.Tipo" value="@Model.Valor" step="@Model.Paso" maxlength="@(Model.Tipo=="text"?"150":null)" required="@Model.Obligatorio"/>}
+</div>

@@ -61,4 +61,10 @@ public class DashboardModelo
 }
 
 public record AvisoOrdenMantenimiento(int Id,string Equipo,DateOnly Programada,bool Recibida,string Estado);
-public record NotificacionPendienteVista(string Clave,string Titulo,string Detalle,string Destino,string Tipo);
+public record NotificacionPendienteVista(string Clave,string Titulo,string Detalle,string Destino,string Tipo,DateTimeOffset? Desde=null)
+{
+    // Una notificación se recuerda en pantalla cuando supera estos días sin leerse.
+    public const int DiasRecordatorio=3;
+    public bool Atrasada(DateTimeOffset ahora)=>Desde.HasValue&&Desde.Value<ahora.AddDays(-DiasRecordatorio);
+    public int DiasSinLeer(DateTimeOffset ahora)=>Desde.HasValue?Math.Max(0,(int)(ahora-Desde.Value).TotalDays):0;
+}

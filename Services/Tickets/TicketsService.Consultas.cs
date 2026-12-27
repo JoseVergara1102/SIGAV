@@ -8,10 +8,11 @@ public partial class TicketsService
         var visibles=await ConsultaIndicadores(exportar);var global=await Global();var permitidas=await AreasIndicadoresPermitidas(exportar);
         return await db.TkAreas.AsNoTracking().Where(a=>(global||permitidas.Contains(a.Id))&&(a.Activa||visibles.Any(t=>t.AreaId==a.Id))).OrderBy(a=>a.Nombre).ToListAsync();
     }
-    private static IQueryable<TkTicket> Ficha(IQueryable<TkTicket> q)=>q.Include(t=>t.Area).Include(t=>t.Categoria).Include(t=>t.Prioridad).Include(t=>t.Solicitante).Include(t=>t.Asignado).Include(t=>t.Sede).Include(t=>t.Dependencia);
-    public async Task<TicketsLista> Listar(bool bandeja,string? buscar,string? estado,int? areaId,int? prioridadId,bool vencidos,int pagina)
+    private static IQueryable<TkTicket> Ficha(IQueryable<TkTicket> q)=>q.Include(t=>t.Area).Include(t=>t.Categoria).Include(t=>t.Prioridad).Include(t=>t.Solicitante).Include(t=>t.Asignado).Include(t=>t.Sede).Include(t=>t.Dependencia).Include(t=>t.TipoSolicitud);
+    public async Task<TicketsLista> Listar(bool bandeja,string? buscar,string? estado,int? areaId,int? prioridadId,bool vencidos,int pagina,bool mios=false)
     {
         var q=await Consulta(propios:!bandeja,bandeja:bandeja);
+        if(bandeja&&mios)q=q.Where(t=>t.AsignadoId==UsuarioId);
         if(!string.IsNullOrWhiteSpace(buscar)){buscar=buscar.Trim();var numero=buscar.StartsWith("TK-")?buscar.Split('-').Last():buscar;int.TryParse(numero,out var id);q=q.Where(t=>t.Titulo.Contains(buscar)||t.Id==id);}
         if(EstadosTicket.Todos.Contains(estado))q=q.Where(t=>t.Estado==estado);
         if(areaId!=null)q=q.Where(t=>t.AreaId==areaId);if(prioridadId!=null)q=q.Where(t=>t.PrioridadId==prioridadId);
@@ -36,9 +37,24 @@ public partial class TicketsService
     }
     public async Task<TicketPanel> Panel()
     {
-        var q=await Consulta();var ahora=DateTimeOffset.UtcNow;var abiertos=q.Where(t=>t.Estado!=EstadosTicket.Resuelto&&t.Estado!=EstadosTicket.Cerrado&&t.Estado!=EstadosTicket.Cancelado);
+        var atencion=await nav.PuedeAsync("tk.bandeja");
+        // El panel operativo usa las mismas áreas que la bandeja, sin sumar solicitudes personales a otras áreas.
+        var q=await Consulta(propios:!atencion,bandeja:atencion);
+        var alcance="Tus solicitudes";
+        if(atencion)
+        {
+            if(await Global())alcance="Todas las áreas · Administración global";
+            else
+            {
+                var areas=await AreasConsulta();
+                var nombres=await db.TkAreas.AsNoTracking().Where(a=>areas.Contains(a.Id)).OrderBy(a=>a.Nombre).Select(a=>a.Nombre).ToListAsync();
+                alcance=nombres.Count>0?string.Join(" · ",nombres):"Sin áreas de atención autorizadas";
+            }
+        }
+        var ahora=DateTimeOffset.UtcNow;var abiertos=q.Where(t=>t.Estado!=EstadosTicket.Resuelto&&t.Estado!=EstadosTicket.Cerrado&&t.Estado!=EstadosTicket.Cancelado);
         var fechaLocal=ahora.ToOffset(TimeSpan.FromHours(-5));var mes=new DateTimeOffset(fechaLocal.Year,fechaLocal.Month,1,0,0,0,TimeSpan.FromHours(-5));var limite=ahora.AddHours(24);
         return new(await q.CountAsync(),await abiertos.CountAsync(),await abiertos.CountAsync(t=>t.VenceResolucion<ahora),await q.CountAsync(t=>t.Estado==EstadosTicket.Espera),await Ficha(q).OrderByDescending(t=>t.Actualizado).Take(8).ToListAsync(),await db.ParametrosSistema.AsNoTracking().SingleAsync()){
+         EsAtencion=atencion,Alcance=alcance,
          SinAsignar=await abiertos.CountAsync(t=>t.AsignadoId==null),SinRespuesta=await abiertos.CountAsync(t=>t.PrimeraRespuesta==null),RespuestaVencida=await abiertos.CountAsync(t=>t.PrimeraRespuesta==null&&t.VenceRespuesta<ahora),PorVencer=await abiertos.CountAsync(t=>t.VenceResolucion>=ahora&&t.VenceResolucion<=limite),RadicadosMes=await q.CountAsync(t=>t.Creado>=mes&&t.Creado<=ahora),ResueltosMes=await q.CountAsync(t=>(t.Estado==EstadosTicket.Resuelto||t.Estado==EstadosTicket.Cerrado)&&t.Resuelto>=mes&&t.Resuelto<=ahora),Prioritarios=await Ficha(abiertos).OrderBy(t=>t.VenceResolucion).ThenByDescending(t=>t.Prioridad.Nivel).ThenBy(t=>t.Creado).Take(6).ToListAsync()
         };
     }

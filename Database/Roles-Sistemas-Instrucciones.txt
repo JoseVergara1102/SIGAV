@@ -25,3 +25,8 @@ Mejoras de seguimiento:
   vinculado automáticamente como responsable; debe tener un colaborador activo.
 - Repetir una asignación al mismo auxiliar conserva su recepción confirmada.
 - Una nueva delegación genera otro aviso aunque el anterior se hubiera leído.
+
+Técnico de Mantenimiento y Técnico de Biomédica (Database/RolesTecnicosEspecialidades.sql):
+ejecutan órdenes, controles, inventario y tickets de su área. No aprueban, reasignan,
+cancelan, anulan ni exportan; eso corresponde a los roles Mantenimiento y Biomédica.
+El script se puede repetir y conserva los ajustes hechos en Configuración > Permisos.

@@ -1,0 +1,5 @@
+@model ListaCn
+@{ViewData["Title"]=Model.Titulo;}
+<partial name="_EncabezadoCn" model="Model"/><partial name="_MensajesCn"/><div class="iv-tabs"><a asp-action="Index">Retenciones</a><a asp-action="Exogena" class="active">Conceptos de exógena</a><a asp-action="Consolidado">Consolidado de exógena</a></div>
+<form method="get" class="iv-filters surface-card"><div class="iv-query"><partial name="_Icon" model='@("search")'/><input type="search" name="q" value="@Model.Q" class="form-control" maxlength="150" placeholder="Formato, concepto o descripción…" aria-label="Buscar"/></div><button class="btn btn-primary">Buscar</button></form>
+<section class="surface-card iv-card"><partial name="_TablaCn" model='new TablaCn{Filas=Model.Filas,Columna="Descripción",Enlace=r=>Url.Action("Asociar",new{id=r.I("_Id")})}'/><partial name="_PaginacionCn" model="Model"/></section>

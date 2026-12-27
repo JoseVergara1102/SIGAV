@@ -1,7 +1,7 @@
 @model SalidaEntradaAf
 @{ViewData["Title"]="Registrar salida externa";}
 <section class="af-hero"><span class="af-eyebrow">Activo fijo / @AfUi.Nombre</span><h1>Registrar salida externa</h1><p>La salida retiene el equipo hasta registrar su retorno y la revisión técnica correspondiente.</p></section><partial name="_Avisos"/>
-@if(ViewBag.Equipo is not AfEquipo equipo){<form method="get" class="af-card af-fields">@await Component.InvokeAsync("EquipoBuscador",new{campo="equipoId",obligatorio=true})<div><button class="btn btn-primary">Continuar con el equipo</button></div></form>}
+@if(ViewBag.Equipo is not AfEquipo equipo){<form method="get" data-live-search="off" class="af-card af-fields">@await Component.InvokeAsync("EquipoBuscador",new{campo="equipoId",obligatorio=true})<div><button class="btn btn-primary">Continuar con el equipo</button></div></form>}
 else{<form method="post" class="af-card af-fields"><div asp-validation-summary="All" class="text-danger wide"></div><div class="wide"><h2>@equipo.Codigo · @equipo.Nombre</h2></div><input type="hidden" asp-for="EquipoId"/><input type="hidden" asp-for="VersionEquipo"/>
 <div><label class="form-label">Proveedor *</label><select asp-for="ProveedorId" asp-items="ViewBag.Proveedores" class="form-select" required><option value="">Selecciona</option></select></div>
 <div><label class="form-label">Orden en curso (si aplica)</label><select asp-for="OrdenId" class="form-select"><option value="">Sin orden vinculada</option>@foreach(var o in (List<AfMantenimiento>)ViewBag.Ordenes){<option value="@o.Id">MT-@o.Id.ToString("D6") · @o.Descripcion</option>}</select></div>
