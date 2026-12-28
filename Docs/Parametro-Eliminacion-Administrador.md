@@ -20,4 +20,4 @@ Aplica a Talento Humano, Activo Fijo y sus áreas, Configuración (usuarios y ro
 
 `AdministracionThService.Eliminables` reúne los registros que se pueden eliminar. La vista previa muestra lo que se elimina en conjunto y lo que se conserva sin vínculo. No se elimina un cargo con colaboradores, ni una persona o un contrato que Nómina todavía use.
 
-Instalación repetible: `dotnet run -- --actualizar-cuentas-buscadores` y `Database/NominaEliminacion.sql` en SigavNomina.
+Instalación repetible: `dotnet run -- --actualizar-cuentas-buscadores` y `Database/NominaEliminacion.sql` en SigavSeguridad.

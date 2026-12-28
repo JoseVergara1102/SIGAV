@@ -1,6 +1,6 @@
 # Maestro único de personal
 
-Los colaboradores y contratos se almacenan únicamente en `sigavNomina.dbo.NmEmpleado` y `sigavNomina.dbo.NmContrato`. Los cargos usan `NmCatalogo`, con tipo `cargos`. En la base de seguridad del proyecto, `ThEmpleado`, `ThContrato` y `ThCargo` son **vistas**, no tablas de maestros duplicados.
+Los colaboradores y contratos se almacenan únicamente en `SigavSeguridad.dbo.NmEmpleado` y `SigavSeguridad.dbo.NmContrato`. Los cargos usan `NmCatalogo`, con tipo `cargos`. En la misma base, `ThEmpleado`, `ThContrato` y `ThCargo` son **vistas**, no tablas de maestros duplicados.
 
 Talento Humano utiliza esas vistas para listar, buscar, consultar fichas, contratos, reportes y relacionar documentos, vacaciones, ausencias, préstamos, evaluaciones, portal y activos. Ambos módulos comparten el mismo identificador. No hace falta copiar o sincronizar los maestros entre ellos.
 
@@ -12,7 +12,7 @@ Las altas y ediciones de colaboradores, tanto en Nómina como en Talento Humano,
 
 La migración se aplica únicamente a las bases configuradas del proyecto, en una transacción. La instancia externa no interviene. Se exige correspondencia por tipo y número de identificación para cada ficha local y por código o nombre para los cargos. Se remapean las relaciones existentes a los identificadores compartidos, y las fichas y contratos locales anteriores se conservan en auditoría antes de sustituir sus tablas por vistas.
 
-SQL Server no admite claves foráneas entre bases. Las relaciones que apuntaban a los maestros locales se protegen mediante validaciones SQL: impiden registrar procesos para una persona inexistente y eliminar maestros con procesos asociados. Las claves foráneas internas de Nómina se conservan. La persistencia utiliza `OUTPUT INTO` para mantener los resultados y el control de versión junto con estas validaciones.
+`ThEmpleado`, `ThContrato` y `ThCargo` son vistas y no admiten claves foráneas. Las relaciones que apuntaban a los maestros locales se protegen mediante validaciones SQL: impiden registrar procesos para una persona inexistente y eliminar maestros con procesos asociados. Las claves foráneas internas de Nómina se conservan. La persistencia utiliza `OUTPUT INTO` para mantener los resultados y el control de versión junto con estas validaciones.
 
 `ThReferenciaMaestroCompartido` guarda el catálogo técnico de relaciones; `ThMapaMaestroCompartido` conserva la equivalencia entre identificadores anteriores y compartidos. Ninguna contiene una segunda ficha de colaboradores o contratos.
 

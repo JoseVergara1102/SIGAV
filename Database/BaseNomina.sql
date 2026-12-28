@@ -1,6 +1,6 @@
 -- Base de Nómina. Instalación aditiva; no copia datos ni cuentas de otras bases.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS THROW 50001,N'Este esquema solo se instala en sigavnomina.',1;
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 50001,N'Este esquema solo se instala en SigavSeguridad.',1;
 IF OBJECT_ID(N'dbo.NmAuditoria',N'U') IS NULL BEGIN
 CREATE TABLE [NmAuditoria] (
     [Id] bigint NOT NULL IDENTITY,

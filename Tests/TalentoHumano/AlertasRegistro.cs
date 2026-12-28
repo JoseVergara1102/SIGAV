@@ -12,8 +12,8 @@ public partial class EscenarioTh
   async Task<ThContrato> Contrato(int empleado,string numero)
   {
    var inicio=Hoy.AddYears(-1);
-   await Db.Database.ExecuteSqlInterpolatedAsync($@"INSERT sigavnomina.dbo.NmContrato(Numero,EmpresaId,EmpleadoId,TipoContratoId,CargoId,CentroCostoId,Inicio,Fin,Salario,TipoSalario,Periodicidad,HorasMes,Activo)
-    SELECT {numero},(SELECT MIN(Id) FROM sigavnomina.dbo.NmEmpresa),{empleado},(SELECT MIN(Id) FROM sigavnomina.dbo.NmCatalogo WHERE Tipo=N'tipos-contrato' AND Codigo=N'FIJO' AND Activo=1),(SELECT MIN(Id) FROM sigavnomina.dbo.NmCatalogo WHERE Tipo=N'cargos' AND Activo=1),(SELECT MIN(Id) FROM sigavnomina.dbo.NmCatalogo WHERE Tipo=N'centros-costo' AND Activo=1),{inicio},{fin},2000000,N'Ordinario',N'Quincenal',220,1");
+   await Db.Database.ExecuteSqlInterpolatedAsync($@"INSERT dbo.NmContrato(Numero,EmpresaId,EmpleadoId,TipoContratoId,CargoId,CentroCostoId,Inicio,Fin,Salario,TipoSalario,Periodicidad,HorasMes,Activo)
+    SELECT {numero},(SELECT MIN(Id) FROM dbo.NmEmpresa),{empleado},(SELECT MIN(Id) FROM dbo.NmCatalogo WHERE Tipo=N'tipos-contrato' AND Codigo=N'FIJO' AND Activo=1),(SELECT MIN(Id) FROM dbo.NmCatalogo WHERE Tipo=N'cargos' AND Activo=1),(SELECT MIN(Id) FROM dbo.NmCatalogo WHERE Tipo=N'centros-costo' AND Activo=1),{inicio},{fin},2000000,N'Ordinario',N'Quincenal',220,1");
    return await Db.ThContratos.AsNoTracking().SingleAsync(c=>c.EmpleadoId==empleado&&c.Numero==numero);
   }
   Db.ChangeTracker.Clear();var contratoA=await Contrato(EmpA,Prefix+"C1");var contratoB=await Contrato(EmpB,Prefix+"C2");

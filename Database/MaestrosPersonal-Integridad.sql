@@ -1,5 +1,5 @@
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS THROW 51140,N'La integridad del maestro se instala en la base de Nómina del proyecto.',1;
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 51140,N'La integridad del maestro se instala en la base de Nómina del proyecto.',1;
 IF NOT EXISTS(SELECT 1 FROM sys.default_constraints WHERE parent_object_id=OBJECT_ID(N'dbo.NmEmpleado') AND parent_column_id=COLUMNPROPERTY(OBJECT_ID(N'dbo.NmEmpleado'),N'FechaRegistro','ColumnId'))
  ALTER TABLE dbo.NmEmpleado ADD CONSTRAINT DF_NmEmpleado_FechaRegistro DEFAULT(SYSDATETIMEOFFSET()) FOR FechaRegistro;
 UPDATE n SET FechaRegistro=COALESCE((SELECT MIN(a.Fecha) FROM dbo.NmAuditoria a WHERE a.Entidad=N'NmEmpleado' AND a.RegistroId=n.Id),SYSDATETIMEOFFSET()) FROM dbo.NmEmpleado n WHERE n.FechaRegistro IS NULL;
@@ -12,23 +12,23 @@ CREATE OR ALTER TRIGGER dbo.tr_NmEmpleado_IntegridadPersonal ON dbo.NmEmpleado A
 AS
 BEGIN
  SET NOCOUNT ON;
- IF EXISTS(SELECT 1 FROM inserted i WHERE i.UsuarioId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM SigavSeguridad.dbo.Usuarios u JOIN SigavSeguridad.dbo.TiposIdentificacion t ON t.idTipoIdentificacion=u.idTipoIdentificacion WHERE u.idCliente=i.UsuarioId AND u.numeroIdentificacion=i.Identificacion AND t.codigo=i.TipoIdentificacion))
+ IF EXISTS(SELECT 1 FROM inserted i WHERE i.UsuarioId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.Usuarios u JOIN dbo.TiposIdentificacion t ON t.idTipoIdentificacion=u.idTipoIdentificacion WHERE u.idCliente=i.UsuarioId AND u.numeroIdentificacion=i.Identificacion AND t.codigo=i.TipoIdentificacion))
  THROW 51140,N'La cuenta vinculada debe tener la misma identificación que el colaborador.',1;
  IF EXISTS(SELECT 1 FROM inserted i WHERE i.CargoId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.NmCatalogo c WHERE c.Id=i.CargoId AND c.Tipo=N'cargos'))
  THROW 51140,N'El cargo debe pertenecer al catálogo compartido de cargos.',1;
- IF EXISTS(SELECT 1 FROM inserted i WHERE i.DependenciaId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM SigavSeguridad.dbo.Dependencias d WHERE d.Id=i.DependenciaId))
+ IF EXISTS(SELECT 1 FROM inserted i WHERE i.DependenciaId IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.Dependencias d WHERE d.Id=i.DependenciaId))
  THROW 51140,N'La dependencia no existe en la organización institucional.',1;
- INSERT SigavSeguridad.dbo.TiposIdentificacion(codigo,nombre,estado)
- SELECT DISTINCT i.TipoIdentificacion,i.TipoIdentificacion,1 FROM inserted i WHERE NOT EXISTS(SELECT 1 FROM SigavSeguridad.dbo.TiposIdentificacion t WHERE t.codigo=i.TipoIdentificacion);
+ INSERT dbo.TiposIdentificacion(codigo,nombre,estado)
+ SELECT DISTINCT i.TipoIdentificacion,i.TipoIdentificacion,1 FROM inserted i WHERE NOT EXISTS(SELECT 1 FROM dbo.TiposIdentificacion t WHERE t.codigo=i.TipoIdentificacion);
  IF EXISTS(SELECT 1 FROM deleted d WHERE NOT EXISTS(SELECT 1 FROM inserted i WHERE i.Id=d.Id))
  BEGIN
   SELECT d.Id INTO #PersonalRetirado FROM deleted d WHERE NOT EXISTS(SELECT 1 FROM inserted i WHERE i.Id=d.Id);
   DECLARE @Tabla sysname,@Columna sysname,@Sql nvarchar(max);
-  DECLARE referencias CURSOR LOCAL FAST_FORWARD FOR SELECT Tabla,Columna FROM SigavSeguridad.dbo.ThReferenciaMaestroCompartido WHERE Maestro=N'Empleado';
+  DECLARE referencias CURSOR LOCAL FAST_FORWARD FOR SELECT Tabla,Columna FROM dbo.ThReferenciaMaestroCompartido WHERE Maestro=N'Empleado';
   OPEN referencias;FETCH NEXT FROM referencias INTO @Tabla,@Columna;
   WHILE @@FETCH_STATUS=0
   BEGIN
-   SET @Sql=N'IF EXISTS(SELECT 1 FROM SigavSeguridad.dbo.'+QUOTENAME(@Tabla)+N' t JOIN #PersonalRetirado r ON r.Id=t.'+QUOTENAME(@Columna)+N') THROW 51140,N''El colaborador tiene registros de gestión asociados y debe conservarse.'',1;';
+   SET @Sql=N'IF EXISTS(SELECT 1 FROM dbo.'+QUOTENAME(@Tabla)+N' t JOIN #PersonalRetirado r ON r.Id=t.'+QUOTENAME(@Columna)+N') THROW 51140,N''El colaborador tiene registros de gestión asociados y debe conservarse.'',1;';
    EXEC sys.sp_executesql @Sql;
    FETCH NEXT FROM referencias INTO @Tabla,@Columna;
   END;
@@ -44,11 +44,11 @@ BEGIN
  BEGIN
   SELECT d.Id INTO #CargosRetirados FROM deleted d WHERE d.Tipo=N'cargos' AND NOT EXISTS(SELECT 1 FROM inserted i WHERE i.Id=d.Id AND i.Tipo=N'cargos');
   DECLARE @Tabla sysname,@Columna sysname,@Sql nvarchar(max);
-  DECLARE referencias CURSOR LOCAL FAST_FORWARD FOR SELECT Tabla,Columna FROM SigavSeguridad.dbo.ThReferenciaMaestroCompartido WHERE Maestro=N'Cargo';
+  DECLARE referencias CURSOR LOCAL FAST_FORWARD FOR SELECT Tabla,Columna FROM dbo.ThReferenciaMaestroCompartido WHERE Maestro=N'Cargo';
   OPEN referencias;FETCH NEXT FROM referencias INTO @Tabla,@Columna;
   WHILE @@FETCH_STATUS=0
   BEGIN
-   SET @Sql=N'IF EXISTS(SELECT 1 FROM SigavSeguridad.dbo.'+QUOTENAME(@Tabla)+N' t JOIN #CargosRetirados r ON r.Id=t.'+QUOTENAME(@Columna)+N') THROW 51140,N''El cargo tiene procesos de personal asociados y debe conservarse.'',1;';
+   SET @Sql=N'IF EXISTS(SELECT 1 FROM dbo.'+QUOTENAME(@Tabla)+N' t JOIN #CargosRetirados r ON r.Id=t.'+QUOTENAME(@Columna)+N') THROW 51140,N''El cargo tiene procesos de personal asociados y debe conservarse.'',1;';
    EXEC sys.sp_executesql @Sql;
    FETCH NEXT FROM referencias INTO @Tabla,@Columna;
   END;

@@ -10,9 +10,9 @@ BEGIN
  -- El acceso al módulo sigue la regla general de Nómina; además, eliminar exige siempre el rol Administrador.
  EXEC dbo.usp_Nm_ExigirAcceso @UsuarioId,@Modulo;
  DECLARE @Usuario nvarchar(100);
- SELECT @Usuario=u.usuario FROM SigavSeguridad.dbo.Usuarios u JOIN SigavSeguridad.dbo.Roles r ON r.idRol=u.idRol WHERE u.idCliente=@UsuarioId AND u.estado=1 AND r.estado=1 AND r.nombre COLLATE Latin1_General_100_BIN2=N'Administrador';
+ SELECT @Usuario=u.usuario FROM dbo.Usuarios u JOIN dbo.Roles r ON r.idRol=u.idRol WHERE u.idCliente=@UsuarioId AND u.estado=1 AND r.estado=1 AND r.nombre COLLATE Latin1_General_100_BIN2=N'Administrador';
  IF @Usuario IS NULL THROW 51001,N'Solo el rol Administrador puede eliminar registros de Nómina.',1;
- IF NOT EXISTS(SELECT 1 FROM SigavSeguridad.dbo.SistemaParametros WHERE AdministradorElimina=N'S') THROW 51001,N'El parámetro general «Puede eliminar el rol Administrador» está en N. Cámbialo a S en Configuración para eliminar.',1;
+ IF NOT EXISTS(SELECT 1 FROM dbo.SistemaParametros WHERE AdministradorElimina=N'S') THROW 51001,N'El parámetro general «Puede eliminar el rol Administrador» está en N. Cámbialo a S en Configuración para eliminar.',1;
  BEGIN TRY
  BEGIN TRAN;EXEC dbo.usp_Nm_Bloqueo;
  DECLARE @Tabla nvarchar(260)=N'dbo.'+QUOTENAME(@Entidad),@Sql nvarchar(max),@Antes nvarchar(max),@Actual binary(8),@Periodo int,@Estado nvarchar(20),@Usos nvarchar(max),@Mensaje nvarchar(2000);

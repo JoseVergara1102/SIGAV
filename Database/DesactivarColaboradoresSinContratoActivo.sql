@@ -1,9 +1,9 @@
 -- Operación manual autorizada: conserva los registros e historiales.
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' OR CONVERT(nvarchar(128),SERVERPROPERTY('MachineName'))<>N'DESKTOP-1PSCFFQ'
+IF DB_NAME()<>N'SigavSeguridad' OR CONVERT(nvarchar(128),SERVERPROPERTY('MachineName'))<>N'DESKTOP-1PSCFFQ'
  THROW 51140,N'Esta operación solo se ejecuta sobre la base local de Nómina.',1;
-DECLARE @UsuarioId int=(SELECT idCliente FROM SigavSeguridad.dbo.Usuarios WHERE usuario=N'admin');
+DECLARE @UsuarioId int=(SELECT idCliente FROM dbo.Usuarios WHERE usuario=N'admin');
 IF @UsuarioId IS NULL THROW 51140,N'No se encontró el usuario de auditoría.',1;
 BEGIN TRY
  BEGIN TRAN;
@@ -30,7 +30,7 @@ BEGIN TRY
   JSON_MODIFY(JSON_MODIFY(a.Datos,'$.Version',NULL),'$.Activo',CAST(0 AS bit))<>
   JSON_MODIFY((SELECT e.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER,INCLUDE_NULL_VALUES),'$.Version',NULL))
   THROW 51140,N'La verificación detectó cambios adicionales al estado.',1;
- IF EXISTS(SELECT 1 FROM dbo.NmEmpleado e JOIN SigavSeguridad.dbo.ThEmpleado th ON th.Id=e.Id WHERE e.Activo<>th.Activo)
+ IF EXISTS(SELECT 1 FROM dbo.NmEmpleado e JOIN dbo.ThEmpleado th ON th.Id=e.Id WHERE e.Activo<>th.Activo)
   THROW 51140,N'Los estados no coinciden en Talento Humano.',1;
  COMMIT;
  SELECT @Cantidad Desactivados,(SELECT COUNT(*) FROM dbo.NmEmpleado WHERE Activo=1) ActivosRestantes,

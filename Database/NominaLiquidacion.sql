@@ -1,6 +1,6 @@
 -- Motor de liquidación por reglas configuradas. No transmite pagos, PILA ni documentos DIAN.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS THROW 51000,N'Los procesos de Nómina pertenecen a sigavnomina.',1;
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 51000,N'Los procesos de Nómina pertenecen a SigavSeguridad.',1;
 IF OBJECT_ID(N'dbo.NmReglaCalculo',N'U') IS NULL
 CREATE TABLE dbo.NmReglaCalculo(Id int IDENTITY PRIMARY KEY,EmpresaId int NOT NULL REFERENCES dbo.NmEmpresa(Id),ConceptoId int NOT NULL REFERENCES dbo.NmConcepto(Id),Desde date NOT NULL,Hasta date NULL,Metodo nvarchar(40) NOT NULL,Factor decimal(18,6) NOT NULL,Divisor decimal(18,6) NOT NULL,Fuente nvarchar(1000) NOT NULL,Activa bit NOT NULL,Version rowversion NOT NULL,
 CONSTRAINT CK_NmRegla_Fechas CHECK(Hasta IS NULL OR Hasta>=Desde),CONSTRAINT CK_NmRegla_Metodo CHECK(Metodo IN(N'Salario',N'Horas',N'Fijo',N'Novedad',N'PorcentajeSalario',N'PorcentajeDevengado',N'PorcentajeIBC',N'PorcentajePrestaciones',N'SaludEmpleado2027',N'AuxilioTransporte2027',N'SaludPatronal2027',N'Icbf2027',N'Sena2027',N'Pension2027',N'Arl2027',N'Caja2027',N'Vacaciones2027')),CONSTRAINT CK_NmRegla_Factor CHECK(Factor>=0 AND Divisor>0));

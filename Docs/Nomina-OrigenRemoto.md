@@ -2,7 +2,7 @@
 
 Origen autorizado: `26.1.90.101\SRVCCVC`. La base se toma de la conexión protegida existente, sin nombres físicos incrustados en el proyecto. La extracción usa `ApplicationIntent=ReadOnly` y envía exclusivamente sentencias `SELECT` a una lista cerrada de tablas y vistas. No instala objetos, ejecuta procedimientos ni modifica datos en la instancia de origen ni en ninguna de sus bases. No consulta usuarios, contraseñas ni tablas de seguridad. `nomina_externa` es un identificador lógico de procedencia en SIGAV, no una base que deba crearse ni renombrarse en el servidor de origen.
 
-Los datos se leen completos antes de iniciar la incorporación. Todas las escrituras se ejecutan mediante procedimientos en `sigavNomina`, con permisos de creación de empleados, contratos y catálogos, transacción y auditoría. La empresa utilizada es la única organización institucional disponible desde Configuración; no se importa una segunda ficha empresarial.
+Los datos se leen completos antes de iniciar la incorporación. Todas las escrituras se ejecutan mediante procedimientos en `SigavSeguridad`, con permisos de creación de empleados, contratos y catálogos, transacción y auditoría. La empresa utilizada es la única organización institucional disponible desde Configuración; no se importa una segunda ficha empresarial.
 
 ## Datos operativos
 

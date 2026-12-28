@@ -90,6 +90,12 @@ if(args.Contains("--preparar-nomina-mensual"))
     await InicializadorNominaMensual.Preparar(scope.ServiceProvider.GetRequiredService<SigavNominaContext>(),scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>(),app.Environment.ContentRootPath);
     Console.WriteLine("Nómina mensual preparada en las bases de trabajo del proyecto. El origen externo no se modificó.");return;
 }
+if(args.Contains("--trasladar-nomina"))
+{
+    using var scope=app.Services.CreateScope();
+    await InicializadorTrasladoNomina.Ejecutar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>(),scope.ServiceProvider.GetRequiredService<SigavContabilidadContext>(),app.Environment.ContentRootPath);
+    Console.WriteLine("Nómina y Talento Humano operan en SigavSeguridad; Contabilidad consulta la nómina desde allí. SigavNomina no se modificó.");return;
+}
 if(args.Contains("--unificar-maestros-personal"))
 {
     using var scope=app.Services.CreateScope();
@@ -197,13 +203,13 @@ if(args.Contains("--preparar-base-nomina")||args.Contains("--generar-base-nomina
     using var scope=app.Services.CreateScope();var nomina=scope.ServiceProvider.GetRequiredService<SigavNominaContext>();
     if(args.Contains("--generar-base-nomina"))await File.WriteAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","BaseNomina.sql"),InicializadorBaseNomina.Esquema(nomina));
     if(args.Contains("--preparar-base-nomina"))await InicializadorBaseNomina.Preparar(nomina,scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>(),app.Environment.ContentRootPath);
-    Console.WriteLine("Base de Nómina: operación completada. Datos en sigavnomina; accesos en SigavSeguridad.");return;
+    Console.WriteLine("Base de Nómina: operación completada. Datos y accesos en SigavSeguridad.");return;
 }
 if(args.Contains("--preparar-modulos") || args.Contains("--preparar-sigav-nomina"))
 {
     using var scope=app.Services.CreateScope();
     await InicializadorSigavNomina.Preparar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>(),app.Environment.ContentRootPath);
-    Console.WriteLine("Módulos y permisos preparados en SigavSeguridad. Nómina utiliza su conexión independiente SigavNominaContext.");return;
+    Console.WriteLine("Módulos y permisos preparados en SigavSeguridad.");return;
 }
 if(args.Contains("--actualizar-salarios-th"))
 {

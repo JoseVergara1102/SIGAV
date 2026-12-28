@@ -12,7 +12,7 @@ BEGIN
  DECLARE @OmitirOrigen bit=0,@Nativo bit=CASE WHEN JSON_VALUE(@Datos,'$.Fuente')=N'SIGAV' THEN 1 ELSE 0 END,@EstadoOrigen nvarchar(20),@Prueba bit,@EstadoLiquidacion nvarchar(20),@NitOrigen nvarchar(30);
  IF @Nativo=1 AND @Origen=N'Nomina'
  BEGIN
-  SELECT @EstadoOrigen=a.Estado,@Prueba=CASE WHEN a.EsPrueba=1 OR l.EsPrueba=1 THEN 1 ELSE 0 END,@EstadoLiquidacion=l.Estado,@NitOrigen=e.Nit FROM SigavNomina.dbo.NmAsientoInterno a WITH(HOLDLOCK) JOIN SigavNomina.dbo.NmLiquidacion l WITH(HOLDLOCK) ON l.Id=a.LiquidacionId JOIN SigavNomina.dbo.NmPeriodo p ON p.Id=l.PeriodoId JOIN SigavNomina.dbo.vw_Nm_Empresa e ON e.Id=p.EmpresaId WHERE a.Id=TRY_CONVERT(int,@Clave);
+  SELECT @EstadoOrigen=a.Estado,@Prueba=CASE WHEN a.EsPrueba=1 OR l.EsPrueba=1 THEN 1 ELSE 0 END,@EstadoLiquidacion=l.Estado,@NitOrigen=e.Nit FROM SigavSeguridad.dbo.NmAsientoInterno a WITH(HOLDLOCK) JOIN SigavSeguridad.dbo.NmLiquidacion l WITH(HOLDLOCK) ON l.Id=a.LiquidacionId JOIN SigavSeguridad.dbo.NmPeriodo p ON p.Id=l.PeriodoId JOIN SigavSeguridad.dbo.vw_Nm_Empresa e ON e.Id=p.EmpresaId WHERE a.Id=TRY_CONVERT(int,@Clave);
   IF @EstadoOrigen IS NULL OR @Prueba=1 THROW 51303,N'El asiento de Nómina no existe o corresponde a una prueba. No se contabiliza.',1;
   IF ISNULL(@NitOrigen,N'')<>ISNULL(dbo.fn_Cn_Parametro(N'EmpresaNit'),N'') THROW 51303,N'La empresa de la liquidación no corresponde a la empresa configurada en Contabilidad.',1;
   IF @Hecho=N'Liquidacion' AND @EstadoOrigen=N'Reversado' SET @OmitirOrigen=1;
@@ -136,23 +136,23 @@ BEGIN
  BEGIN
   -- Una reversión del origen retira de pendientes lo que nunca llegó al libro.
   UPDATE h SET Estado=N'Omitido',Mensaje=N'Asiento reversado en Nómina antes de contabilizar. No afecta el libro.',Procesado=SYSDATETIMEOFFSET()
-  FROM dbo.CnHecho h JOIN SigavNomina.dbo.NmAsientoInterno a ON h.Clave=CONVERT(nvarchar(80),a.Id)
+  FROM dbo.CnHecho h JOIN SigavSeguridad.dbo.NmAsientoInterno a ON h.Clave=CONVERT(nvarchar(80),a.Id)
   WHERE h.Origen=N'Nomina' AND h.Hecho=N'Liquidacion' AND h.Estado IN(N'Pendiente',N'Error') AND h.DocumentoId IS NULL AND a.Estado=N'Reversado' AND JSON_VALUE(h.Datos,'$.Fuente')=N'SIGAV';
   INSERT @T SELECT TOP(2000) N'Liquidacion',CONVERT(nvarchar(20),a.Id),(SELECT N'SIGAV' Fuente,N'Nomina' Origen,N'Liquidacion' Hecho,CONVERT(nvarchar(20),a.Id) Clave,p.Fin Fecha,JSON_QUERY((SELECT dbo.fn_Cn_Parametro(N'EmpresaNit') Identificacion FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)) Tercero,N'Nómina '+p.Codigo Detalle,
-   (SELECT N'Nomina' Componente,l.Cuenta,CASE WHEN l.Debito>0 THEN N'D' ELSE N'C' END Lado,l.Debito+l.Credito Valor,l.Identificacion Tercero,CONVERT(nvarchar(60),l.CentroCostoId) CentroOrigenId,dbo.fn_Cn_CentroOrigen(N'Nomina',CONVERT(nvarchar(60),l.CentroCostoId),k.Codigo) Centro,N'NOM-'+CONVERT(nvarchar(20),a.Id) DocRef,l.Descripcion Detalle FROM SigavNomina.dbo.NmAsientoLinea l LEFT JOIN SigavNomina.dbo.NmCatalogo k ON k.Id=l.CentroCostoId AND k.Tipo=N'centros-costo' WHERE l.AsientoId=a.Id ORDER BY l.Id FOR JSON PATH) Componentes FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
-  FROM SigavNomina.dbo.NmAsientoInterno a JOIN SigavNomina.dbo.NmLiquidacion q ON q.Id=a.LiquidacionId JOIN SigavNomina.dbo.NmPeriodo p ON p.Id=q.PeriodoId
+   (SELECT N'Nomina' Componente,l.Cuenta,CASE WHEN l.Debito>0 THEN N'D' ELSE N'C' END Lado,l.Debito+l.Credito Valor,l.Identificacion Tercero,CONVERT(nvarchar(60),l.CentroCostoId) CentroOrigenId,dbo.fn_Cn_CentroOrigen(N'Nomina',CONVERT(nvarchar(60),l.CentroCostoId),k.Codigo) Centro,N'NOM-'+CONVERT(nvarchar(20),a.Id) DocRef,l.Descripcion Detalle FROM SigavSeguridad.dbo.NmAsientoLinea l LEFT JOIN SigavSeguridad.dbo.NmCatalogo k ON k.Id=l.CentroCostoId AND k.Tipo=N'centros-costo' WHERE l.AsientoId=a.Id ORDER BY l.Id FOR JSON PATH) Componentes FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
+  FROM SigavSeguridad.dbo.NmAsientoInterno a JOIN SigavSeguridad.dbo.NmLiquidacion q ON q.Id=a.LiquidacionId JOIN SigavSeguridad.dbo.NmPeriodo p ON p.Id=q.PeriodoId
   LEFT JOIN dbo.CnHecho h ON h.Origen=N'Nomina' AND h.Hecho=N'Liquidacion' AND h.Clave=CONVERT(nvarchar(80),a.Id)
-  JOIN SigavNomina.dbo.vw_Nm_Empresa empresa ON empresa.Id=p.EmpresaId AND empresa.Nit=dbo.fn_Cn_Parametro(N'EmpresaNit')
+  JOIN SigavSeguridad.dbo.vw_Nm_Empresa empresa ON empresa.Id=p.EmpresaId AND empresa.Nit=dbo.fn_Cn_Parametro(N'EmpresaNit')
   WHERE a.EsPrueba=0 AND q.EsPrueba=0 AND a.Estado=N'Preparado' AND q.Estado IN(N'Aprobada',N'Cerrada') AND (h.Id IS NULL OR h.Estado IN(N'Pendiente',N'Error')) ORDER BY CASE WHEN h.Id IS NULL THEN 0 ELSE 1 END,a.Id;
   -- Solo los terceros de asientos reales seleccionados se incorporan; no se sustituyen sus datos contables previos.
   INSERT dbo.CnTercero(TipoIdentificacion,Identificacion,Nombre)
-  SELECT LEFT(e.TipoIdentificacion,10),e.Identificacion,LEFT(CONCAT(e.Nombres,N' ',e.Apellidos),250) FROM SigavNomina.dbo.NmEmpleado e
-  WHERE LEN(e.Identificacion)<=50 AND EXISTS(SELECT 1 FROM SigavNomina.dbo.NmAsientoLinea l JOIN @T t ON t.Hecho=N'Liquidacion' AND t.Clave=CONVERT(nvarchar(80),l.AsientoId) WHERE l.Identificacion=e.Identificacion)
+  SELECT LEFT(e.TipoIdentificacion,10),e.Identificacion,LEFT(CONCAT(e.Nombres,N' ',e.Apellidos),250) FROM SigavSeguridad.dbo.NmEmpleado e
+  WHERE LEN(e.Identificacion)<=50 AND EXISTS(SELECT 1 FROM SigavSeguridad.dbo.NmAsientoLinea l JOIN @T t ON t.Hecho=N'Liquidacion' AND t.Clave=CONVERT(nvarchar(80),l.AsientoId) WHERE l.Identificacion=e.Identificacion)
   AND NOT EXISTS(SELECT 1 FROM dbo.CnTercero c WHERE c.Identificacion=e.Identificacion);
   DECLARE @NuevosTerceros int=@@ROWCOUNT,@NotaTerceros nvarchar(500);IF @NuevosTerceros>0 BEGIN SET @NotaTerceros=CONVERT(nvarchar(12),@NuevosTerceros)+N' tercero(s) necesarios para asientos reales de Nómina.';EXEC dbo.usp_Cn_Auditar @UsuarioId,N'Integracion',0,N'Terceros',@NotaTerceros;END;
   INSERT @T SELECT N'Reversion',CONVERT(nvarchar(20),a.Id),(SELECT N'SIGAV' Fuente,N'Nomina' Origen,N'Reversion' Hecho,CONVERT(nvarchar(20),a.Id) Clave,CONVERT(date,SWITCHOFFSET(tr.Fecha,'-05:00')) Fecha,CONVERT(nvarchar(20),a.Id) Reversa,JSON_QUERY((SELECT dbo.fn_Cn_Parametro(N'EmpresaNit') Identificacion FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)) Tercero,N'Reversión de asiento de Nómina #'+CONVERT(nvarchar(20),a.Id) Detalle FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
-  FROM SigavNomina.dbo.NmAsientoInterno a JOIN dbo.CnHecho h ON h.Origen=N'Nomina' AND h.Hecho=N'Liquidacion' AND h.Clave=CONVERT(nvarchar(80),a.Id) JOIN dbo.CnDocumento d ON d.Id=h.DocumentoId AND d.Estado=N'Contabilizado'
-  OUTER APPLY(SELECT MAX(Fecha) Fecha FROM SigavNomina.dbo.NmTrazaProceso WHERE Entidad=N'NmAsientoInterno' AND RegistroId=a.Id AND Operacion=N'Reversar')tr
+  FROM SigavSeguridad.dbo.NmAsientoInterno a JOIN dbo.CnHecho h ON h.Origen=N'Nomina' AND h.Hecho=N'Liquidacion' AND h.Clave=CONVERT(nvarchar(80),a.Id) JOIN dbo.CnDocumento d ON d.Id=h.DocumentoId AND d.Estado=N'Contabilizado'
+  OUTER APPLY(SELECT MAX(Fecha) Fecha FROM SigavSeguridad.dbo.NmTrazaProceso WHERE Entidad=N'NmAsientoInterno' AND RegistroId=a.Id AND Operacion=N'Reversar')tr
   WHERE a.EsPrueba=0 AND a.Estado=N'Reversado' AND NOT EXISTS(SELECT 1 FROM dbo.CnHecho rv WHERE rv.Origen=N'Nomina' AND rv.Hecho=N'Reversion' AND rv.Clave=CONVERT(nvarchar(80),a.Id) AND rv.Estado IN(N'Contabilizado',N'Omitido'));
  END
  ELSE

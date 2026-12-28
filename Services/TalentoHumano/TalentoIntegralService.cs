@@ -17,7 +17,7 @@ public class TalentoIntegralService(SigavSeguridadContext db,SigavNominaContext 
  /// <summary>La profesión se registra en la ficha compartida de Nómina; el texto del perfil solo se usa si esta no la tiene.</summary>
  public static async Task CompletarProfesion(SigavSeguridadContext db,List<ThPerfilColaborador> perfiles,int? empleadoId=null)
  {
-  var datos=await db.Database.SqlQuery<ProfesionTh>($"SELECT e.Id AS EmpleadoId,c.Nombre AS Profesion FROM sigavnomina.dbo.NmEmpleado e JOIN sigavnomina.dbo.NmCatalogo c ON c.Id=e.ProfesionId WHERE {empleadoId} IS NULL OR e.Id={empleadoId}").ToListAsync();
+  var datos=await db.Database.SqlQuery<ProfesionTh>($"SELECT e.Id AS EmpleadoId,c.Nombre AS Profesion FROM dbo.NmEmpleado e JOIN dbo.NmCatalogo c ON c.Id=e.ProfesionId WHERE {empleadoId} IS NULL OR e.Id={empleadoId}").ToListAsync();
   var actuales=perfiles.ToDictionary(p=>p.EmpleadoId);
   foreach(var d in datos)if(actuales.TryGetValue(d.EmpleadoId,out var p))p.Profesion=d.Profesion;else perfiles.Add(new(){EmpleadoId=d.EmpleadoId,Profesion=d.Profesion});
  }

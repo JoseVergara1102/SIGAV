@@ -10,7 +10,7 @@ public static class InicializadorNominaMensual
     {
         var configurada=new SqlConnectionStringBuilder(db.Database.GetConnectionString());
         var seguridadConfig=new SqlConnectionStringBuilder(seguridad.Database.GetConnectionString());
-        if(!configurada.InitialCatalog.Equals("sigavnomina",StringComparison.OrdinalIgnoreCase)||configurada.DataSource.Contains("26.1.90.101",StringComparison.OrdinalIgnoreCase)||configurada.DataSource.Contains("SRVCCVC",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("La liquidación se instala únicamente en la base de trabajo del proyecto.");
+        if(!configurada.InitialCatalog.Equals("SigavSeguridad",StringComparison.OrdinalIgnoreCase)||configurada.DataSource.Contains("26.1.90.101",StringComparison.OrdinalIgnoreCase)||configurada.DataSource.Contains("SRVCCVC",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("La liquidación se instala únicamente en la base de trabajo del proyecto.");
         if(!seguridadConfig.DataSource.Equals(configurada.DataSource,StringComparison.OrdinalIgnoreCase)||!seguridadConfig.InitialCatalog.Equals("SigavSeguridad",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("La navegación debe pertenecer a la instancia de trabajo configurada.");
         await using var cn=new SqlConnection(configurada.ConnectionString);await cn.OpenAsync();
         await using(var verificar=cn.CreateCommand()){verificar.CommandText="SELECT CONVERT(nvarchar(128),SERVERPROPERTY('ServerName'));";if(Convert.ToString(await verificar.ExecuteScalarAsync())!.Contains("SRVCCVC",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("El origen externo permanece exclusivamente de lectura.");}

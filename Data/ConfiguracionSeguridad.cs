@@ -66,7 +66,8 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.TalentoHumano.PortalThService>();
         services.AddScoped<Sigav.Services.TalentoHumano.ThExceptionFilter>();
         services.AddDbContext<SigavSeguridadContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavSeguridadContext")));
-        services.AddDbContext<SigavNominaContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavNominaContext")));
+        // Nómina y Talento Humano comparten la base SigavSeguridad.
+        services.AddDbContext<SigavNominaContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavSeguridadContext")));
         services.AddDbContext<SigavInventarioContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavInventarioContext")));
         services.AddDbContext<SigavContabilidadContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavContabilidadContext")));
         services.AddScoped<Sigav.Services.Inventario.InventarioService>();

@@ -22,10 +22,6 @@ public static class InicializadorMaestrosCompartidos
         await using(var activos=new SqlCommand(ProcedimientosActivoFijo.Generar(seguridad.Model,[typeof(Sigav.Areas.ActivoFijo.Models.AfEquipo)]),conexion,tx){CommandTimeout=180})await activos.ExecuteNonQueryAsync();
         foreach(var archivo in new[]{"MaestrosPersonal-Unificar.sql","MaestrosPersonal-Persistencia.sql","MaestrosPersonal-Integridad.sql","NominaTalento.sql"})
         {
-            if(archivo=="MaestrosPersonal-Integridad.sql")
-            {
-                await using var cambiar=conexion.CreateCommand();cambiar.Transaction=tx;cambiar.CommandText="USE sigavnomina;";await cambiar.ExecuteNonQueryAsync();
-            }
             foreach(var lote in Regex.Split(await File.ReadAllTextAsync(Path.Combine(root,"Database",archivo)),@"^\s*GO\s*$",RegexOptions.Multiline|RegexOptions.IgnoreCase).Where(l=>!string.IsNullOrWhiteSpace(l)))
             {
                 await using var comando=new SqlCommand(lote,conexion,tx){CommandTimeout=180};await comando.ExecuteNonQueryAsync();

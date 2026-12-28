@@ -1,7 +1,7 @@
 param([string]$Root=(Join-Path $PSScriptRoot '../..'))
 $ErrorActionPreference='Stop'
 $configOrigen=Get-Content (Join-Path $Root 'appsettings.Development.json') -Raw | ConvertFrom-Json
-$cnOrigen=[System.Data.SqlClient.SqlConnection]::new(($configOrigen.ConnectionStrings.SigavNominaContext -replace 'Encrypt=Optional','Encrypt=False' -replace 'Encrypt=Mandatory','Encrypt=True'))
+$cnOrigen=[System.Data.SqlClient.SqlConnection]::new(($configOrigen.ConnectionStrings.SigavSeguridadContext -replace 'Encrypt=Optional','Encrypt=False' -replace 'Encrypt=Mandatory','Encrypt=True'))
 $cnOrigen.Open()
 function ConsultarOrigen([string]$Sql){
     $cmd=$cnOrigen.CreateCommand();$cmd.CommandText=$Sql;$cmd.CommandTimeout=120

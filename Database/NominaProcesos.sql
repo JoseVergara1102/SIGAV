@@ -1,6 +1,6 @@
--- Reglas de negocio de Nómina. Ejecutar únicamente en sigavnomina.
+-- Reglas de negocio de Nómina. Ejecutar únicamente en SigavSeguridad.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala los procesos en sigavnomina.',1;
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala los procesos en SigavSeguridad.',1;
 IF OBJECT_ID(N'dbo.NmEmpresa',N'U') IS NULL THROW 51000,N'Prepara primero la base de Nómina.',1;
 IF OBJECT_ID(N'dbo.NmTrazaProceso',N'U') IS NULL
 CREATE TABLE dbo.NmTrazaProceso(Id bigint IDENTITY PRIMARY KEY,Fecha datetimeoffset NOT NULL,UsuarioId int NOT NULL,Entidad nvarchar(80) NOT NULL,RegistroId int NOT NULL,Operacion nvarchar(30) NOT NULL,Antes nvarchar(max) NULL,Despues nvarchar(max) NULL,Motivo nvarchar(1000) NULL);
@@ -10,14 +10,14 @@ AS
 BEGIN
  SET NOCOUNT ON;
  IF @Accion NOT IN(N'Consultar',N'Crear',N'Editar',N'Aprobar',N'Anular',N'Exportar') THROW 51001,N'Acción no autorizada.',1;
- IF NOT EXISTS(SELECT 1 FROM SigavSeguridad.dbo.Usuarios u JOIN SigavSeguridad.dbo.Roles r ON r.idRol=u.idRol
- JOIN SigavSeguridad.dbo.NavPermisos p ON p.RolId=r.idRol JOIN SigavSeguridad.dbo.NavModulos m ON m.Id=p.ModuloId
+ IF NOT EXISTS(SELECT 1 FROM dbo.Usuarios u JOIN dbo.Roles r ON r.idRol=u.idRol
+ JOIN dbo.NavPermisos p ON p.RolId=r.idRol JOIN dbo.NavModulos m ON m.Id=p.ModuloId
  WHERE u.idCliente=@UsuarioId AND u.usuario COLLATE Latin1_General_100_BIN2=N'admin' AND r.nombre COLLATE Latin1_General_100_BIN2=N'Administrador' AND u.estado=1 AND r.estado=1
  AND m.Codigo=@Modulo AND m.Activo=1 AND m.Implementado=1 AND p.Consultar=1 AND
  CASE @Accion WHEN N'Consultar' THEN p.Consultar WHEN N'Crear' THEN p.Crear WHEN N'Editar' THEN p.Editar WHEN N'Aprobar' THEN p.Aprobar WHEN N'Anular' THEN p.Anular WHEN N'Exportar' THEN p.Exportar END=1)
  THROW 51001,N'Acceso reservado a admin con rol Administrador y permiso de la operación.',1;
  DECLARE @Inactivos int;
- ;WITH Jerarquia AS(SELECT Id,PadreId,Activo,Implementado FROM SigavSeguridad.dbo.NavModulos WHERE Codigo=@Modulo UNION ALL SELECT m.Id,m.PadreId,m.Activo,m.Implementado FROM SigavSeguridad.dbo.NavModulos m JOIN Jerarquia j ON j.PadreId=m.Id)
+ ;WITH Jerarquia AS(SELECT Id,PadreId,Activo,Implementado FROM dbo.NavModulos WHERE Codigo=@Modulo UNION ALL SELECT m.Id,m.PadreId,m.Activo,m.Implementado FROM dbo.NavModulos m JOIN Jerarquia j ON j.PadreId=m.Id)
  SELECT @Inactivos=COUNT(*) FROM Jerarquia WHERE Activo=0 OR Implementado=0;
  IF @Inactivos>0 THROW 51001,N'El módulo o uno de sus grupos está deshabilitado.',1;
 END;

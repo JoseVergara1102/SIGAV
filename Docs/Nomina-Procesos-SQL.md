@@ -1,12 +1,12 @@
 # Nómina: procesos almacenados y motor interno
 
-La persistencia y las reglas de los registros base, cambios de periodo, matriz de cálculo, bases y resultados internos se ejecutan en `sigavnomina`. C# presenta formularios, transporta parámetros y muestra los resultados. `SigavNominaContext.SaveChanges` queda bloqueado para evitar introducir escrituras alternativas desde EF.
+La persistencia y las reglas de los registros base, cambios de periodo, matriz de cálculo, bases y resultados internos se ejecutan en `SigavSeguridad`. C# presenta formularios, transporta parámetros y muestra los resultados. `SigavNominaContext.SaveChanges` queda bloqueado para evitar introducir escrituras alternativas desde EF.
 
 ## Instalación
 
 Ejecutar `dotnet run -- --generar-base-nomina --preparar-base-nomina`. El instalador conserva registros, prepara las tablas base, actualiza los accesos en `SigavSeguridad` e instala los dos archivos de procesos en una transacción SQL. Los lotes `GO` se ejecutan con `SqlCommand`, sin interpolar el contenido de los scripts.
 
-Para una instalación manual, preparar primero el esquema base y la infraestructura `ConsultasSistema.sql`; después ejecutar `Database/NominaProcesos.sql` y `Database/NominaLiquidacion.sql` en `sigavnomina`. La navegación y permisos se instalan en `SigavSeguridad` mediante el comando de preparación. No se copian cuentas ni datos de otras bases.
+Para una instalación manual, preparar primero el esquema base y la infraestructura `ConsultasSistema.sql`; después ejecutar `Database/NominaProcesos.sql` y `Database/NominaLiquidacion.sql` en `SigavSeguridad`. La navegación y permisos se instalan en `SigavSeguridad` mediante el comando de preparación. No se copian cuentas ni datos de otras bases.
 
 ## Procesos disponibles
 

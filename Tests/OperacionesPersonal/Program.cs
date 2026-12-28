@@ -12,7 +12,7 @@ await using var app=builder.Build();await using var scope=app.Services.CreateAsy
 var db=scope.ServiceProvider.GetRequiredService<SigavNominaContext>();
 var connectionString=db.Database.GetConnectionString();var target=new SqlConnectionStringBuilder(connectionString);
 if(!target.DataSource.Equals("lpc:DESKTOP-1PSCFFQ",StringComparison.OrdinalIgnoreCase)&&!target.DataSource.Equals("DESKTOP-1PSCFFQ",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("La instancia no corresponde al destino local autorizado.");
-if(!target.InitialCatalog.Equals("sigavnomina",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("La base no corresponde a Nómina.");
+if(!target.InitialCatalog.Equals("SigavSeguridad",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("La base no corresponde a Nómina.");
 await using var cn=new SqlConnection(connectionString);await cn.OpenAsync();
 var apply=args.Contains("--aplicar");
 var sql=apply?await File.ReadAllTextAsync(Path.Combine(root,"Database","DesactivarColaboradoresSinContratoActivo.sql")):"""

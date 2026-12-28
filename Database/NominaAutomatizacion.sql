@@ -1,7 +1,7 @@
 -- Preparación automática del periodo: bases por concepto, ausencias, control del historial y simulación de retiros.
 -- No paga, no transmite PILA ni documentos DIAN. Las propuestas se revisan antes de aplicarse.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS OR CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')) LIKE N'%SRVCCVC%'
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS OR CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')) LIKE N'%SRVCCVC%'
  THROW 51000,N'Este proceso pertenece exclusivamente a la base de trabajo de Nómina.',1;
 IF OBJECT_ID(N'dbo.NmConceptoBase',N'U') IS NULL
  CREATE TABLE dbo.NmConceptoBase(ConceptoId int NOT NULL PRIMARY KEY REFERENCES dbo.NmConcepto(Id),Ibc decimal(5,2) NOT NULL,Parafiscal decimal(5,2) NOT NULL,Prestaciones decimal(5,2) NOT NULL,Vacaciones decimal(5,2) NOT NULL,Arl decimal(5,2) NOT NULL,Fuente nvarchar(1000) NOT NULL,Version rowversion NOT NULL,

@@ -1,6 +1,6 @@
 -- Régimen privado: valores oficiales y cambios de la Ley 2646/2026.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS OR CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')) LIKE N'%SRVCCVC%'
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS OR CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')) LIKE N'%SRVCCVC%'
  THROW 51000,N'La normativa solo se instala en la base de trabajo del proyecto.',1;
 ALTER TABLE dbo.NmParametroAnual ALTER COLUMN Uvt decimal(18,4) NULL;
 IF OBJECT_ID(N'dbo.NmPerfilLegalEmpresa',N'U') IS NULL

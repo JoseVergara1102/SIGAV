@@ -1,5 +1,5 @@
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala la importación en sigavnomina.',1;
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala la importación en SigavSeguridad.',1;
 IF OBJECT_ID(N'dbo.NmRegistroOrigen',N'U') IS NULL
  CREATE TABLE dbo.NmRegistroOrigen(
   Id bigint IDENTITY PRIMARY KEY,Servidor nvarchar(128) NOT NULL,Base nvarchar(128) NOT NULL,Tabla nvarchar(80) NOT NULL,Clave nvarchar(100) NOT NULL,

@@ -9,7 +9,7 @@ public static class InicializadorBaseNomina
 {
     public static string Esquema(SigavNominaContext db)
     {
-        var sql=new StringBuilder("-- Base de Nómina. Instalación aditiva; no copia datos ni cuentas de otras bases.\nSET XACT_ABORT ON;\nIF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS THROW 50001,N'Este esquema solo se instala en sigavnomina.',1;\n");
+        var sql=new StringBuilder("-- Base de Nómina. Instalación aditiva; no copia datos ni cuentas de otras bases.\nSET XACT_ABORT ON;\nIF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 50001,N'Este esquema solo se instala en SigavSeguridad.',1;\n");
         foreach(var batch in Regex.Split(db.Database.GenerateCreateScript(),@"^\s*GO\s*$",RegexOptions.Multiline))
         {
             var tabla=Regex.Match(batch,@"CREATE TABLE (?:\[dbo\]\.)?\[(Nm\w+)\]");
@@ -31,7 +31,7 @@ public static class InicializadorBaseNomina
     /// <summary>Instala el catálogo de municipios y la regla de guardado que lo usa, sin tocar lo demás.</summary>
     public static async Task PrepararUbicacion(SigavNominaContext nomina,string root)
     {
-        if(!nomina.Database.GetDbConnection().Database.Equals("sigavnomina",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Los datos de Nómina deben instalarse en sigavnomina.");
+        if(!nomina.Database.GetDbConnection().Database.Equals("SigavSeguridad",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Los datos de Nómina deben instalarse en SigavSeguridad.");
         await PrepararMunicipios(nomina,root);
         await using var tx=await nomina.Database.BeginTransactionAsync();var sql=(Microsoft.Data.SqlClient.SqlTransaction)Microsoft.EntityFrameworkCore.Storage.DbContextTransactionExtensions.GetDbTransaction(tx);
         await nomina.Database.ExecuteSqlRawAsync(Esquema(nomina));
@@ -48,7 +48,7 @@ public static class InicializadorBaseNomina
     public static async Task Preparar(SigavNominaContext nomina,SigavSeguridadContext seguridad,string root)
     {
         var conexion=new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(nomina.Database.GetConnectionString());
-        if(!conexion.InitialCatalog.Equals("sigavnomina",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Los datos de Nómina deben instalarse en sigavnomina.");
+        if(!conexion.InitialCatalog.Equals("SigavSeguridad",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Los datos de Nómina deben instalarse en SigavSeguridad.");
         await PrepararMunicipios(nomina,root);
         await using(var tx=await nomina.Database.BeginTransactionAsync())
         {

@@ -1,7 +1,7 @@
 param([string]$Root=(Join-Path $PSScriptRoot '../..'))
 $ErrorActionPreference='Stop'
 $configConceptos=Get-Content (Join-Path $Root 'appsettings.Development.json') -Raw | ConvertFrom-Json
-$conexionConceptos=$configConceptos.ConnectionStrings.SigavNominaContext -replace 'Encrypt=Mandatory','Encrypt=True' -replace 'Encrypt=Optional','Encrypt=False'
+$conexionConceptos=$configConceptos.ConnectionStrings.SigavSeguridadContext -replace 'Encrypt=Mandatory','Encrypt=True' -replace 'Encrypt=Optional','Encrypt=False'
 $cnConceptos=New-Object System.Data.SqlClient.SqlConnection($conexionConceptos)
 $cnConceptos.Open()
 function ConsultarConceptos([string]$Sql){

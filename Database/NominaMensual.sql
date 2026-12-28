@@ -1,6 +1,6 @@
 -- Consulta mensual de pagos y preparación por lotes sobre el motor existente.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS OR CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')) LIKE N'%SRVCCVC%'
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS OR CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')) LIKE N'%SRVCCVC%'
  THROW 51000,N'Este proceso pertenece exclusivamente a la base de trabajo de Nómina.',1;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Nm_ConsultarMes @UsuarioId int,@EmpresaId int,@Anio int,@Mes int

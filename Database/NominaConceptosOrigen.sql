@@ -1,6 +1,6 @@
 -- Catálogo de conceptos de ORIGEN. El origen se consulta exclusivamente en lectura.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala los conceptos en sigavnomina.',1;
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala los conceptos en SigavSeguridad.',1;
 IF OBJECT_ID(N'dbo.NmConceptoOrigen',N'U') IS NULL
  CREATE TABLE dbo.NmConceptoOrigen(
   OrigenId int NOT NULL PRIMARY KEY,

@@ -1,6 +1,6 @@
 -- Gestión administrativa y salidas internas. Todas las escrituras son transaccionales.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala la gestión de Nómina en sigavnomina.',1;
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala la gestión de Nómina en SigavSeguridad.',1;
 IF OBJECT_ID(N'dbo.NmObligacion',N'U') IS NULL
 CREATE TABLE dbo.NmObligacion(Id int IDENTITY PRIMARY KEY,ContratoId int NOT NULL REFERENCES dbo.NmContrato(Id),ConceptoId int NOT NULL REFERENCES dbo.NmConcepto(Id),Tipo nvarchar(20) NOT NULL,Tercero nvarchar(150) NOT NULL,Referencia nvarchar(100) NOT NULL,Capital decimal(18,2) NOT NULL,Cuota decimal(18,2) NOT NULL,Desde date NOT NULL,Hasta date NULL,Soporte nvarchar(1000) NOT NULL,Activa bit NOT NULL,Version rowversion NOT NULL,CONSTRAINT UQ_NmObligacion UNIQUE(ContratoId,Referencia),CONSTRAINT CK_NmObligacion CHECK(Capital>0 AND Cuota>0 AND Cuota<=Capital AND (Hasta IS NULL OR Hasta>=Desde) AND Tipo IN(N'Prestamo',N'Libranza',N'Embargo')));
 IF OBJECT_ID(N'dbo.NmCuotaPeriodo',N'U') IS NULL

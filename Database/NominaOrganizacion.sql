@@ -1,6 +1,6 @@
 -- Referencia estable para contratos y periodos. Los datos institucionales se leen en origen.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala la organización en sigavnomina.',1;
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 51000,N'Instala la organización en SigavSeguridad.',1;
 IF COL_LENGTH(N'dbo.NmEmpresa',N'InstitucionId') IS NULL
  ALTER TABLE dbo.NmEmpresa ADD InstitucionId int NULL;
 GO
@@ -17,7 +17,7 @@ AS
  CASE WHEN e.InstitucionId IS NULL THEN CONVERT(nvarchar(40),e.Telefono) ELSE i.Telefono END Telefono,
  CONVERT(bit,CASE WHEN i.Id IS NOT NULL AND NULLIF(LTRIM(RTRIM(i.Nombre)),N'') IS NOT NULL AND NULLIF(LTRIM(RTRIM(i.Nit)),N'') IS NOT NULL THEN 1 ELSE 0 END) Activa,
  ISNULL(i.Version,e.Version) Version
- FROM dbo.NmEmpresa e LEFT JOIN SigavSeguridad.dbo.NavInstitucion i ON i.Id=e.InstitucionId;
+ FROM dbo.NmEmpresa e LEFT JOIN dbo.NavInstitucion i ON i.Id=e.InstitucionId;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Nm_VincularOrganizacion @UsuarioId int
 AS
@@ -27,12 +27,12 @@ BEGIN
  BEGIN TRY
  BEGIN TRANSACTION;EXEC dbo.usp_Nm_Bloqueo;
  -- Reutiliza identificadores históricos cuando el NIT coincide exactamente.
- UPDATE e SET InstitucionId=i.Id FROM dbo.NmEmpresa e JOIN SigavSeguridad.dbo.NavInstitucion i ON LTRIM(RTRIM(i.Nit))=LTRIM(RTRIM(e.Nit))
+ UPDATE e SET InstitucionId=i.Id FROM dbo.NmEmpresa e JOIN dbo.NavInstitucion i ON LTRIM(RTRIM(i.Nit))=LTRIM(RTRIM(e.Nit))
  WHERE e.InstitucionId IS NULL AND NULLIF(LTRIM(RTRIM(i.Nit)),N'') IS NOT NULL
  AND NOT EXISTS(SELECT 1 FROM dbo.NmEmpresa n WHERE n.InstitucionId=i.Id);
  -- No se copian nombres, NIT ni contactos. Solo se crea la referencia interna.
  INSERT dbo.NmEmpresa(InstitucionId,Nit,Nombre,Activa)
- SELECT i.Id,N'CFG:'+CONVERT(nvarchar(20),i.Id),N'',0 FROM SigavSeguridad.dbo.NavInstitucion i
+ SELECT i.Id,N'CFG:'+CONVERT(nvarchar(20),i.Id),N'',0 FROM dbo.NavInstitucion i
  WHERE NOT EXISTS(SELECT 1 FROM dbo.NmEmpresa e WITH(UPDLOCK,HOLDLOCK) WHERE e.InstitucionId=i.Id);
  COMMIT;
  END TRY

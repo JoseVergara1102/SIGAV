@@ -2,7 +2,7 @@
 
 Este documento describe los procesos necesarios y el estado real del código. **El módulo aún no está listo para liquidar ni pagar nómina en producción.**
 
-Los datos base se guardan en sigavnomina; usuarios y permisos permanecen en SigavSeguridad. Nómina sigue reservada a la cuenta admin con rol Administrador. Tickets utiliza sus permisos existentes.
+Los datos base, usuarios y permisos se guardan en SigavSeguridad. Nómina sigue reservada a la cuenta admin con rol Administrador. Tickets utiliza sus permisos existentes.
 
 ## Alcance de la implementación actual
 

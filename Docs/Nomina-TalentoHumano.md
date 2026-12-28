@@ -1,6 +1,6 @@
 # Información compartida de personal
 
-Nómina y Talento Humano utilizan un único maestro de colaboradores, contratos y cargos, almacenado en `SigavNomina`. Las vistas `ThEmpleado`, `ThContrato` y `ThCargo` permiten a Talento Humano consultar los mismos registros. No se requiere copiar ni sincronizar fichas entre módulos.
+Nómina y Talento Humano utilizan un único maestro de colaboradores, contratos y cargos, almacenado en `SigavSeguridad`. Las vistas `ThEmpleado`, `ThContrato` y `ThCargo` permiten a Talento Humano consultar los mismos registros. No se requiere copiar ni sincronizar fichas entre módulos.
 
 Las altas y ediciones de colaboradores desde cualquiera de los módulos actualizan el mismo registro. Se conservan cuentas del portal, firmas, dependencias, documentos y procesos asociados. Los nuevos contratos se completan en Nómina con las condiciones salariales y de pago; el botón de registro en Talento Humano abre ese formulario según los permisos de la cuenta.
 

@@ -11,7 +11,7 @@ BEGIN
 END;
 GO
 CREATE OR ALTER VIEW dbo.vw_Cn_CentrosOrigen AS
-SELECT N'Nomina' Origen,CONVERT(nvarchar(60),Id) Clave,Codigo,Nombre FROM SigavNomina.dbo.NmCatalogo WHERE Tipo=N'centros-costo' AND Activo=1
+SELECT N'Nomina' Origen,CONVERT(nvarchar(60),Id) Clave,Codigo,Nombre FROM SigavSeguridad.dbo.NmCatalogo WHERE Tipo=N'centros-costo' AND Activo=1
 UNION ALL
 SELECT N'Inventario',CONVERT(nvarchar(60),d.Id),d.Codigo,d.Nombre FROM SigavSeguridad.dbo.Dependencias d WHERE d.Activa=1 AND EXISTS(SELECT 1 FROM SigavInventario.dbo.IvBodega b WHERE b.DependenciaId=d.Id AND b.Activo=1);
 GO

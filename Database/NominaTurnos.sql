@@ -1,6 +1,6 @@
 -- Horas del cuadro de turnos hacia Nómina. Solo procedimientos: no crea ni cambia tablas.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'sigavnomina' COLLATE Latin1_General_CI_AS OR CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')) LIKE N'%SRVCCVC%'
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS OR CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')) LIKE N'%SRVCCVC%'
  THROW 51000,N'Este proceso pertenece exclusivamente a la base de trabajo de Nómina.',1;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Nm_ConsultarHorasTurnos @UsuarioId int,@Desde date,@Hasta date,@ConSalario bit=0
@@ -8,7 +8,7 @@ AS
 BEGIN
  SET NOCOUNT ON;
  -- Consulta de Talento Humano: rige el permiso de su propio módulo. El salario exige además el permiso de salarios.
- IF EXISTS(SELECT 1 FROM(VALUES(N'th.turnos'),(N'th.salarios'))x(Codigo) WHERE (x.Codigo=N'th.turnos' OR @ConSalario=1) AND NOT EXISTS(SELECT 1 FROM SigavSeguridad.dbo.Usuarios u JOIN SigavSeguridad.dbo.Roles r ON r.idRol=u.idRol AND r.estado=1 JOIN SigavSeguridad.dbo.NavPermisos p ON p.RolId=r.idRol AND p.Consultar=1 JOIN SigavSeguridad.dbo.NavModulos m ON m.Id=p.ModuloId AND m.Activo=1 WHERE u.idCliente=@UsuarioId AND u.estado=1 AND m.Codigo COLLATE DATABASE_DEFAULT=x.Codigo COLLATE DATABASE_DEFAULT)) THROW 51001,N'Tu perfil no tiene autorización para consultar estas horas.',1;
+ IF EXISTS(SELECT 1 FROM(VALUES(N'th.turnos'),(N'th.salarios'))x(Codigo) WHERE (x.Codigo=N'th.turnos' OR @ConSalario=1) AND NOT EXISTS(SELECT 1 FROM dbo.Usuarios u JOIN dbo.Roles r ON r.idRol=u.idRol AND r.estado=1 JOIN dbo.NavPermisos p ON p.RolId=r.idRol AND p.Consultar=1 JOIN dbo.NavModulos m ON m.Id=p.ModuloId AND m.Activo=1 WHERE u.idCliente=@UsuarioId AND u.estado=1 AND m.Codigo COLLATE DATABASE_DEFAULT=x.Codigo COLLATE DATABASE_DEFAULT)) THROW 51001,N'Tu perfil no tiene autorización para consultar estas horas.',1;
  SELECT c.Id ContratoId,c.EmpleadoId,CASE WHEN @ConSalario=1 THEN COALESCE(s.Salario,c.Salario) ELSE CONVERT(decimal(18,4),0) END Salario,c.HorasMes,c.TipoSalario
  FROM dbo.NmContrato c OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=@Desde ORDER BY s.Desde DESC)s
  WHERE c.Activo=1 AND c.Inicio<=@Hasta AND (c.Fin IS NULL OR c.Fin>=@Desde);

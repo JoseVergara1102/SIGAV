@@ -28,7 +28,7 @@ flowchart LR
   CON --> FE
   SEG -->|usuarios, empresas, unidades| INV
   SEG --> CON
-  SIGAV[(SIGAV .NET 10<br/>SigavSeguridad / sigavnomina)] -. futuro .-> CON
+  SIGAV[(SIGAV .NET 10<br/>SigavSeguridad)] -. futuro .-> CON
   SIGAV -. futuro .-> INV
 ```
 

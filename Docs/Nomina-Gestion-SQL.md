@@ -1,6 +1,6 @@
 # Nómina: obligaciones, saldos y salidas internas
 
-La lógica de negocio, los saldos, las validaciones y las transacciones se ejecutan en procedimientos almacenados de `sigavnomina`. C# transporta parámetros y presenta resultados. Los usuarios, roles y permisos siguen en `SigavSeguridad`; únicamente `admin` con rol `Administrador` tiene acceso a Nómina.
+La lógica de negocio, los saldos, las validaciones y las transacciones se ejecutan en procedimientos almacenados de `SigavSeguridad`. C# transporta parámetros y presenta resultados. Los usuarios, roles y permisos están en la misma base; únicamente `admin` con rol `Administrador` tiene acceso a Nómina.
 
 ## Funciones implementadas
 
