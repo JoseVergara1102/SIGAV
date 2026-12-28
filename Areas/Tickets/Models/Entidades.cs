@@ -70,6 +70,8 @@ public class SistemaParametros:IRegistroTicket
     [Range(1,180)] public int HorizontePreventivosDias {get;set;}=30;
     public bool GenerarUsuariosColaboradores {get;set;}=true;
     public bool GenerarUsuariosMasivo {get;set;}=true;
+    /// <summary>«Puede eliminar el rol Administrador»: S muestra y permite Eliminar en todos los módulos; N lo oculta y lo rechaza.</summary>
+    [Required,StringLength(1),RegularExpression("[SN]",ErrorMessage="Indica S o N en «Puede eliminar el rol Administrador».")] public string AdministradorElimina {get;set;}="N";
     public int Id {get;set;}=1;
     [Range(5,120)] public int SesionMinutos {get;set;}=30;
     [Range(1,10)] public int MaxArchivoMb {get;set;}=8;

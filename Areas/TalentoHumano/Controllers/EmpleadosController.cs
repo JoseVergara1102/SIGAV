@@ -11,7 +11,7 @@ namespace Sigav.Areas.TalentoHumano.Controllers;
 [Modulo("th.empleados")]
 public class EmpleadosController(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,ImportacionColaboradoresService importador,ILogger<EmpleadosController> logger,GeneracionUsuariosService usuarios):ThController(db,nav,th,logger)
 {
- [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> GenerarUsuario(int id,string version)=>Ejecutar(async()=>{await usuarios.Verificar();if(string.IsNullOrWhiteSpace(version))throw new ReglaThException("Recarga la ficha antes de generar la cuenta.");var resultado=await usuarios.Generar(id,version);if(resultado.Estado=="Conflicto")throw new ReglaThException(resultado.Mensaje);TempData["ResultadoCuenta"]=resultado.Mensaje;},"Generación de cuenta procesada.");
+ [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> GenerarUsuario(int id,string version)=>Ejecutar(async()=>{await usuarios.Verificar();if(string.IsNullOrWhiteSpace(version))throw new ReglaThException("Recarga la ficha antes de generar la cuenta.");var resultado=await usuarios.GenerarOVincular(id,version);if(resultado.Estado=="Conflicto")throw new ReglaThException(resultado.Mensaje);TempData["ResultadoCuenta"]=resultado.Mensaje;},"Generación de cuenta procesada.");
  [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> GenerarUsuarios()
  {
   try{await usuarios.Verificar(true);}catch(ReglaThException ex){TempData["Error"]=ex.Message;return RedirectToAction(nameof(Index));}
@@ -23,7 +23,7 @@ public class EmpleadosController(SigavSeguridadContext db,NavegacionService nav,
   catch(ReglaThException ex){return BadRequest(new{mensaje=ex.Message});}
  }
  private IQueryable<ThEmpleado> Consulta(string? q,int? cargoId=null,bool? cuentaVinculada=null){var consulta=Db.ThEmpleados.AsNoTracking().Include(e=>e.Cargo).Include(e=>e.TipoIdentificacion).Include(e=>e.Usuario).Include(e=>e.Dependencia).ThenInclude(d=>d!.Sede).AsQueryable();if(!string.IsNullOrWhiteSpace(q))consulta=consulta.Where(e=>e.Nombres.Contains(q)||e.Apellidos.Contains(q)||e.NumeroIdentificacion.Contains(q));if(cargoId.HasValue)consulta=consulta.Where(e=>e.CargoId==cargoId);if(cuentaVinculada.HasValue)consulta=consulta.Where(e=>cuentaVinculada.Value?e.UsuarioId!=null:e.UsuarioId==null);return consulta;}
- [HttpGet]public async Task<IActionResult>Index(string? q,int? cargoId,bool? cuentaVinculada,int pagina=1){pagina=Math.Clamp(pagina,1,100000);var consulta=Consulta(q,cargoId,cuentaVinculada);var total=await consulta.CountAsync();pagina=Math.Min(pagina,Math.Max(1,(total+14)/15));ViewBag.Total=total;ViewBag.Pagina=pagina;ViewBag.Q=q;ViewBag.CargoId=cargoId;ViewBag.CuentaVinculada=cuentaVinculada;ViewBag.CargosFiltro=new SelectList(await Db.ThCargos.AsNoTracking().OrderBy(c=>c.Nombre).Select(c=>new{c.Id,c.Nombre}).ToListAsync(),"Id","Nombre",cargoId);return View(await consulta.OrderBy(e=>e.Nombres).ThenBy(e=>e.Apellidos).Skip((pagina-1)*15).Take(15).ToListAsync());}
+ [HttpGet]public async Task<IActionResult>Index(string? q,int? cargoId,bool? cuentaVinculada,int pagina=1){pagina=Math.Clamp(pagina,1,100000);var consulta=Consulta(q,cargoId,cuentaVinculada);var total=await consulta.CountAsync();pagina=Math.Min(pagina,Math.Max(1,(total+14)/15));ViewBag.Total=total;ViewBag.Pagina=pagina;ViewBag.Q=q;ViewBag.CargoId=cargoId;ViewBag.CuentaVinculada=cuentaVinculada;ViewBag.CargosFiltro=new SelectList(await Db.ThCargos.AsNoTracking().OrderBy(c=>c.Nombre).Select(c=>new{c.Id,c.Nombre}).ToListAsync(),"Id","Nombre",cargoId);var filas=await consulta.OrderBy(e=>e.Nombres).ThenBy(e=>e.Apellidos).Skip((pagina-1)*15).Take(15).ToListAsync();ViewBag.CuentasExistentes=await usuarios.CuentasPorVincular(filas);return View(filas);}
  private IQueryable<Sigav.Models.Usuario> Cuentas(int tipoIdentificacionId,string? numeroIdentificacion,int empleadoId)=>Db.Usuarios.AsNoTracking().Where(u=>u.estado&&u.Rol.estado&&u.idTipoIdentificacion==tipoIdentificacionId&&u.numeroIdentificacion==(numeroIdentificacion??"").Trim()&&!Db.ThEmpleados.Any(e=>e.UsuarioId==u.idCliente&&e.Id!=empleadoId));
  [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
  public async Task<IActionResult> CuentaPortal(int tipoIdentificacionId,string? numeroIdentificacion,int empleadoId=0)
@@ -40,6 +40,8 @@ public class EmpleadosController(SigavSeguridadContext db,NavegacionService nav,
  private async Task<IActionResult>Guardar(ThEmpleado x,bool editar,IFormFile? archivoFirma,string? continuar)
  {
   if(!editar)x.Id=0;
+  // La identificación no se modifica al editar: se descarta lo que llegue y se conserva la registrada.
+  else ModelState.Remove(nameof(ThEmpleado.NumeroIdentificacion));
   if(ModelState.IsValid)try{
    var firma=await FirmasUsuario.Leer(archivoFirma);await Th.GuardarEmpleado(x,editar,firma);TempData["Mensaje"]="Colaborador guardado correctamente.";
    if(continuar=="contrato"&&x.Activo&&await Nav.PuedeAsync("th.contratos",AccionPermiso.Crear))return RedirectToAction("Registrar","Contratos",new{empleadoId=x.Id});
@@ -47,7 +49,7 @@ public class EmpleadosController(SigavSeguridadContext db,NavegacionService nav,
    if(continuar=="ficha")return RedirectToAction("Index","Ficha",new{id=x.Id});
    return RedirectToAction(nameof(Index));
   }catch(Exception ex)when(Controlado(ex)){Error(ex);}
-  var actual=x.Id>0?await Db.ThEmpleados.AsNoTracking().SingleOrDefaultAsync(e=>e.Id==x.Id):null;await Combos(actual??x);return View("Editar",x);
+  var actual=x.Id>0?await Db.ThEmpleados.AsNoTracking().SingleOrDefaultAsync(e=>e.Id==x.Id):null;if(actual!=null)x.NumeroIdentificacion=actual.NumeroIdentificacion;await Combos(actual??x);return View("Editar",x);
  }
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult>Deshabilitar(int id,string version)=>Ejecutar(async()=>{var e=await Db.ThEmpleados.SingleOrDefaultAsync(e=>e.Id==id)??throw new ReglaThException("No se encontró el colaborador.");Th.Version(e,version);if(!e.Activo)throw new ReglaThException("El colaborador ya está deshabilitado.");e.Activo=false;await Db.SaveChangesAsync();},"Colaborador deshabilitado. La cuenta del portal se conserva.");
  private async Task<ReporteInstitucional> Datos(string? q,int? cargoId=null,bool? cuentaVinculada=null){var r=await Th.Reporte("Listado de colaboradores");r.Columnas=["Identificación","Nombres","Cargo","Dependencia","Ingreso","Estado"];r.Filas=(await Consulta(q,cargoId,cuentaVinculada).OrderBy(e=>e.Nombres).Take(10001).ToListAsync()).Select(e=>new List<string>{e.TipoIdentificacion.codigo+" "+e.NumeroIdentificacion,e.NombreCompleto,e.Cargo?.Nombre??"Pendiente de asignación",e.Dependencia?.Nombre??"",e.FechaIngreso?.ToString("yyyy-MM-dd")??"Sin registrar",e.Activo?"Activo":"Inactivo"}).ToList();return r;}

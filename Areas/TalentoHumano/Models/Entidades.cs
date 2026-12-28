@@ -118,6 +118,8 @@ public class ThTurno : IRegistroTh
  public int Id {get;set;} public int EmpleadoId {get;set;} public ThEmpleado Empleado {get;set;}=null!;
  public DateTimeOffset Inicio {get;set;} public DateTimeOffset Fin {get;set;}
  public int DescansoMinutos {get;set;} [Required,StringLength(40)] public string Tipo {get;set;}="Jornada";
+ /// <summary>Tipo predefinido del que salió. Vacío en los horarios especiales con nombre propio.</summary>
+ public int? TipoTurnoId {get;set;}
  [StringLength(300)] public string? Nota {get;set;} public bool Anulado {get;set;}
  [Timestamp] public byte[] Version {get;set;}=[]; string IRegistroTh.ReferenciaAuditoria=>$"turno:{EmpleadoId}:{Inicio:yyyyMMddHHmm}";
 }

@@ -30,6 +30,16 @@ La retención monetaria y la solidaridad pensional se registran como novedades r
 
 El motor mantiene el carácter de cálculo interno y conserva sus bloqueos de salidas oficiales.
 
+## Ajuste masivo al salario mínimo
+
+En **Nómina → Contratos → Ajuste al salario mínimo** se listan los contratos activos que quedan bajo el mínimo de la vigencia elegida (desde 2027), con el salario vigente y el nuevo. Se desmarcan las excepciones y se aplica en una sola operación: si un contrato ya no corresponde, no se cambia ninguno. Cada ajuste crea un salario fechado desde el 1 de enero, o desde el inicio del contrato si es posterior, y queda en la traza. Los contratos vencidos, de jornada distinta a 210 horas, integrales bajo su límite o con nómina ya calculada se muestran aparte para revisión. Para otro año basta con registrar antes su salario mínimo en Parámetros anuales. Procedimientos: `Database/NominaSalarioMinimo.sql`.
+
+## Eliminación de registros
+
+Solo el rol **Administrador** ve el botón **Eliminar** en periodos, liquidaciones, bases, novedades, ausencias, contratos, colaboradores, catálogos, conceptos, parámetros anuales, reglas, obligaciones, saldos, vacaciones, mapas y asientos. El procedimiento `usp_Nm_EliminarRegistro` (`Database/NominaEliminacion.sql`) vuelve a comprobar el rol, la versión y las dependencias, y guarda en `NmTrazaProceso` una copia de lo eliminado.
+
+Eliminar un periodo retira también sus novedades, cuotas, días, bases, revisiones y cálculos. Las liquidaciones aprobadas o cerradas deben reversarse antes. Un registro en uso no se elimina: el mensaje indica dónde se usa. La empresa, la auditoría y la información importada del origen no se eliminan.
+
 ## Instalación y verificación
 
 ```powershell

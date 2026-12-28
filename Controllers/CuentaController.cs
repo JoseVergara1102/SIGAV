@@ -39,6 +39,9 @@ public class CuentaController(SigavSeguridadContext db, Sigav.Services.Navegacio
             modelo.NombreUsuario=entorno.NombreUsuario??modelo.NombreUsuario;
             modelo.Institucion=entorno.Institucion;
             modelo.Modulos=await nav.ModulosIngresoAsync();
+            modelo.UltimoModulo=nav.UltimoModulo;
+            modelo.Favoritos=entorno.Favoritos.Take(6).Select(m=>new AccesoFavorito(entorno.Etiqueta(m),m)).ToList();
+            modelo.Avisos=entorno.Avisos.Take(2).ToList();
         }
         catch(Exception ex)when(ErroresDatos.EsError(ex))
         {

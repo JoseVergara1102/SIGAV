@@ -99,17 +99,17 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[CalSeguimientos] WHERE [Id]=@Id; SELECT @@ROWCOUNT AS Filas;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_CalVinculos_Insertar @Fecha datetimeoffset,@Fuente nvarchar(30),@Justificacion nvarchar(500),@MotivoRetiro nvarchar(500),@OrigenId int,@RegistroId int,@Retirado bit,@RetiradoEn datetimeoffset,@RetiradoPor nvarchar(100),@Usuario nvarchar(100)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_CalVinculos_Insertar @Fecha datetimeoffset,@Fuente nvarchar(30),@Justificacion nvarchar(500),@MotivoRetiro nvarchar(500),@OrigenId int,@RegistroId int,@Retirado bit,@RetiradoEn datetimeoffset,@RetiradoPor nvarchar(100),@Sincronizar bit,@Usuario nvarchar(100)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
- INSERT dbo.[CalVinculos] ([Fecha],[Fuente],[Justificacion],[MotivoRetiro],[OrigenId],[RegistroId],[Retirado],[RetiradoEn],[RetiradoPor],[Usuario]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Fecha,@Fuente,@Justificacion,@MotivoRetiro,@OrigenId,@RegistroId,@Retirado,@RetiradoEn,@RetiradoPor,@Usuario); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+ INSERT dbo.[CalVinculos] ([Fecha],[Fuente],[Justificacion],[MotivoRetiro],[OrigenId],[RegistroId],[Retirado],[RetiradoEn],[RetiradoPor],[Sincronizar],[Usuario]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Fecha,@Fuente,@Justificacion,@MotivoRetiro,@OrigenId,@RegistroId,@Retirado,@RetiradoEn,@RetiradoPor,@Sincronizar,@Usuario); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_CalVinculos_Actualizar @Id int,@Fecha datetimeoffset,@Fuente nvarchar(30),@Justificacion nvarchar(500),@MotivoRetiro nvarchar(500),@OrigenId int,@RegistroId int,@Retirado bit,@RetiradoEn datetimeoffset,@RetiradoPor nvarchar(100),@Usuario nvarchar(100),@Version_Original binary(8)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_CalVinculos_Actualizar @Id int,@Fecha datetimeoffset,@Fuente nvarchar(30),@Justificacion nvarchar(500),@MotivoRetiro nvarchar(500),@OrigenId int,@RegistroId int,@Retirado bit,@RetiradoEn datetimeoffset,@RetiradoPor nvarchar(100),@Sincronizar bit,@Usuario nvarchar(100),@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
- UPDATE dbo.[CalVinculos] SET [Fecha]=@Fecha,[Fuente]=@Fuente,[Justificacion]=@Justificacion,[MotivoRetiro]=@MotivoRetiro,[OrigenId]=@OrigenId,[RegistroId]=@RegistroId,[Retirado]=@Retirado,[RetiradoEn]=@RetiradoEn,[RetiradoPor]=@RetiradoPor,[Usuario]=@Usuario OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+ UPDATE dbo.[CalVinculos] SET [Fecha]=@Fecha,[Fuente]=@Fuente,[Justificacion]=@Justificacion,[MotivoRetiro]=@MotivoRetiro,[OrigenId]=@OrigenId,[RegistroId]=@RegistroId,[Retirado]=@Retirado,[RetiradoEn]=@RetiradoEn,[RetiradoPor]=@RetiradoPor,[Sincronizar]=@Sincronizar,[Usuario]=@Usuario OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_CalVinculos_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN
@@ -282,17 +282,17 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[Sedes] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_SistemaParametros_Insertar @Id int,@CorreoSoporte nvarchar(150),@GenerarUsuariosColaboradores bit,@GenerarUsuariosMasivo bit,@HorizontePreventivosDias int,@LongitudMinimaClave int,@MaxAdjuntosTicket int,@MaxArchivoMb int,@MensajePortal nvarchar(1000),@NombreMesa nvarchar(100),@ReaperturaDias int,@RecibirTickets bit,@ResultadosBusqueda int,@SesionMinutos int,@UmbralSelectorBusqueda int
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_SistemaParametros_Insertar @Id int,@AdministradorElimina nvarchar(1),@CorreoSoporte nvarchar(150),@GenerarUsuariosColaboradores bit,@GenerarUsuariosMasivo bit,@HorizontePreventivosDias int,@LongitudMinimaClave int,@MaxAdjuntosTicket int,@MaxArchivoMb int,@MensajePortal nvarchar(1000),@NombreMesa nvarchar(100),@ReaperturaDias int,@RecibirTickets bit,@ResultadosBusqueda int,@SesionMinutos int,@UmbralSelectorBusqueda int
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
- INSERT dbo.[SistemaParametros] ([Id],[CorreoSoporte],[GenerarUsuariosColaboradores],[GenerarUsuariosMasivo],[HorizontePreventivosDias],[LongitudMinimaClave],[MaxAdjuntosTicket],[MaxArchivoMb],[MensajePortal],[NombreMesa],[ReaperturaDias],[RecibirTickets],[ResultadosBusqueda],[SesionMinutos],[UmbralSelectorBusqueda]) OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Id,@CorreoSoporte,@GenerarUsuariosColaboradores,@GenerarUsuariosMasivo,@HorizontePreventivosDias,@LongitudMinimaClave,@MaxAdjuntosTicket,@MaxArchivoMb,@MensajePortal,@NombreMesa,@ReaperturaDias,@RecibirTickets,@ResultadosBusqueda,@SesionMinutos,@UmbralSelectorBusqueda); SELECT [Version] FROM @SigavResultadoGenerado;
+ INSERT dbo.[SistemaParametros] ([Id],[AdministradorElimina],[CorreoSoporte],[GenerarUsuariosColaboradores],[GenerarUsuariosMasivo],[HorizontePreventivosDias],[LongitudMinimaClave],[MaxAdjuntosTicket],[MaxArchivoMb],[MensajePortal],[NombreMesa],[ReaperturaDias],[RecibirTickets],[ResultadosBusqueda],[SesionMinutos],[UmbralSelectorBusqueda]) OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Id,@AdministradorElimina,@CorreoSoporte,@GenerarUsuariosColaboradores,@GenerarUsuariosMasivo,@HorizontePreventivosDias,@LongitudMinimaClave,@MaxAdjuntosTicket,@MaxArchivoMb,@MensajePortal,@NombreMesa,@ReaperturaDias,@RecibirTickets,@ResultadosBusqueda,@SesionMinutos,@UmbralSelectorBusqueda); SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_SistemaParametros_Actualizar @Id int,@CorreoSoporte nvarchar(150),@GenerarUsuariosColaboradores bit,@GenerarUsuariosMasivo bit,@HorizontePreventivosDias int,@LongitudMinimaClave int,@MaxAdjuntosTicket int,@MaxArchivoMb int,@MensajePortal nvarchar(1000),@NombreMesa nvarchar(100),@ReaperturaDias int,@RecibirTickets bit,@ResultadosBusqueda int,@SesionMinutos int,@UmbralSelectorBusqueda int,@Version_Original binary(8)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_SistemaParametros_Actualizar @Id int,@AdministradorElimina nvarchar(1),@CorreoSoporte nvarchar(150),@GenerarUsuariosColaboradores bit,@GenerarUsuariosMasivo bit,@HorizontePreventivosDias int,@LongitudMinimaClave int,@MaxAdjuntosTicket int,@MaxArchivoMb int,@MensajePortal nvarchar(1000),@NombreMesa nvarchar(100),@ReaperturaDias int,@RecibirTickets bit,@ResultadosBusqueda int,@SesionMinutos int,@UmbralSelectorBusqueda int,@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
- UPDATE dbo.[SistemaParametros] SET [CorreoSoporte]=@CorreoSoporte,[GenerarUsuariosColaboradores]=@GenerarUsuariosColaboradores,[GenerarUsuariosMasivo]=@GenerarUsuariosMasivo,[HorizontePreventivosDias]=@HorizontePreventivosDias,[LongitudMinimaClave]=@LongitudMinimaClave,[MaxAdjuntosTicket]=@MaxAdjuntosTicket,[MaxArchivoMb]=@MaxArchivoMb,[MensajePortal]=@MensajePortal,[NombreMesa]=@NombreMesa,[ReaperturaDias]=@ReaperturaDias,[RecibirTickets]=@RecibirTickets,[ResultadosBusqueda]=@ResultadosBusqueda,[SesionMinutos]=@SesionMinutos,[UmbralSelectorBusqueda]=@UmbralSelectorBusqueda OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+ UPDATE dbo.[SistemaParametros] SET [AdministradorElimina]=@AdministradorElimina,[CorreoSoporte]=@CorreoSoporte,[GenerarUsuariosColaboradores]=@GenerarUsuariosColaboradores,[GenerarUsuariosMasivo]=@GenerarUsuariosMasivo,[HorizontePreventivosDias]=@HorizontePreventivosDias,[LongitudMinimaClave]=@LongitudMinimaClave,[MaxAdjuntosTicket]=@MaxAdjuntosTicket,[MaxArchivoMb]=@MaxArchivoMb,[MensajePortal]=@MensajePortal,[NombreMesa]=@NombreMesa,[ReaperturaDias]=@ReaperturaDias,[RecibirTickets]=@RecibirTickets,[ResultadosBusqueda]=@ResultadosBusqueda,[SesionMinutos]=@SesionMinutos,[UmbralSelectorBusqueda]=@UmbralSelectorBusqueda OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_SistemaParametros_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN
@@ -552,6 +552,23 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[ThGestionIntegral] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThGrupoTurno_Insertar @Nombre nvarchar(40),@Orden int
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[ThGrupoTurno] ([Nombre],[Orden]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Nombre,@Orden); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThGrupoTurno_Actualizar @Id int,@Nombre nvarchar(40),@Orden int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[ThGrupoTurno] SET [Nombre]=@Nombre,[Orden]=@Orden OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThGrupoTurno_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[ThGrupoTurno] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
+END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThImportacion_Insertar @Id uniqueidentifier,@Confirmada bit,@DatosJson nvarchar(max),@Fecha datetimeoffset,@Filas int,@NombreArchivo nvarchar(180),@Sha256 nvarchar(64),@Tipo nvarchar(30),@UsuarioId int
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -716,6 +733,23 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[ThProgresoInduccion] WHERE [Id]=@Id; SELECT @@ROWCOUNT AS Filas;
 END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThReglaTurno_Insertar @DescansoEntreTurnos int,@HorasDia decimal(5,2),@HorasSemana decimal(5,2),@NocheFin time,@NocheInicio time
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[ThReglaTurno] ([DescansoEntreTurnos],[HorasDia],[HorasSemana],[NocheFin],[NocheInicio]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@DescansoEntreTurnos,@HorasDia,@HorasSemana,@NocheFin,@NocheInicio); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThReglaTurno_Actualizar @Id int,@DescansoEntreTurnos int,@HorasDia decimal(5,2),@HorasSemana decimal(5,2),@NocheFin time,@NocheInicio time,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[ThReglaTurno] SET [DescansoEntreTurnos]=@DescansoEntreTurnos,[HorasDia]=@HorasDia,[HorasSemana]=@HorasSemana,[NocheFin]=@NocheFin,[NocheInicio]=@NocheInicio OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThReglaTurno_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[ThReglaTurno] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
+END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThRequisitoPersonal_Insertar @Activo bit,@CargoId int,@Categoria nvarchar(60),@Codigo nvarchar(40),@DependenciaId int,@Descripcion nvarchar(1000),@DiasAlerta int,@Fuente nvarchar(500),@Nombre nvarchar(150),@Profesion nvarchar(150),@RequiereVencimiento bit
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -799,6 +833,23 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[ThSeguimientoIntegral] WHERE [Id]=@Id; SELECT @@ROWCOUNT AS Filas;
 END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThServicioTurno_Insertar @CentroCostoId int,@GrupoId int
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[ThServicioTurno] ([CentroCostoId],[GrupoId]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@CentroCostoId,@GrupoId); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThServicioTurno_Actualizar @Id int,@CentroCostoId int,@GrupoId int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[ThServicioTurno] SET [CentroCostoId]=@CentroCostoId,[GrupoId]=@GrupoId OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThServicioTurno_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[ThServicioTurno] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
+END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThSolicitudDocumento_Insertar @Detalle nvarchar(max),@DocumentoId int,@EmpleadoId int,@Estado nvarchar(20),@Fecha datetimeoffset,@Respuesta nvarchar(500),@TicketId int,@Tipo nvarchar(100)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -816,6 +867,23 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[ThSolicitudDocumento] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThTipoTurno_Insertar @Activo bit,@Codigo nvarchar(4),@Color nvarchar(7),@DescansoMinutos int,@GrupoId int,@HoraFin time,@HoraInicio time,@Nombre nvarchar(40),@Orden int
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[ThTipoTurno] ([Activo],[Codigo],[Color],[DescansoMinutos],[GrupoId],[HoraFin],[HoraInicio],[Nombre],[Orden]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Activo,@Codigo,@Color,@DescansoMinutos,@GrupoId,@HoraFin,@HoraInicio,@Nombre,@Orden); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThTipoTurno_Actualizar @Id int,@Activo bit,@Codigo nvarchar(4),@Color nvarchar(7),@DescansoMinutos int,@GrupoId int,@HoraFin time,@HoraInicio time,@Nombre nvarchar(40),@Orden int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[ThTipoTurno] SET [Activo]=@Activo,[Codigo]=@Codigo,[Color]=@Color,[DescansoMinutos]=@DescansoMinutos,[GrupoId]=@GrupoId,[HoraFin]=@HoraFin,[HoraInicio]=@HoraInicio,[Nombre]=@Nombre,[Orden]=@Orden OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThTipoTurno_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[ThTipoTurno] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
+END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThTrayectoriaColaborador_Insertar @Detalle nvarchar(1500),@EmpleadoId int,@Fin date,@Inicio date,@Institucion nvarchar(200),@Registrado datetimeoffset,@RegistradoPorId int,@Tipo nvarchar(30),@Titulo nvarchar(200)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -832,17 +900,17 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[ThTrayectoriaColaborador] WHERE [Id]=@Id; SELECT @@ROWCOUNT AS Filas;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThTurno_Insertar @Anulado bit,@DescansoMinutos int,@EmpleadoId int,@Fin datetimeoffset,@Inicio datetimeoffset,@Nota nvarchar(300),@Tipo nvarchar(40)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThTurno_Insertar @Anulado bit,@DescansoMinutos int,@EmpleadoId int,@Fin datetimeoffset,@Inicio datetimeoffset,@Nota nvarchar(300),@Tipo nvarchar(40),@TipoTurnoId int
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
- INSERT dbo.[ThTurno] ([Anulado],[DescansoMinutos],[EmpleadoId],[Fin],[Inicio],[Nota],[Tipo]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Anulado,@DescansoMinutos,@EmpleadoId,@Fin,@Inicio,@Nota,@Tipo); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+ INSERT dbo.[ThTurno] ([Anulado],[DescansoMinutos],[EmpleadoId],[Fin],[Inicio],[Nota],[Tipo],[TipoTurnoId]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Anulado,@DescansoMinutos,@EmpleadoId,@Fin,@Inicio,@Nota,@Tipo,@TipoTurnoId); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThTurno_Actualizar @Id int,@Anulado bit,@DescansoMinutos int,@EmpleadoId int,@Fin datetimeoffset,@Inicio datetimeoffset,@Nota nvarchar(300),@Tipo nvarchar(40),@Version_Original binary(8)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThTurno_Actualizar @Id int,@Anulado bit,@DescansoMinutos int,@EmpleadoId int,@Fin datetimeoffset,@Inicio datetimeoffset,@Nota nvarchar(300),@Tipo nvarchar(40),@TipoTurnoId int,@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
- UPDATE dbo.[ThTurno] SET [Anulado]=@Anulado,[DescansoMinutos]=@DescansoMinutos,[EmpleadoId]=@EmpleadoId,[Fin]=@Fin,[Inicio]=@Inicio,[Nota]=@Nota,[Tipo]=@Tipo OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+ UPDATE dbo.[ThTurno] SET [Anulado]=@Anulado,[DescansoMinutos]=@DescansoMinutos,[EmpleadoId]=@EmpleadoId,[Fin]=@Fin,[Inicio]=@Inicio,[Nota]=@Nota,[Tipo]=@Tipo,[TipoTurnoId]=@TipoTurnoId OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThTurno_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN
@@ -1015,21 +1083,72 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[TkCategoria] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkEvento_Insertar @AutorId int,@Detalle nvarchar(500),@Fecha datetimeoffset,@TicketId int
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkConocimiento_Insertar @Actualizado datetimeoffset,@AreaId int,@AutorId int,@CategoriaId int,@Contenido nvarchar(max),@Creado datetimeoffset,@EditorId int,@Estado nvarchar(20),@Titulo nvarchar(180)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[TkConocimiento] ([Actualizado],[AreaId],[AutorId],[CategoriaId],[Contenido],[Creado],[EditorId],[Estado],[Titulo]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Actualizado,@AreaId,@AutorId,@CategoriaId,@Contenido,@Creado,@EditorId,@Estado,@Titulo); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkConocimiento_Actualizar @Id int,@Actualizado datetimeoffset,@AreaId int,@AutorId int,@CategoriaId int,@Contenido nvarchar(max),@Creado datetimeoffset,@EditorId int,@Estado nvarchar(20),@Titulo nvarchar(180),@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[TkConocimiento] SET [Actualizado]=@Actualizado,[AreaId]=@AreaId,[AutorId]=@AutorId,[CategoriaId]=@CategoriaId,[Contenido]=@Contenido,[Creado]=@Creado,[EditorId]=@EditorId,[Estado]=@Estado,[Titulo]=@Titulo OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkConocimiento_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[TkConocimiento] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkEvento_Insertar @AutorId int,@Detalle nvarchar(500),@EstadoAnterior nvarchar(30),@EstadoNuevo nvarchar(30),@Fecha datetimeoffset,@TicketId int
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Id] int);
- INSERT dbo.[TkEvento] ([AutorId],[Detalle],[Fecha],[TicketId]) OUTPUT INSERTED.[Id] INTO @SigavResultadoGenerado VALUES (@AutorId,@Detalle,@Fecha,@TicketId); SELECT [Id] FROM @SigavResultadoGenerado;
+ INSERT dbo.[TkEvento] ([AutorId],[Detalle],[EstadoAnterior],[EstadoNuevo],[Fecha],[TicketId]) OUTPUT INSERTED.[Id] INTO @SigavResultadoGenerado VALUES (@AutorId,@Detalle,@EstadoAnterior,@EstadoNuevo,@Fecha,@TicketId); SELECT [Id] FROM @SigavResultadoGenerado;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkEvento_Actualizar @Id int,@AutorId int,@Detalle nvarchar(500),@Fecha datetimeoffset,@TicketId int
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkEvento_Actualizar @Id int,@AutorId int,@Detalle nvarchar(500),@EstadoAnterior nvarchar(30),@EstadoNuevo nvarchar(30),@Fecha datetimeoffset,@TicketId int
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
- UPDATE dbo.[TkEvento] SET [AutorId]=@AutorId,[Detalle]=@Detalle,[Fecha]=@Fecha,[TicketId]=@TicketId WHERE [Id]=@Id; SELECT @@ROWCOUNT AS Filas;
+ UPDATE dbo.[TkEvento] SET [AutorId]=@AutorId,[Detalle]=@Detalle,[EstadoAnterior]=@EstadoAnterior,[EstadoNuevo]=@EstadoNuevo,[Fecha]=@Fecha,[TicketId]=@TicketId WHERE [Id]=@Id; SELECT @@ROWCOUNT AS Filas;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkEvento_Eliminar @Id int
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[TkEvento] WHERE [Id]=@Id; SELECT @@ROWCOUNT AS Filas;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkGestionLaboral_Insertar @AusenciaId int,@Fecha datetimeoffset,@TicketId int,@UsuarioId int,@VacacionId int
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[TkGestionLaboral] ([AusenciaId],[Fecha],[TicketId],[UsuarioId],[VacacionId]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@AusenciaId,@Fecha,@TicketId,@UsuarioId,@VacacionId); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkGestionLaboral_Actualizar @Id int,@AusenciaId int,@Fecha datetimeoffset,@TicketId int,@UsuarioId int,@VacacionId int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[TkGestionLaboral] SET [AusenciaId]=@AusenciaId,[Fecha]=@Fecha,[TicketId]=@TicketId,[UsuarioId]=@UsuarioId,[VacacionId]=@VacacionId OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkGestionLaboral_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[TkGestionLaboral] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkMatrizPrioridad_Insertar @Activa bit,@AreaId int,@Impacto int,@PrioridadId int,@Urgencia int
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[TkMatrizPrioridad] ([Activa],[AreaId],[Impacto],[PrioridadId],[Urgencia]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Activa,@AreaId,@Impacto,@PrioridadId,@Urgencia); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkMatrizPrioridad_Actualizar @Id int,@Activa bit,@AreaId int,@Impacto int,@PrioridadId int,@Urgencia int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[TkMatrizPrioridad] SET [Activa]=@Activa,[AreaId]=@AreaId,[Impacto]=@Impacto,[PrioridadId]=@PrioridadId,[Urgencia]=@Urgencia OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkMatrizPrioridad_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[TkMatrizPrioridad] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkMensaje_Insertar @AutorId int,@Cuerpo nvarchar(max),@Fecha datetimeoffset,@Interno bit,@TicketId int
 AS BEGIN
@@ -1081,6 +1200,40 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[TkPrioridad] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkReglaServicio_Insertar @Activa bit,@AreaId int,@CategoriaId int,@PrioridadId int,@ResolucionMinutos int,@RespuestaMinutos int
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[TkReglaServicio] ([Activa],[AreaId],[CategoriaId],[PrioridadId],[ResolucionMinutos],[RespuestaMinutos]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Activa,@AreaId,@CategoriaId,@PrioridadId,@ResolucionMinutos,@RespuestaMinutos); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkReglaServicio_Actualizar @Id int,@Activa bit,@AreaId int,@CategoriaId int,@PrioridadId int,@ResolucionMinutos int,@RespuestaMinutos int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[TkReglaServicio] SET [Activa]=@Activa,[AreaId]=@AreaId,[CategoriaId]=@CategoriaId,[PrioridadId]=@PrioridadId,[ResolucionMinutos]=@ResolucionMinutos,[RespuestaMinutos]=@RespuestaMinutos OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkReglaServicio_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[TkReglaServicio] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkRelacionTicket_Insertar @Activa bit,@AutorId int,@Fecha datetimeoffset,@Motivo nvarchar(500),@MotivoRetiro nvarchar(500),@Obligatoria bit,@PrincipalId int,@RelacionadoId int,@Retirada datetimeoffset,@RetiradaPorId int
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[TkRelacionTicket] ([Activa],[AutorId],[Fecha],[Motivo],[MotivoRetiro],[Obligatoria],[PrincipalId],[RelacionadoId],[Retirada],[RetiradaPorId]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Activa,@AutorId,@Fecha,@Motivo,@MotivoRetiro,@Obligatoria,@PrincipalId,@RelacionadoId,@Retirada,@RetiradaPorId); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkRelacionTicket_Actualizar @Id int,@Activa bit,@AutorId int,@Fecha datetimeoffset,@Motivo nvarchar(500),@MotivoRetiro nvarchar(500),@Obligatoria bit,@PrincipalId int,@RelacionadoId int,@Retirada datetimeoffset,@RetiradaPorId int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[TkRelacionTicket] SET [Activa]=@Activa,[AutorId]=@AutorId,[Fecha]=@Fecha,[Motivo]=@Motivo,[MotivoRetiro]=@MotivoRetiro,[Obligatoria]=@Obligatoria,[PrincipalId]=@PrincipalId,[RelacionadoId]=@RelacionadoId,[Retirada]=@Retirada,[RetiradaPorId]=@RetiradaPorId OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkRelacionTicket_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[TkRelacionTicket] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
+END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkRolArea_Insertar @AreaId int,@Cancelar bit,@Exportar bit,@Perfil nvarchar(30),@PuedeAsignar bit,@PuedeCrear bit,@PuedeTransferir bit,@RolId int,@VerIndicadores bit,@VerInternos bit
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -1114,22 +1267,39 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[TkSla] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkTicket_Insertar @Actualizado datetimeoffset,@AreaId int,@AsignadoId int,@Calificacion int,@CategoriaId int,@Cerrado datetimeoffset,@ComentarioCalificacion nvarchar(1000),@Creado datetimeoffset,@DependenciaId int,@Descripcion nvarchar(max),@Estado nvarchar(30),@PrimeraRespuesta datetimeoffset,@PrioridadId int,@Reaperturas int,@ReferenciaActivo nvarchar(80),@Resuelto datetimeoffset,@SedeId int,@SolicitanteId int,@Titulo nvarchar(180),@VenceResolucion datetimeoffset,@VenceRespuesta datetimeoffset
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkTicket_Insertar @Actualizado datetimeoffset,@AreaId int,@AsignadoId int,@Calificacion int,@CategoriaId int,@Cerrado datetimeoffset,@ComentarioCalificacion nvarchar(1000),@Creado datetimeoffset,@DependenciaId int,@Descripcion nvarchar(max),@Estado nvarchar(30),@Impacto int,@PrimeraRespuesta datetimeoffset,@PrioridadId int,@Reaperturas int,@Recibido datetimeoffset,@RecibidoPorId int,@ReferenciaActivo nvarchar(80),@ResolucionObjetivoMinutos int,@RespuestaObjetivoMinutos int,@Resuelto datetimeoffset,@RiesgoAsistencial bit,@SedeId int,@SolicitanteId int,@TipoSolicitudId int,@Titulo nvarchar(180),@Urgencia int,@VenceResolucion datetimeoffset,@VenceRespuesta datetimeoffset
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
- INSERT dbo.[TkTicket] ([Actualizado],[AreaId],[AsignadoId],[Calificacion],[CategoriaId],[Cerrado],[ComentarioCalificacion],[Creado],[DependenciaId],[Descripcion],[Estado],[PrimeraRespuesta],[PrioridadId],[Reaperturas],[ReferenciaActivo],[Resuelto],[SedeId],[SolicitanteId],[Titulo],[VenceResolucion],[VenceRespuesta]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Actualizado,@AreaId,@AsignadoId,@Calificacion,@CategoriaId,@Cerrado,@ComentarioCalificacion,@Creado,@DependenciaId,@Descripcion,@Estado,@PrimeraRespuesta,@PrioridadId,@Reaperturas,@ReferenciaActivo,@Resuelto,@SedeId,@SolicitanteId,@Titulo,@VenceResolucion,@VenceRespuesta); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+ INSERT dbo.[TkTicket] ([Actualizado],[AreaId],[AsignadoId],[Calificacion],[CategoriaId],[Cerrado],[ComentarioCalificacion],[Creado],[DependenciaId],[Descripcion],[Estado],[Impacto],[PrimeraRespuesta],[PrioridadId],[Reaperturas],[Recibido],[RecibidoPorId],[ReferenciaActivo],[ResolucionObjetivoMinutos],[RespuestaObjetivoMinutos],[Resuelto],[RiesgoAsistencial],[SedeId],[SolicitanteId],[TipoSolicitudId],[Titulo],[Urgencia],[VenceResolucion],[VenceRespuesta]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Actualizado,@AreaId,@AsignadoId,@Calificacion,@CategoriaId,@Cerrado,@ComentarioCalificacion,@Creado,@DependenciaId,@Descripcion,@Estado,@Impacto,@PrimeraRespuesta,@PrioridadId,@Reaperturas,@Recibido,@RecibidoPorId,@ReferenciaActivo,@ResolucionObjetivoMinutos,@RespuestaObjetivoMinutos,@Resuelto,@RiesgoAsistencial,@SedeId,@SolicitanteId,@TipoSolicitudId,@Titulo,@Urgencia,@VenceResolucion,@VenceRespuesta); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkTicket_Actualizar @Id int,@Actualizado datetimeoffset,@AreaId int,@AsignadoId int,@Calificacion int,@CategoriaId int,@Cerrado datetimeoffset,@ComentarioCalificacion nvarchar(1000),@Creado datetimeoffset,@DependenciaId int,@Descripcion nvarchar(max),@Estado nvarchar(30),@PrimeraRespuesta datetimeoffset,@PrioridadId int,@Reaperturas int,@ReferenciaActivo nvarchar(80),@Resuelto datetimeoffset,@SedeId int,@SolicitanteId int,@Titulo nvarchar(180),@VenceResolucion datetimeoffset,@VenceRespuesta datetimeoffset,@Version_Original binary(8)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkTicket_Actualizar @Id int,@Actualizado datetimeoffset,@AreaId int,@AsignadoId int,@Calificacion int,@CategoriaId int,@Cerrado datetimeoffset,@ComentarioCalificacion nvarchar(1000),@Creado datetimeoffset,@DependenciaId int,@Descripcion nvarchar(max),@Estado nvarchar(30),@Impacto int,@PrimeraRespuesta datetimeoffset,@PrioridadId int,@Reaperturas int,@Recibido datetimeoffset,@RecibidoPorId int,@ReferenciaActivo nvarchar(80),@ResolucionObjetivoMinutos int,@RespuestaObjetivoMinutos int,@Resuelto datetimeoffset,@RiesgoAsistencial bit,@SedeId int,@SolicitanteId int,@TipoSolicitudId int,@Titulo nvarchar(180),@Urgencia int,@VenceResolucion datetimeoffset,@VenceRespuesta datetimeoffset,@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
- UPDATE dbo.[TkTicket] SET [Actualizado]=@Actualizado,[AreaId]=@AreaId,[AsignadoId]=@AsignadoId,[Calificacion]=@Calificacion,[CategoriaId]=@CategoriaId,[Cerrado]=@Cerrado,[ComentarioCalificacion]=@ComentarioCalificacion,[Creado]=@Creado,[DependenciaId]=@DependenciaId,[Descripcion]=@Descripcion,[Estado]=@Estado,[PrimeraRespuesta]=@PrimeraRespuesta,[PrioridadId]=@PrioridadId,[Reaperturas]=@Reaperturas,[ReferenciaActivo]=@ReferenciaActivo,[Resuelto]=@Resuelto,[SedeId]=@SedeId,[SolicitanteId]=@SolicitanteId,[Titulo]=@Titulo,[VenceResolucion]=@VenceResolucion,[VenceRespuesta]=@VenceRespuesta OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+ UPDATE dbo.[TkTicket] SET [Actualizado]=@Actualizado,[AreaId]=@AreaId,[AsignadoId]=@AsignadoId,[Calificacion]=@Calificacion,[CategoriaId]=@CategoriaId,[Cerrado]=@Cerrado,[ComentarioCalificacion]=@ComentarioCalificacion,[Creado]=@Creado,[DependenciaId]=@DependenciaId,[Descripcion]=@Descripcion,[Estado]=@Estado,[Impacto]=@Impacto,[PrimeraRespuesta]=@PrimeraRespuesta,[PrioridadId]=@PrioridadId,[Reaperturas]=@Reaperturas,[Recibido]=@Recibido,[RecibidoPorId]=@RecibidoPorId,[ReferenciaActivo]=@ReferenciaActivo,[ResolucionObjetivoMinutos]=@ResolucionObjetivoMinutos,[RespuestaObjetivoMinutos]=@RespuestaObjetivoMinutos,[Resuelto]=@Resuelto,[RiesgoAsistencial]=@RiesgoAsistencial,[SedeId]=@SedeId,[SolicitanteId]=@SolicitanteId,[TipoSolicitudId]=@TipoSolicitudId,[Titulo]=@Titulo,[Urgencia]=@Urgencia,[VenceResolucion]=@VenceResolucion,[VenceRespuesta]=@VenceRespuesta OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkTicket_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[TkTicket] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkTipoSolicitud_Insertar @Activo bit,@Codigo nvarchar(40),@Nombre nvarchar(100)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
+ INSERT dbo.[TkTipoSolicitud] ([Activo],[Codigo],[Nombre]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Activo,@Codigo,@Nombre); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkTipoSolicitud_Actualizar @Id int,@Activo bit,@Codigo nvarchar(40),@Nombre nvarchar(100),@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
+ UPDATE dbo.[TkTipoSolicitud] SET [Activo]=@Activo,[Codigo]=@Codigo,[Nombre]=@Nombre OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+END;');
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_TkTipoSolicitud_Eliminar @Id int,@Version_Original binary(8)
+AS BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DELETE dbo.[TkTipoSolicitud] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_Usuarios_Insertar @DebeCambiarClave bit,@FirmaImagen varbinary(max),@FirmaTipo nvarchar(30),@estado bit,@fechaRegistro datetimeoffset,@idRol int,@idTipoIdentificacion int,@nombre nvarchar(100),@numeroIdentificacion nvarchar(30),@pass nvarchar(100),@usuario nvarchar(50)
 AS BEGIN

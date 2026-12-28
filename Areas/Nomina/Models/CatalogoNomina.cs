@@ -6,6 +6,8 @@ public static class CatalogoNomina
 {
     public static readonly string[] Periodicidades = ["Mensual", "Quincenal", "Semanal"];
     public static readonly string[] Identificaciones = ["CC", "CE", "TI", "PA", "PEP", "PPT", "OTRO"];
+    /// <summary>Catálogos de entidades externas, con código oficial y NIT.</summary>
+    public static readonly string[] Entidades = ["eps","pensiones","cesantias","arl","cajas"];
     public static readonly string[] Naturalezas = ["Devengo", "Deduccion", "Aporte", "Provision"];
     public static readonly string[] Unidades = ["Valor", "Dias", "Horas", "Unidades"];
     public static readonly TipoCatalogoNm[] Catalogos = [
@@ -26,7 +28,11 @@ public static class CatalogoNomina
         new("ausencias","Tipos de ausencia","Clasifica permisos y ausencias para los siguientes procesos."),
         new("incapacidades","Tipos de incapacidad","Prepara los tipos de incapacidad y sus descripciones."),
         new("retiros","Causas de retiro","Prepara las causas de terminación de contratos."),
-        new("profesiones","Profesiones","Registra las profesiones del personal.")
+        new("profesiones","Profesiones","Registra las profesiones del personal."),
+        new("niveles-estudio","Niveles de estudio","Clasifica la formación alcanzada por el personal."),
+        new("generos","Géneros","Opciones de género de la ficha del colaborador."),
+        new("estados-civiles","Estados civiles","Opciones de estado civil de la ficha del colaborador."),
+        new("tipos-sangre","Tipos de sangre","Grupo sanguíneo y RH de la ficha del colaborador.")
     ];
     public static readonly AccesoNm[] Accesos = [
         new("empresas","Organización institucional","building-2","Consulta la empresa registrada en Configuración para utilizarla en Nómina.","Empresas","Preparación"),

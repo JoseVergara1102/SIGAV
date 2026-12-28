@@ -47,7 +47,22 @@ public partial class EscenarioAf
    var primera=await Get($"/ActivoFijo/Mantenimientos?equipoId={E2}&misOrdenes=false&seguimiento=vencidas&tecnicoId={UsrB}");
    var segunda=await Get($"/ActivoFijo/Mantenimientos?equipoId={E2}&misOrdenes=false&seguimiento=vencidas&tecnicoId={UsrB}&pagina=2");
    Check(primera.Contains("17 órdenes")&&primera.Contains("Siguiente")&&primera.Contains("tecnicoId="+UsrB)&&primera.Contains("seguimiento=vencidas"),"Paginación conserva filtros y cuenta todas las órdenes");
-   Check(!primera.Contains("MT-"+filas.Last().Id.ToString("D6"))&&segunda.Contains("MT-"+filas.Last().Id.ToString("D6")),"Segunda página recupera órdenes fuera de los primeros 15 registros");
+   Check(!primera.Contains("MT-"+filas.First().Id.ToString("D6"))&&segunda.Contains("MT-"+filas.First().Id.ToString("D6")),"Lo más atrasado va primero y la segunda página recupera el resto");
+   // Quien coordina también puede ser responsable de una orden.
+   var jefe=new ThEmpleado{UsuarioId=Usr,TipoIdentificacionId=tipo.idTipoIdentificacion,NumeroIdentificacion=Prefix+"A",Nombres=Prefix,Apellidos="Coordinación",FechaIngreso=ActivoFijoService.Hoy,FechaRegistro=ActivoFijoService.Ahora,Activo=true};Db.ThEmpleados.Add(jefe);await Db.SaveChangesAsync();
+   try
+   {
+    Check((await Get("/ActivoFijo/Mantenimientos/Registrar")).Contains(jefe.NombreCompleto)&&(await Get("/ActivoFijo/Mantenimientos/Masiva")).Contains("r-u"+Usr),"El coordinador aparece entre los responsables");
+    Check(!WebUtility.HtmlDecode(await B.GetStringAsync("/ActivoFijo/Mantenimientos/Masiva")).Contains("r-u"+Usr+"\""),"El auxiliar no puede asignar órdenes al coordinador");
+    await Redirect(await Post("/ActivoFijo/Mantenimientos/Registrar",new(){["EquipoId"]=E1.ToString(),["Tipo"]="Correctivo",["Programada"]=ActivoFijoService.Hoy.ToString("yyyy-MM-dd"),["Descripcion"]=Prefix+" Coordinador",["modalidad"]="Interno",["tecnicoColaboradorId"]=jefe.Id.ToString()}),"Coordinador se asigna una orden");
+    async Task<AfMantenimiento> Suya()=>await Db.AfMantenimientos.AsNoTracking().SingleAsync(o=>o.Descripcion==Prefix+" Coordinador");var suya=await Suya();
+    Check(suya.UsuarioTecnicoId==Usr&&suya.Tecnico==jefe.NombreCompleto,"La orden queda a cargo de su cuenta");
+    await Post("/ActivoFijo/Mantenimientos/Delegar",new(){["id"]=suya.Id.ToString(),["version"]=V(suya.Version),["tecnicoColaboradorId"]=empleado.Id.ToString(),["motivo"]="Pasa al auxiliar"});suya=await Suya();
+    await Post("/ActivoFijo/Mantenimientos/Delegar",new(){["id"]=suya.Id.ToString(),["version"]=V(suya.Version),["tecnicoColaboradorId"]=jefe.Id.ToString(),["motivo"]="La retoma coordinación"});suya=await Suya();Check(suya.UsuarioTecnicoId==Usr,"Una orden del auxiliar puede pasar al coordinador");
+    await Post("/ActivoFijo/Mantenimientos/Iniciar",new(){["id"]=suya.Id.ToString(),["version"]=V(suya.Version)});suya=await Suya();Check(suya.Estado==EstadoMantenimientoAf.EnCurso&&suya.RecepcionTecnico!=null,"El coordinador recibe e inicia su orden");
+    await Post("/ActivoFijo/Mantenimientos/NoRealizado",new(){["id"]=suya.Id.ToString(),["version"]=V(suya.Version),["motivo"]="Fin de la prueba"});Check((await Suya()).Estado==EstadoMantenimientoAf.Cancelado,"El coordinador registra el resultado de su orden");
+   }
+   finally{await Db.ThEmpleados.Where(e=>e.Id==jefe.Id).ExecuteDeleteAsync();}
    await Redirect(await Post("/ActivoFijo/Mantenimientos/Registrar",new(){["EquipoId"]=E1.ToString(),["Tipo"]="Preventivo",["Programada"]=ActivoFijoService.Hoy.ToString("yyyy-MM-dd"),["Descripcion"]=Prefix+" Delegación",["modalidad"]="Externo",["ProveedorId"]=(await Db.AfProveedores.FirstAsync(p=>p.Activo)).Id.ToString()}),"Coordinador programa tarea");
    var orden=await Db.AfMantenimientos.AsNoTracking().SingleAsync(o=>o.Descripcion==Prefix+" Delegación");
    var datos=new Dictionary<string,string>{["id"]=orden.Id.ToString(),["version"]=V(orden.Version),["tecnicoColaboradorId"]=empleado.Id.ToString(),["motivo"]="Revisar y mantener equipo"};
@@ -63,13 +78,13 @@ public partial class EscenarioAf
    Check(await Db.AfMantenimientos.AsNoTracking().AnyAsync(o=>o.Id==orden.Id&&o.Estado==EstadoMantenimientoAf.Programado),"Servidor impide ejecutar orden externa ajena");
    var denegada=await Post("/ActivoFijo/Mantenimientos/Delegar",datos,B);
    Check(denegada.StatusCode==HttpStatusCode.Forbidden||denegada.StatusCode==HttpStatusCode.Redirect&&denegada.Headers.Location!.ToString().Contains("AccesoDenegado"),"Auxiliar no puede delegar por POST directo");
-   Check((await Get("/ActivoFijo/Mantenimientos/Detalle/"+orden.Id)).Contains("Delegar tarea al auxiliar"),"Coordinador ve formulario de delegación");
+   Check((await Get("/ActivoFijo/Mantenimientos/Detalle/"+orden.Id)).Contains("Asignar o cambiar responsable"),"Coordinador ve formulario de delegación");
    await Redirect(await Post("/ActivoFijo/Mantenimientos/Delegar",datos),"Coordinador delega al auxiliar");
    Db.ChangeTracker.Clear();orden=await Db.AfMantenimientos.AsNoTracking().SingleAsync(o=>o.Id==orden.Id);
    Check(orden.UsuarioTecnicoId==UsrB&&orden.ProveedorId==null&&orden.RecepcionTecnico==null,"Delegación vincula cuenta y reinicia recepción");
    Check(await Db.AfMovimientos.AnyAsync(m=>m.OrdenId==orden.Id&&m.UsuarioId==Usr&&m.Motivo.Contains("Revisar y mantener equipo")),"Delegación conserva actor e instrucciones");
    var detalle=WebUtility.HtmlDecode(await B.GetStringAsync("/ActivoFijo/Mantenimientos/Detalle/"+orden.Id));
-   Check(!detalle.Contains("Delegar tarea al auxiliar"),"Auxiliar no ve formulario de delegación");
+   Check(!detalle.Contains("Asignar o cambiar responsable"),"Auxiliar no ve formulario de delegación");
    await Redirect(await Post("/ActivoFijo/Mantenimientos/RecibirOrden",new(){["id"]=orden.Id.ToString(),["version"]=V(orden.Version)},B),"Auxiliar recibe tarea asignada");
    Db.ChangeTracker.Clear();orden=await Db.AfMantenimientos.AsNoTracking().SingleAsync(o=>o.Id==orden.Id);
    Check(orden.RecepcionTecnico!=null,"Recepción persistida por el auxiliar");

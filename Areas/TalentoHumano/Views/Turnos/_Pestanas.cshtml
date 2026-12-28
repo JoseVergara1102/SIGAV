@@ -1,0 +1,6 @@
+@model string
+<nav class="tq-tabs" aria-label="Secciones de turnos">
+<a asp-action="Index" class="@(Model=="Index"?"active":null)" aria-current="@(Model=="Index"?"page":null)">Cuadro</a>
+<a asp-action="Horas" class="@(Model=="Horas"?"active":null)" aria-current="@(Model=="Horas"?"page":null)">Horas y salarios</a>
+<a asp-action="Tipos" class="@(Model=="Tipos"?"active":null)" aria-current="@(Model=="Tipos"?"page":null)">Tipos de turno y reglas</a>
+</nav>

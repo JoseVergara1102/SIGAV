@@ -3,6 +3,8 @@ if(args.Contains("--formatos")){var root=args.FirstOrDefault(a=>!a.StartsWith("-
 if(args.Contains("--documentacion")){await DocumentacionManualTh.Validar();return;}
 if(args.Contains("--integral-catalogo")){IntegralCatalogoTh.Validar();return;}
 await using var prueba=await EscenarioTh.Crear(args);
+await using var permiso=await ParametroEliminacion.Permitir(prueba.Conexion);prueba.Permiso=permiso;
+if(args.Contains("--turnos")){await prueba.Turnos();if(args.Contains("--servir"))await prueba.App.WaitForShutdownAsync();return;}
 if(args.Contains("--salarios")){await prueba.Salarios();return;}
 if(args.Contains("--nomina")){await prueba.Nomina();return;}
 if(args.Contains("--agilidad")){await prueba.Agilidad();return;}

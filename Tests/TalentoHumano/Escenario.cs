@@ -17,6 +17,7 @@ public partial class EscenarioTh:IAsyncDisposable
 {
  public WebApplication App=null!;private SigavSeguridadContext Db=null!;
  private string Root="",Tag=Guid.NewGuid().ToString("N")[..8],PrivateRoot="";
+ public string Conexion=>App.Services.GetRequiredService<IConfiguration>().GetConnectionString("SigavSeguridadContext")!;public ParametroEliminacion Permiso=null!;
  private HttpClient Admin=Cliente(),A=Cliente(),B=Cliente();private Institucion Original=null!;
  private string Prefix=>"TH_"+Tag;private string UserA=>"thA_"+Tag;private string UserB=>"thB_"+Tag;private string DocA=>"T"+Tag+"A";private string DocB=>"T"+Tag+"B";
  private DateOnly Hoy=RelojTh.Hoy;private string? TestLogo;private byte[]? VersionInstitucion;

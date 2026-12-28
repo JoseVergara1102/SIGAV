@@ -14,7 +14,7 @@ public partial class ActivoFijoService
   if(!contexto.EsSistemas&&x.UsuarioTecnicoId.HasValue){if(x.ProveedorId.HasValue)throw new ReglaThException("Asigna la orden a una cuenta interna o a un proveedor, no a ambos.");x.Tecnico=await CuentaTecnica(x.UsuarioTecnicoId.Value);}
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);Validar(x);var equipoProgramado=await Equipo(x.EquipoId);if(x.Programada.Year<1900||x.Programada.Year>2100)throw new ReglaThException("Selecciona una fecha programada válida.");
   if(x.ProveedorId.HasValue&&!await db.AfProveedores.AnyAsync(p=>p.Id==x.ProveedorId&&p.Activo))throw new ReglaThException("Selecciona un proveedor activo.");
-  if(contexto.EsSistemas&&x.UsuarioTecnicoId.HasValue&&(x.ProveedorId.HasValue||!await db.ThEmpleados.AnyAsync(e=>e.Activo&&e.UsuarioId==x.UsuarioTecnicoId&&e.Usuario!.estado&&e.Usuario.Rol.estado&&(e.Usuario.Rol.nombre=="Sistemas"||e.Usuario.Rol.nombre=="Auxiliar de Sistemas"))))throw new ReglaThException("Selecciona un auxiliar activo con cuenta de Sistemas.");
+  if(contexto.EsSistemas&&x.UsuarioTecnicoId.HasValue&&(x.ProveedorId.HasValue||!await TecnicosEspecialidad.Sistemas(db).AnyAsync(e=>e.UsuarioId==x.UsuarioTecnicoId)))throw new ReglaThException("Selecciona un colaborador activo con cuenta de Sistemas.");
   if(contexto.EsSistemas&&x.UsuarioTecnicoId.HasValue&&x.UsuarioTecnicoId!=UsuarioId&&!await nav.PuedeAsync("af.sistemas.delegacion",Sigav.Models.Navegacion.AccionPermiso.Crear))throw new ReglaThException("Solo el coordinador puede delegar tareas a otra cuenta. Selecciona tu propia cuenta para programar una orden interna.");
   var existente=await db.AfMantenimientos.Where(o=>o.EquipoId==x.EquipoId&&o.Tipo==x.Tipo&&o.Programada==x.Programada&&o.Descripcion==x.Descripcion.Trim()&&o.Tecnico==x.Tecnico.Trim()&&o.UsuarioTecnicoId==x.UsuarioTecnicoId&&o.ProveedorId==x.ProveedorId&&o.RegistradoPorId==UsuarioId&&(o.Estado==EstadoMantenimientoAf.Programado||o.Estado==EstadoMantenimientoAf.EnCurso)).Select(o=>(int?)o.Id).FirstOrDefaultAsync();
   if(existente.HasValue){await tx.CommitAsync();return existente.Value;}
@@ -40,7 +40,7 @@ public partial class ActivoFijoService
   if(x.Operativo)await ValidarLiberacion(e);
   var consumo=await db.AfMovimientosRepuesto.Where(m=>m.OrdenId==o.Id&&m.Tipo==TipoMovimientoRepuestoAf.Salida).SumAsync(m=>(decimal?)(m.Cantidad*m.CostoUnitario))??0;if(x.Costo<decimal.Round(consumo,2))throw new ReglaThException("El costo total de la orden no puede ser menor que los repuestos consumidos del almacén.");
   o.Diagnostico=x.Diagnostico.Trim();o.Trabajo=x.Trabajo.Trim();o.Repuestos=x.Repuestos;o.Pruebas=x.Pruebas.Trim();o.Costo=x.Costo;o.Cierre=Hoy;o.Realizado=true;o.ResultadoPorId=UsuarioId;o.Estado=EstadoMantenimientoAf.Finalizado;
-  e.Estado=x.Operativo?(e.ResponsableId.HasValue?EstadoEquipo.Asignado:EstadoEquipo.Disponible):EstadoEquipo.FueraServicio;
+  e.Estado=x.Operativo?(e.TieneResponsable?EstadoEquipo.Asignado:EstadoEquipo.Disponible):EstadoEquipo.FueraServicio;
   if(o.Plan is {Activo:true} plan)plan.ProximaFecha=Hoy.AddMonths(plan.FrecuenciaMeses);
   Movimiento(e,TipoMovimientoAf.Mantenimiento,$"Cierre de orden MT-{o.Id:D6}. "+(x.Operativo?"Pruebas satisfactorias; equipo operativo.":"Equipo fuera de servicio."),antes).OrdenId=o.Id;
   if(contexto.EsSistemas)await ControlSistemasService.RegistrarEntrega(db,o,UsuarioId);
@@ -67,15 +67,15 @@ public partial class ActivoFijoService
   if(await db.AfPlanes.AnyAsync(p=>p.EquipoId==x.EquipoId&&p.Nombre==x.Nombre.Trim()))throw new ReglaThException("Ese plan ya existe para el equipo.");
   _=ListaComprobacion(x.Actividades);db.AfPlanes.Add(new(){EquipoId=x.EquipoId,Nombre=x.Nombre.Trim(),FrecuenciaMeses=x.FrecuenciaMeses,ProximaFecha=x.ProximaFecha,Actividades=x.Actividades});await db.SaveChangesAsync();await tx.CommitAsync();
  }
- public async Task GenerarOrdenes(string? tecnico,int? equipoId=null,int? usuarioTecnicoId=null)
+ public async Task<int> GenerarOrdenes(string? tecnico,int? equipoId=null,int? usuarioTecnicoId=null,ResponsableMantenimientoAf? elegido=null)
  {
-  if(contexto.EsSistemas)usuarioTecnicoId=null;else if(usuarioTecnicoId.HasValue)tecnico=await CuentaTecnica(usuarioTecnicoId.Value);
-  var propio=await TecnicoPropioAuxiliar();if(propio!=null)tecnico=propio.NombreCompleto.Length<=150?propio.NombreCompleto:propio.NombreCompleto[..150];
+  if(elegido!=null){tecnico=elegido.Nombre;usuarioTecnicoId=elegido.UsuarioId;}else if(contexto.EsSistemas)usuarioTecnicoId=null;else if(usuarioTecnicoId.HasValue)tecnico=await CuentaTecnica(usuarioTecnicoId.Value);
+  var propio=elegido==null?await TecnicoPropioAuxiliar():null;if(propio!=null)tecnico=propio.NombreCompleto.Length<=150?propio.NombreCompleto:propio.NombreCompleto[..150];
   if(string.IsNullOrWhiteSpace(tecnico)||tecnico.Length>150)throw new ReglaThException("Indica el técnico o equipo de trabajo responsable.");
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);var dias=await db.ParametrosSistema.Select(p=>p.HorizontePreventivosDias).SingleAsync();var limite=Hoy.AddDays(dias);
   var planes=await db.AfPlanes.Include(p=>p.Equipo).Where(p=>p.Activo&&p.ProximaFecha<=limite&&p.Equipo.Activo&&p.Equipo.Estado!=EstadoEquipo.Baja&&(equipoId==null||p.EquipoId==equipoId)).ToListAsync();
-  foreach(var p in planes)if(!await db.AfMantenimientos.AnyAsync(o=>o.PlanId==p.Id&&o.Estado!=EstadoMantenimientoAf.Cancelado&&(o.Programada==p.ProximaFecha||o.Estado==EstadoMantenimientoAf.Programado||o.Estado==EstadoMantenimientoAf.EnCurso)))db.AfMantenimientos.Add(new(){EquipoId=p.EquipoId,PlanId=p.Id,Tipo=TipoMantenimientoAf.Preventivo,Programada=p.ProximaFecha,Descripcion=(p.Nombre+". "+p.Actividades)[..Math.Min((p.Nombre+". "+p.Actividades).Length,2000)],Tecnico=tecnico.Trim(),UsuarioTecnicoId=propio?.UsuarioId??usuarioTecnicoId,RegistradoPorId=UsuarioId,Comprobaciones=ListaComprobacion(p.Actividades)});
-  await db.SaveChangesAsync();await tx.CommitAsync();
+  var generadas=0;foreach(var p in planes)if(!await db.AfMantenimientos.AnyAsync(o=>o.PlanId==p.Id&&o.Estado!=EstadoMantenimientoAf.Cancelado&&(o.Programada==p.ProximaFecha||o.Estado==EstadoMantenimientoAf.Programado||o.Estado==EstadoMantenimientoAf.EnCurso))){generadas++;db.AfMantenimientos.Add(new(){ProveedorId=elegido?.ProveedorId,EquipoId=p.EquipoId,PlanId=p.Id,Tipo=TipoMantenimientoAf.Preventivo,Programada=p.ProximaFecha,Descripcion=(p.Nombre+". "+p.Actividades)[..Math.Min((p.Nombre+". "+p.Actividades).Length,2000)],Tecnico=tecnico.Trim(),UsuarioTecnicoId=propio?.UsuarioId??usuarioTecnicoId,RegistradoPorId=UsuarioId,Comprobaciones=ListaComprobacion(p.Actividades)});}
+  await db.SaveChangesAsync();await tx.CommitAsync();return generadas;
  }
  public async Task<int> RegistrarIncidencia(AfIncidencia x)
  {
@@ -121,7 +121,7 @@ public partial class ActivoFijoService
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);if(x.UbicacionId.HasValue)await Ubicacion(x.UbicacionId.Value);
   var equipos=await db.AfEquipos.Include(e=>e.Responsable).Where(e=>e.Activo&&e.Estado!=EstadoEquipo.Baja&&(x.UbicacionId==null||e.UbicacionId==x.UbicacionId)).ToListAsync();if(equipos.Count==0)throw new ReglaThException("No hay equipos vigentes en el alcance seleccionado.");if(equipos.Count>10000)throw new ReglaThException("Divide el inventario por ubicación para contar hasta 10000 equipos por jornada.");
   var inventario=new AfInventario{Nombre=x.Nombre.Trim(),Fecha=x.Fecha,UbicacionId=x.UbicacionId,Observaciones=x.Observaciones,UsuarioId=UsuarioId};db.AfInventarios.Add(inventario);
-  db.AfConteos.AddRange(equipos.Select(e=>new AfConteo{Inventario=inventario,EquipoId=e.Id,UbicacionEsperadaId=e.UbicacionId,CustodioEsperado=e.Responsable?.NombreCompleto}));await db.SaveChangesAsync();await tx.CommitAsync();return inventario.Id;
+  db.AfConteos.AddRange(equipos.Select(e=>new AfConteo{Inventario=inventario,EquipoId=e.Id,UbicacionEsperadaId=e.UbicacionId,CustodioEsperado=e.ResponsableNombre}));await db.SaveChangesAsync();await tx.CommitAsync();return inventario.Id;
  }
  public async Task Contar(int id,string version,ResultadoConteoAf resultado,int? ubicacionId,CondicionEquipo? condicion,string? observacion)
  {
@@ -165,7 +165,7 @@ public partial class ActivoFijoService
    if(await db.AfIncidencias.AnyAsync(i=>i.EquipoId==e.Id&&i.Estado!=EstadoIncidenciaAf.Cerrada))throw new ReglaThException("Cierra las incidencias del equipo antes de aprobar la baja.");
    if(string.IsNullOrWhiteSpace(b.SaneamientoDatos))throw new ReglaThException("Registra el tratamiento de la información y los medios de almacenamiento antes de aprobar la baja.");
    if(await db.AfEventos.AnyAsync(v=>v.EquipoId==e.Id&&v.Estado!=EstadoEventoAf.Cerrado))throw new ReglaThException("Resuelve los eventos de seguridad pendientes antes de aprobar la baja.");
-   var antes=FotoEstado(e);e.Estado=EstadoEquipo.Baja;e.Responsable=null;e.ResponsableId=null;
+   var antes=FotoEstado(e);e.Estado=EstadoEquipo.Baja;e.Responsable=null;e.ResponsableId=null;e.ResponsableGenerico=null;
    foreach(var instalacion in await db.AfInstalaciones.Where(i=>i.EquipoId==e.Id&&!i.Retirada).ToListAsync()){instalacion.Retirada=true;instalacion.FechaRetiro=Hoy;}
    foreach(var plan in await db.AfPlanes.Where(p=>p.EquipoId==e.Id&&p.Activo).ToListAsync())plan.Activo=false;
    Movimiento(e,TipoMovimientoAf.Baja,$"Baja BJ-{b.Id:D6}: {b.Motivo}",antes);

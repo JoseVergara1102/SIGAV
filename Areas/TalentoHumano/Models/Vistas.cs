@@ -25,13 +25,8 @@ public class TurnoEntrada
  [DataType(DataType.DateTime)] public DateTime Inicio {get;set;}
  [DataType(DataType.DateTime)] public DateTime Fin {get;set;}
  [Range(0,1440)] public int DescansoMinutos {get;set;}
- [Required,StringLength(40)] public string Tipo {get;set;}="Jornada";
+ [Required,StringLength(40)] public string Tipo {get;set;}="Jornada"; public int? TipoTurnoId {get;set;}
  [StringLength(300)] public string? Nota {get;set;} public string? Version {get;set;}
-}
-public class CuadroTurnos
-{
- public DateOnly Semana {get;set;} public int? DependenciaId {get;set;}
- public List<ThEmpleado> Empleados {get;set;}=[]; public List<ThTurno> Turnos {get;set;}=[];
 }
 public class AusenciaEntrada
 {

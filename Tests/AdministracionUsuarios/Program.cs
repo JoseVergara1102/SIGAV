@@ -114,6 +114,9 @@ try
         Check(await db.Usuarios.AnyAsync(u=>u.idCliente==inactivoId&&u.estado)&&await db.Usuarios.CountAsync(u=>u.estado&&u.Rol.nombre=="Administrador")==5,"Desactivar un administrador libera cupo para activar otro");
     }
     Check(await db.Usuarios.Where(u=>u.idCliente==normalId).Select(u=>u.FirmaTipo).SingleAsync()=="image/png","Editar sin cargar archivo conserva la firma existente");
+    await using var permiso=await ParametroEliminacion.Permitir(connection);await permiso.Cambiar("N");
+    Check(Denied(await admin.GetAsync("/Usuarios/Eliminar/"+normalId))&&!(await admin.GetStringAsync("/Usuarios")).Contains("/Eliminar/")&&!(await admin.GetStringAsync("/Configuracion/Roles")).Contains("/Eliminar/"),"Con el parámetro en N usuarios y roles no ofrecen eliminar");await permiso.Cambiar("S");
+    Check((await admin.GetStringAsync("/Usuarios")).Contains("/Eliminar/")&&(await admin.GetStringAsync("/Configuracion/Roles")).Contains("/Eliminar/"),"Con el parámetro en S vuelven los botones");
     var borrar=await admin.GetStringAsync("/Usuarios/Eliminar/"+normalId);
     var version=WebUtility.HtmlDecode(Regex.Match(borrar,"name=\"version\"[^>]*value=\"([^\"]*)\"").Groups[1].Value);
     Check((await Submit(admin,"/Usuarios/Eliminar/"+normalId,new(){["id"]=normalId.ToString(),["version"]=version})).StatusCode==HttpStatusCode.Redirect&&!await db.Usuarios.AnyAsync(u=>u.idCliente==normalId),"Administrador elimina una cuenta sin registros vinculados");

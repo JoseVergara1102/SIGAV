@@ -41,3 +41,21 @@ dotnet run --project Tests/BaseNomina -- .
 ```
 
 Carga ajustada a la solicitud de solo activos: 100 contratos activos incorporados, sin contratos inactivos ni pendientes históricos; 140 empleados asociados, de los cuales 40 nuevos y 100 previamente registrados; 263 catálogos nuevos, 2 vigencias y 34.728 registros conservados en 50 categorías. Se retiraron los 41 contratos inactivos de la primera carga y las 44 referencias contractuales inactivas, dejando sus registros anteriores en auditoría. El procedimiento `usp_Nm_ExcluirContratosInactivosOrigen` realiza esta corrección únicamente sobre registros importados, y rechaza retirar contratos con movimientos asociados.
+
+## Lugar de residencia y de nacimiento
+
+`Database/NominaMunicipios.sql` instala `NmMunicipio` (1.121 municipios con código DANE y departamento) y las columnas `MunicipioResidenciaId` y `MunicipioNacimientoId` de `NmEmpleado`. La carga lee la copia local `Sisma_Nomina`, solo de personas con contrato activo y sin liquidar, completa únicamente los campos vacíos y deja auditoría y traza (`ImportarUbicacion`). Puede repetirse sin duplicar ni reemplazar datos:
+
+```powershell
+dotnet run --project SigavCCV.csproj -- --importar-datos-sisma
+```
+
+Resultado del 27/12/2026: 100 personas revisadas y 93 actualizadas. El origen no registra residencia de 7 ni municipio de nacimiento de 18; se completan en **Nómina → Colaboradores → Editar**. EPS, pensión, cesantías, ARL y caja ya estaban cargadas en los 100 contratos y coinciden con el origen. El reporte CSV «Empleados» incluye todos estos datos.
+
+El mismo comando ejecuta `usp_Nm_ImportarAfiliacionesOrigen` (`Database/NominaAfiliacionesOrigen.sql`): completa afiliaciones, unidad funcional y municipio de trabajo del contrato, el cargo de la ficha compartida, y el código oficial y NIT de EPS, fondos, cajas y ARL. Conserva lo ya registrado e informa las diferencias. La hoja de vida de Talento Humano lee estos datos directamente del contrato activo de Nómina.
+
+## Profesión, estudios y datos personales
+
+El mismo comando ejecuta `usp_Nm_ImportarDatosPersonalesOrigen` (`Database/NominaDatosPersonales.sql`): profesión, nivel de estudio, género, estado civil, tipo de sangre, número de hijos y personas a cargo de quienes tienen contrato activo. Completa solo lo vacío y deja auditoría y traza. Las profesiones se cruzan por nombre, porque el origen las repite con códigos distintos; las demás opciones usan el código del origen y se administran en **Nómina → Catálogos y entidades**.
+
+Resultado del 27/12/2026: 100 personas revisadas y 100 actualizadas; 5 no tienen estado civil en el origen. Se editan en **Nómina → Colaboradores** y se consultan en la ficha de Talento Humano. La profesión de Nómina prevalece sobre el texto del perfil de Talento Humano, también al aplicar requisitos de habilitación.

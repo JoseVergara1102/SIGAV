@@ -7,3 +7,4 @@ IF OBJECT_ID(N'dbo.SistemaParametros',N'U') IS NOT NULL AND COL_LENGTH(N'dbo.Sis
 IF OBJECT_ID(N'dbo.SistemaParametros',N'U') IS NOT NULL AND COL_LENGTH(N'dbo.SistemaParametros',N'GenerarUsuariosColaboradores') IS NULL ALTER TABLE dbo.SistemaParametros ADD GenerarUsuariosColaboradores bit NOT NULL CONSTRAINT DF_Parametros_GenerarUsuarios DEFAULT(1);
 IF OBJECT_ID(N'dbo.SistemaParametros',N'U') IS NOT NULL AND COL_LENGTH(N'dbo.SistemaParametros',N'GenerarUsuariosMasivo') IS NULL ALTER TABLE dbo.SistemaParametros ADD GenerarUsuariosMasivo bit NOT NULL CONSTRAINT DF_Parametros_GenerarMasivo DEFAULT(1);
 
+IF OBJECT_ID(N'dbo.SistemaParametros',N'U') IS NOT NULL AND COL_LENGTH(N'dbo.SistemaParametros',N'AdministradorElimina') IS NULL ALTER TABLE dbo.SistemaParametros ADD AdministradorElimina nvarchar(1) NOT NULL CONSTRAINT DF_Parametros_AdministradorElimina DEFAULT(N'N') CONSTRAINT CK_Parametros_AdministradorElimina CHECK(AdministradorElimina IN(N'S',N'N'));

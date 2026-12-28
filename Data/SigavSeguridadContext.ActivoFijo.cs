@@ -13,7 +13,7 @@ public partial class SigavSeguridadContext
  public DbSet<AfControlTecnico> AfControles=>Set<AfControlTecnico>();public DbSet<AfEventoSeguridad> AfEventos=>Set<AfEventoSeguridad>();
  public DbSet<AfRepuesto> AfRepuestos=>Set<AfRepuesto>();public DbSet<AfMovimientoRepuesto> AfMovimientosRepuesto=>Set<AfMovimientoRepuesto>();
  public DbSet<AfContratoServicio> AfContratosServicio=>Set<AfContratoServicio>();public DbSet<AfCoberturaContrato> AfCoberturas=>Set<AfCoberturaContrato>();public DbSet<AfCapacitacionTecnica> AfCapacitacionesTecnicas=>Set<AfCapacitacionTecnica>();
- public DbSet<AfEquipo> AfEquipos=>Set<AfEquipo>();public DbSet<AfCategoria> AfCategorias=>Set<AfCategoria>();public DbSet<AfProveedor> AfProveedores=>Set<AfProveedor>();public DbSet<AfUbicacion> AfUbicaciones=>Set<AfUbicacion>();
+ public DbSet<AfEquipo> AfEquipos=>Set<AfEquipo>();public DbSet<AfCategoria> AfCategorias=>Set<AfCategoria>();public DbSet<AfProveedor> AfProveedores=>Set<AfProveedor>();public DbSet<AfUbicacion> AfUbicaciones=>Set<AfUbicacion>();public DbSet<AfGrupoResponsable> AfGruposResponsables=>Set<AfGrupoResponsable>();
  public DbSet<AfMovimiento> AfMovimientos=>Set<AfMovimiento>();public DbSet<AfComponente> AfComponentes=>Set<AfComponente>();public DbSet<AfPlanMantenimiento> AfPlanes=>Set<AfPlanMantenimiento>();public DbSet<AfMantenimiento> AfMantenimientos=>Set<AfMantenimiento>();
  public DbSet<AfIncidencia> AfIncidencias=>Set<AfIncidencia>();public DbSet<AfLicencia> AfLicencias=>Set<AfLicencia>();public DbSet<AfInstalacion> AfInstalaciones=>Set<AfInstalacion>();public DbSet<AfInventario> AfInventarios=>Set<AfInventario>();public DbSet<AfConteo> AfConteos=>Set<AfConteo>();public DbSet<AfBaja> AfBajas=>Set<AfBaja>();public DbSet<AfAdjunto> AfAdjuntos=>Set<AfAdjunto>();public DbSet<AfImportacion> AfImportaciones=>Set<AfImportacion>();
  private Sigav.Areas.ActivoFijo.Models.EspecialidadAf? EspecialidadConsulta=>Sigav.Services.ActivoFijo.ContextoAf.Resolver(http?.HttpContext);
@@ -42,6 +42,7 @@ public partial class SigavSeguridadContext
   m.Entity<AfEquipo>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Especialidad==EspecialidadConsulta);
   m.Entity<AfProveedor>().Property(e=>e.Especialidad).HasDefaultValue(EspecialidadAf.Sistemas);m.Entity<AfUbicacion>().Property(e=>e.Especialidad).HasDefaultValue(EspecialidadAf.Sistemas);
   m.Entity<AfProveedor>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Especialidad==EspecialidadConsulta);m.Entity<AfUbicacion>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Especialidad==EspecialidadConsulta);
+  m.Entity<AfGrupoResponsable>().HasIndex(e=>new{e.Especialidad,e.Nombre}).IsUnique();m.Entity<AfGrupoResponsable>().Property(e=>e.Especialidad).HasDefaultValue(EspecialidadAf.Sistemas);m.Entity<AfGrupoResponsable>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Especialidad==EspecialidadConsulta);
   m.Entity<AfCategoria>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Especialidad==EspecialidadConsulta);
   m.Entity<AfInventario>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Especialidad==EspecialidadConsulta);
   m.Entity<AfImportacion>().HasQueryFilter(e=>EspecialidadConsulta==null||e.Especialidad==EspecialidadConsulta);

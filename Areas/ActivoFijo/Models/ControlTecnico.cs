@@ -11,6 +11,13 @@ public class AfComprobacion:IRegistroAf
 }
 public class AgendaSistemas
 {
+ public FiltroMantenimientos Filtro{get;set;}=new();
+ /// <summary>mes, semana o lista.</summary>
+ public string Vista{get;set;}="mes";public DateOnly Dia{get;set;}
+ /// <summary>Periodo que resumen los indicadores: el mes, o la semana en la vista semanal.</summary>
+ public DateOnly PeriodoInicio{get;set;}public DateOnly PeriodoFin{get;set;}
+ public List<SeguimientoTecnicoAf> Carga{get;set;}=[];public List<ResponsableMantenimientoAf> Responsables{get;set;}=[];
+ public Dictionary<string,string> Ruta(string vista,DateOnly dia){var r=Filtro.Ruta();r["vista"]=vista;r["dia"]=dia.ToString("yyyy-MM-dd");return r;}
  public Dictionary<EstadoMantenimientoAf,int> EstadosMes{get;set;}=[]; public int TotalVencidas{get;set;} public List<AfMantenimiento> Vencidas{get;set;}=[]; public DateOnly Mes{get;set;}public DateOnly Inicio{get;set;}public DateOnly Fin{get;set;}
  public int? EquipoId{get;set;}public int? UbicacionId{get;set;}public int TotalOrdenes{get;set;}public int TotalPlanes{get;set;}
  public List<AfMantenimiento> Ordenes{get;set;}=[];public List<AfPlanMantenimiento> Planes{get;set;}=[];

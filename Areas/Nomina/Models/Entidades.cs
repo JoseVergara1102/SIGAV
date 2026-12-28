@@ -25,8 +25,20 @@ public class NmCatalogo : IRegistroNm
     [Required, StringLength(30), Display(Name="Código")] public string Codigo { get; set; } = "";
     [Required, StringLength(150)] public string Nombre { get; set; } = "";
     [StringLength(300), Display(Name="Descripción")] public string? Descripcion { get; set; }
+    [StringLength(30), Display(Name="Código oficial")] public string? CodigoExterno { get; set; }
+    [StringLength(20), Display(Name="NIT")] public string? Nit { get; set; }
     public bool Activo { get; set; } = true;
     [Timestamp] public byte[] Version { get; set; } = [];
+}
+
+/// <summary>División política de Colombia por código DANE.</summary>
+public class NmMunicipio
+{
+    public int Id { get; set; }
+    [Required, StringLength(5)] public string Codigo { get; set; } = "";
+    [Required, StringLength(100)] public string Nombre { get; set; } = "";
+    [Required, StringLength(100)] public string Departamento { get; set; } = "";
+    [NotMapped] public string NombreCompleto => Nombre + " · " + Departamento;
 }
 
 public class NmEmpleado : IRegistroNm
@@ -40,7 +52,17 @@ public class NmEmpleado : IRegistroNm
     [EmailAddress, StringLength(150)] public string? Correo { get; set; }
     [StringLength(30), Display(Name="Teléfono")] public string? Telefono { get; set; }
     [StringLength(200), Display(Name="Dirección")] public string? Direccion { get; set; }
+    /// <summary>Nombre del municipio de residencia; lo mantiene el procedimiento de guardado.</summary>
     [StringLength(100)] public string? Municipio { get; set; }
+    [Display(Name="Municipio de nacimiento")] public int? MunicipioNacimientoId { get; set; } public NmMunicipio? MunicipioNacimiento { get; set; }
+    [Display(Name="Municipio de residencia")] public int? MunicipioResidenciaId { get; set; } public NmMunicipio? MunicipioResidencia { get; set; }
+    [Display(Name="Profesión")] public int? ProfesionId { get; set; } public NmCatalogo? Profesion { get; set; }
+    [Display(Name="Nivel de estudio")] public int? NivelEstudioId { get; set; } public NmCatalogo? NivelEstudio { get; set; }
+    [Display(Name="Género")] public int? GeneroId { get; set; } public NmCatalogo? Genero { get; set; }
+    [Display(Name="Estado civil")] public int? EstadoCivilId { get; set; } public NmCatalogo? EstadoCivil { get; set; }
+    [Display(Name="Tipo de sangre")] public int? TipoSangreId { get; set; } public NmCatalogo? TipoSangre { get; set; }
+    [Range(0,30), Display(Name="Número de hijos")] public int? NumeroHijos { get; set; }
+    [Range(0,30), Display(Name="Personas a cargo")] public int? PersonasACargo { get; set; }
     public bool Activo { get; set; } = true;
     [NotMapped] public string NombreCompleto => Nombres + " " + Apellidos;
     [Timestamp] public byte[] Version { get; set; } = [];
@@ -74,6 +96,7 @@ public class NmContrato : IRegistroNm
     [Required, StringLength(20), Display(Name="Tipo de salario")] public string TipoSalario { get; set; } = "Ordinario";
     [Required, StringLength(20)] public string Periodicidad { get; set; } = "Mensual";
     [Range(typeof(decimal),"0.01","744",ParseLimitsInInvariantCulture=true,ConvertValueInInvariantCulture=true), Display(Name="Horas pactadas por mes")] public decimal HorasMes { get; set; }
+    [Display(Name="Municipio de trabajo")] public int? MunicipioId { get; set; } public NmMunicipio? Municipio { get; set; }
     [Display(Name="EPS")] public int? EpsId { get; set; } public NmCatalogo? Eps { get; set; }
     [Display(Name="Fondo de pensiones")] public int? PensionId { get; set; } public NmCatalogo? Pension { get; set; }
     [Display(Name="Fondo de cesantías")] public int? CesantiasId { get; set; } public NmCatalogo? Cesantias { get; set; }

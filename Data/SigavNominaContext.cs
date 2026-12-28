@@ -7,6 +7,7 @@ public class SigavNominaContext(DbContextOptions<SigavNominaContext> options) : 
 {
     public DbSet<NmEmpresa> Empresas => Set<NmEmpresa>();
     public DbSet<NmCatalogo> Catalogos => Set<NmCatalogo>();
+    public DbSet<NmMunicipio> Municipios => Set<NmMunicipio>();
     public DbSet<NmEmpleado> Empleados => Set<NmEmpleado>();
     public DbSet<NmContrato> Contratos => Set<NmContrato>();
     public DbSet<NmPeriodo> Periodos => Set<NmPeriodo>();
@@ -17,10 +18,11 @@ public class SigavNominaContext(DbContextOptions<SigavNominaContext> options) : 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.AddInterceptors(ConsultasSistemaInterceptor.Instancia);
     protected override void OnModelCreating(ModelBuilder m)
     {
-        foreach(var tipo in new[]{typeof(NmEmpresa),typeof(NmCatalogo),typeof(NmEmpleado),typeof(NmContrato),typeof(NmPeriodo),typeof(NmConcepto),typeof(NmNovedad),typeof(NmParametroAnual),typeof(NmAuditoria)}) m.Entity(tipo).ToTable(tipo.Name);
+        foreach(var tipo in new[]{typeof(NmEmpresa),typeof(NmCatalogo),typeof(NmMunicipio),typeof(NmEmpleado),typeof(NmContrato),typeof(NmPeriodo),typeof(NmConcepto),typeof(NmNovedad),typeof(NmParametroAnual),typeof(NmAuditoria)}) m.Entity(tipo).ToTable(tipo.Name);
         m.Entity<NmEmpresa>().HasIndex(x=>x.Nit).IsUnique();
         m.Entity<NmEmpresa>().ToView("vw_Nm_Empresa");
         m.Entity<NmCatalogo>().HasIndex(x=>new{x.Tipo,x.Codigo}).IsUnique();
+        m.Entity<NmMunicipio>().HasIndex(x=>x.Codigo).IsUnique();
         m.Entity<NmEmpleado>().HasIndex(x=>new{x.TipoIdentificacion,x.Identificacion}).IsUnique();
         m.Entity<NmContrato>().HasIndex(x=>new{x.EmpresaId,x.Numero}).IsUnique();
         m.Entity<NmPeriodo>().HasIndex(x=>new{x.EmpresaId,x.Codigo}).IsUnique();

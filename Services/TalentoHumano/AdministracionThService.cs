@@ -23,7 +23,17 @@ public partial class AdministracionThService(SigavSeguridadContext db,Navegacion
   new("ThRutaInduccion","Rutas de inducción",typeof(ThRutaInduccion)),new("ThPasoInduccion","Contenido de inducción",typeof(ThPasoInduccion)),new("ThAsignacionInduccion","Asignaciones de inducción",typeof(ThAsignacionInduccion)),new("ThProgresoInduccion","Avances de inducción",typeof(ThProgresoInduccion)),
   new("ThEleccion","Elecciones",typeof(ThEleccion)),new("ThPostulacion","Postulaciones",typeof(ThPostulacion)),new("ThVoto","Participaciones en elecciones",typeof(ThVoto)),
   new("ThVacante","Vacantes",typeof(ThVacante)),new("ThCandidato","Candidatos",typeof(ThCandidato)),new("ThMovimientoCandidato","Seguimiento de candidatos",typeof(ThMovimientoCandidato)),new("ThImportacion","Importaciones",typeof(ThImportacion)),new("ThParametros","Parámetros de alertas",typeof(ThParametros))];
- private Type Tipo(string clave)=>Tipos.SingleOrDefault(t=>t.Clave==clave)?.Entidad??throw new ReglaThException("Tipo de registro no disponible.");
+ /// <summary>Registros que se corrigen en su propia pantalla; aquí el Administrador únicamente los elimina.</summary>
+ public static readonly TipoAdministracionTh[] SoloEliminar=[
+  new("ThPerfilColaborador","Perfiles ampliados",typeof(ThPerfilColaborador)),new("ThTrayectoriaColaborador","Trayectoria de colaboradores",typeof(ThTrayectoriaColaborador)),
+  new("ThSalario","Salarios vigentes",typeof(ThSalario)),new("ThCambioSalario","Historial salarial",typeof(ThCambioSalario)),
+  new("ThRequisitoPersonal","Requisitos por cargo y servicio",typeof(ThRequisitoPersonal)),new("ThVerificacionPersonal","Verificaciones de requisitos",typeof(ThVerificacionPersonal)),
+  new("ThGestionIntegral","Registros de gestión integral",typeof(ThGestionIntegral)),new("ThSeguimientoIntegral","Actuaciones de gestión integral",typeof(ThSeguimientoIntegral)),new("ThEvidenciaIntegral","Evidencias de gestión integral",typeof(ThEvidenciaIntegral)),
+  new("ThGrupoTurno","Grupos de turnos",typeof(ThGrupoTurno)),new("ThServicioTurno","Servicios asignados a grupos de turnos",typeof(ThServicioTurno)),new("ThTipoTurno","Tipos de turno",typeof(ThTipoTurno)),
+  new("ThComunicacion","Comunicaciones por correo",typeof(ThComunicacion)),new("ThComunicacionDestino","Destinatarios de comunicaciones",typeof(ThComunicacionDestino)),new("ThCertificadoEnvio","Envíos por correo del certificado",typeof(ThCertificadoEnvio))];
+ public static readonly TipoAdministracionTh[] Eliminables=[..Tipos,..SoloEliminar];
+ private Type Tipo(string clave)=>Eliminables.SingleOrDefault(t=>t.Clave==clave)?.Entidad??throw new ReglaThException("Tipo de registro no disponible.");
+ private static void ExigirEditable(string clave){if(!Tipos.Any(t=>t.Clave==clave))throw new ReglaThException("Este registro se corrige desde su propia pantalla.");}
  private IEntityType Meta(Type t)=>db.Model.FindEntityType(t)??throw new ReglaThException("Registro no disponible.");
  private object Id(Type t,string id){try{return Meta(t).FindPrimaryKey()!.Properties.Single().ClrType==typeof(Guid)?Guid.Parse(id):int.Parse(id,CultureInfo.InvariantCulture);}catch(Exception ex)when(ex is FormatException or OverflowException or ArgumentException){throw new ReglaThException("Identificador inválido.");}}
  private string IdTexto(object x)=>Texto(Meta(x.GetType()).FindPrimaryKey()!.Properties.Single().PropertyInfo!.GetValue(x));
@@ -38,8 +48,8 @@ public partial class AdministracionThService(SigavSeguridadContext db,Navegacion
  {
   if(x is ThEmpleado e)return e.NumeroIdentificacion+" · "+e.NombreCompleto;
   if(x is ThVoto)return "Participación registrada";
-  var nombre=string.Join(" · ",new[]{"Nombre","Titulo","Numero","Referencia","Entidad","Texto","Tipo","Comentario","Observacion","NombreArchivo"}.Select(n=>x.GetType().GetProperty(n)?.GetValue(x)?.ToString()).Where(s=>!string.IsNullOrWhiteSpace(s)).Take(2));
-  return nombre.Length==0?Tipos.FirstOrDefault(t=>t.Entidad==x.GetType())?.Nombre+" #"+IdTexto(x):nombre;
+  var nombre=string.Join(" · ",new[]{"Nombre","Titulo","Numero","Referencia","Entidad","Texto","Tipo","Comentario","Observacion","NombreArchivo","Asunto","Destinatario","NombreOriginal"}.Select(n=>x.GetType().GetProperty(n)?.GetValue(x)?.ToString()).Where(s=>!string.IsNullOrWhiteSpace(s)).Take(2));
+  return nombre.Length==0?Eliminables.FirstOrDefault(t=>t.Entidad==x.GetType())?.Nombre+" #"+IdTexto(x):nombre;
  }
  private Task<List<object>> Consultar(Type t,Dictionary<string,object?>? condiciones=null,string? q=null,int salto=0,int limite=20001)=>(Task<List<object>>)GetType().GetMethod(nameof(ConsultarGenerico),BindingFlags.NonPublic|BindingFlags.Instance)!.MakeGenericMethod(t).Invoke(this,[condiciones,q,salto,limite])!;
  private async Task<List<object>> ConsultarGenerico<T>(Dictionary<string,object?>? condiciones,string? q,int salto,int limite)where T:class
@@ -49,7 +59,7 @@ public partial class AdministracionThService(SigavSeguridadContext db,Navegacion
   if(filtro!=null)consulta=consulta.Where(Expression.Lambda<Func<T,bool>>(filtro,p));
   foreach(var termino in (q??"").Trim().Split(' ',StringSplitOptions.RemoveEmptyEntries).Take(6))
   {
-   Expression? contiene=null;foreach(var campo in new[]{"Codigo","Numero","NumeroIdentificacion","Nombres","Apellidos","Nombre","Titulo","Texto","Referencia","Entidad","Tipo","Comentario","Observacion","NombreArchivo","usuario","Empleado.Nombres","Empleado.Apellidos","Empleado.NumeroIdentificacion","Evaluacion.Titulo","Ruta.Titulo","Vacante.Titulo","Candidato.Nombre","Asignacion.Empleado.Nombres","Asignacion.Empleado.Apellidos","Asignacion.Empleado.NumeroIdentificacion"})
+   Expression? contiene=null;foreach(var campo in new[]{"Codigo","Numero","NumeroIdentificacion","Nombres","Apellidos","Nombre","Titulo","Texto","Referencia","Entidad","Tipo","Comentario","Observacion","NombreArchivo","Asunto","Destinatario","NombreOriginal","usuario","Empleado.Nombres","Empleado.Apellidos","Empleado.NumeroIdentificacion","Evaluacion.Titulo","Ruta.Titulo","Vacante.Titulo","Candidato.Nombre","Asignacion.Empleado.Nombres","Asignacion.Empleado.Apellidos","Asignacion.Empleado.NumeroIdentificacion"})
    {
     Expression miembro=p;IEntityType? entidad=Meta(typeof(T));var partes=campo.Split('.');foreach(var parteNombre in partes[..^1]){var navegacion=entidad?.FindNavigation(parteNombre);if(navegacion==null){entidad=null;break;}miembro=Expression.Property(miembro,parteNombre);entidad=navegacion.TargetEntityType;}if(entidad?.FindProperty(partes[^1])?.ClrType!=typeof(string))continue;miembro=Expression.Property(miembro,partes[^1]);var parte=Expression.AndAlso(Expression.NotEqual(miembro,Expression.Constant(null,typeof(string))),Expression.Call(miembro,nameof(string.Contains),Type.EmptyTypes,Expression.Constant(termino)));contiene=contiene==null?parte:Expression.OrElse(contiene,parte);
    }
@@ -90,19 +100,19 @@ public partial class AdministracionThService(SigavSeguridadContext db,Navegacion
  private string NombreRelacionado(object x)=>x is Sigav.Models.Usuario u?u.usuario+" · "+u.nombre:x is Sigav.Models.TipoIdentificacion i?i.codigo+" · "+i.nombre:Nombre(x)+" · ID "+IdTexto(x);
  public async Task<RegistroAdministracionTh> Ficha(string tipo,string id,bool eliminar=false)
  {
-  var x=await Buscar(tipo,id);var ficha=new RegistroAdministracionTh{Tipo=tipo,Id=id,Nombre=Nombre(x),Codigo=Codigo(x),Huella=Huella(x),ArchivoActual=(x as ThDocumento)?.NombreOriginal,FirmaActual=x switch{ThCertificado c when c.FirmaImagen!=null=>"data:"+c.FirmaTipo+";base64,"+Convert.ToBase64String(c.FirmaImagen),ThEmpleado e when e.FirmaImagen!=null=>"data:"+e.FirmaTipo+";base64,"+Convert.ToBase64String(e.FirmaImagen),_=>null}};
+  if(!eliminar)ExigirEditable(tipo);var x=await Buscar(tipo,id);var ficha=new RegistroAdministracionTh{Tipo=tipo,Id=id,Nombre=Nombre(x),Codigo=Codigo(x),Huella=Huella(x),ArchivoActual=(x as ThDocumento)?.NombreOriginal,FirmaActual=x switch{ThCertificado c when c.FirmaImagen!=null=>"data:"+c.FirmaTipo+";base64,"+Convert.ToBase64String(c.FirmaImagen),ThEmpleado e when e.FirmaImagen!=null=>"data:"+e.FirmaTipo+";base64,"+Convert.ToBase64String(e.FirmaImagen),_=>null}};
   foreach(var p in Propiedades(x).Where(p=>Editable(x.GetType(),p)).OrderBy(p=>p.Name=="UsuarioId"?200:OrdenCampo(p.Name)))
   {
    var t=Nullable.GetUnderlyingType(p.ClrType)??p.ClrType;var fk=Relacion(x.GetType(),p.Name);var requerido=!p.IsNullable||p.PropertyInfo!.GetCustomAttribute<RequiredAttribute>()!=null;
    var estadosSolicitud=x is ThSolicitudDocumento&&p.Name=="Estado";
    ficha.Campos.Add(new(p.Name,Etiqueta(p.Name),Texto(p.PropertyInfo!.GetValue(x)),fk!=null?"relacion":t.IsEnum||estadosSolicitud?"select":t==typeof(bool)?"bool":t==typeof(DateOnly)?"date":t==typeof(DateTimeOffset)?"datetime-local":t==typeof(string)?"text":"number",requerido,p.GetMaxLength()??p.PropertyInfo.GetCustomAttribute<StringLengthAttribute>()?.MaximumLength,t.IsEnum?Enum.GetNames(t):estadosSolicitud?["Pendiente","Atendida","Rechazada","Anulada"]:[],fk==null?null:await TextoRelacion(x,p)));
   }
-  if(eliminar){var plan=await Plan(x);ficha.Eliminaciones=plan.Registros.GroupBy(r=>Tipos.Single(t=>t.Entidad==r.GetType()).Nombre).ToDictionary(g=>g.Key,g=>g.Count());ficha.Desvinculaciones=plan.Efectos;ficha.Huella=plan.Huella;ficha.TipoReemplazo=plan.Reemplazo;}
+  if(eliminar){var plan=await Plan(x);ficha.Eliminaciones=plan.Registros.GroupBy(NombreTipo).ToDictionary(g=>g.Key,g=>g.Count());ficha.Desvinculaciones=plan.Efectos;ficha.Huella=plan.Huella;ficha.TipoReemplazo=plan.Reemplazo;}
   return ficha;
  }
  public async Task<object> BuscarRelacion(string tipo,string id,string campo,string? q,int pagina,int? tipoIdentificacionId,string? numeroIdentificacion)
  {
-  var raiz=await Buscar(tipo,id);var p=Meta(raiz.GetType()).FindProperty(campo);if(p==null||!Editable(raiz.GetType(),p))throw new ReglaThException("Campo no disponible.");var fk=Relacion(raiz.GetType(),campo)??throw new ReglaThException("El campo no es una asociación.");var t=fk.PrincipalEntityType.ClrType;
+  ExigirEditable(tipo);var raiz=await Buscar(tipo,id);var p=Meta(raiz.GetType()).FindProperty(campo);if(p==null||!Editable(raiz.GetType(),p))throw new ReglaThException("Campo no disponible.");var fk=Relacion(raiz.GetType(),campo)??throw new ReglaThException("El campo no es una asociación.");var t=fk.PrincipalEntityType.ClrType;
   if((q??"").Length>100)throw new ReglaThException("La búsqueda admite hasta 100 caracteres.");pagina=Math.Clamp(pagina,1,10000);
   Dictionary<string,object?>? condiciones=null;
   if(t==typeof(Sigav.Models.Usuario))
@@ -118,7 +128,7 @@ public partial class AdministracionThService(SigavSeguridadContext db,Navegacion
  }
  public async Task Guardar(string tipo,string id,string huella,Dictionary<string,string> valores,IFormFile? archivo,IFormFile? firma,string? respuestaInduccion)
  {
-  ThDocumento? nuevo=null;ThDocumento? anterior=null;
+  ExigirEditable(tipo);ThDocumento? nuevo=null;ThDocumento? anterior=null;
   try
   {
    await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);var x=await Buscar(tipo,id);if(Huella(x)!=huella)throw new ReglaThException("El registro cambió. Recarga antes de guardar.");
@@ -149,7 +159,7 @@ public partial class AdministracionThService(SigavSeguridadContext db,Navegacion
  private void RetirarArchivo(ThDocumento documento){try{archivos.Descartar(documento);}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){logger.LogError(ex,"No fue posible retirar el archivo privado del registro eliminado o reemplazado.");}}
  private void AuditarAuxiliares(object x,string operacion)
  {
-  if(x is IRegistroTh or Sede or Dependencia)return;
+  if(x is IRegistroTh or Sede or Dependencia or Sigav.Areas.Tickets.Models.TkGestionLaboral)return;
   db.Auditoria.Add(new(){Fecha=RelojTh.Ahora,Usuario=contexto.HttpContext?.User.Identity?.Name??nav.UsuarioId.ToString(),Entidad=x is ThVoto?"Votacion":x.GetType().Name,Operacion=operacion,Registro=x is ThVoto voto?voto.EleccionId.ToString():IdTexto(x),Despues=x is ThVoto?"Participación administrada; contenido del voto omitido.":"Registro administrado por Administrador."});
  }
 }

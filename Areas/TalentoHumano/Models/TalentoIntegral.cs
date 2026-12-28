@@ -80,6 +80,8 @@ public class FichaIntegralTh
 {
  public bool PuedeConsultarSalario{get;set;}public ThSalario? Salario{get;set;}
  public ThEmpleado Empleado{get;set;}=null!;public ThPerfilColaborador Perfil{get;set;}=new();public bool EsPortal{get;set;}
+ /// <summary>Contrato activo en Nómina: manda sobre las afiliaciones escritas a mano en el perfil.</summary>
+ public Sigav.Areas.Nomina.Models.NmContrato? Nomina{get;set;}public Sigav.Areas.Nomina.Models.NmEmpleado? Persona{get;set;}
  public List<ThTrayectoriaColaborador> Trayectoria{get;set;}=[];public List<ThContrato> Contratos{get;set;}=[];
  public List<ThDocumento> Documentos{get;set;}=[];public List<ThAsignacionInduccion> Inducciones{get;set;}=[];
  public List<ThVacacion> Vacaciones{get;set;}=[];public List<ThTurno> Turnos{get;set;}=[];public List<CeldaCumplimientoTh> Cumplimiento{get;set;}=[];

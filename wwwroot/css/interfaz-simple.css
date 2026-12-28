@@ -139,10 +139,13 @@ html body .executive-dashboard .dashboard-hero .dashboard-hero-copy .dashboard-h
 
 /* Recordatorio de notificaciones con varios días sin leer */
 .avisos-atrasados{position:fixed;right:24px;bottom:24px;z-index:900;width:min(340px,calc(100vw - 32px));max-height:min(60dvh,460px);overflow-y:auto;padding:14px 16px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--warn,#d9952b);border-radius:12px;box-shadow:0 10px 30px #0003}
-/* Parpadea una vez por segundo; se detiene al pasar el cursor o usar el teclado para poder leer y abrir */
-.avisos-atrasados{animation:aviso-parpadeo 1s ease-in-out infinite}
-.avisos-atrasados:is(:hover,:focus-within){animation:none}
-@keyframes aviso-parpadeo{50%{background-color:#ff8f3f;box-shadow:0 0 0 7px #ff8f3f73,0 12px 34px #0006}}
+/* Pulso suave del borde y la campana; se detiene al pasar el cursor o usar el teclado */
+.avisos-atrasados{animation:aviso-entrada .35s ease-out,aviso-pulso 2.4s ease-in-out .35s infinite}
+.avisos-atrasados:is(:hover,:focus-within),.avisos-atrasados:is(:hover,:focus-within) .avisos-atrasados-icono{animation:none}
+@keyframes aviso-entrada{from{opacity:0;transform:translateY(14px)}}
+@keyframes aviso-pulso{50%{border-color:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 20%,transparent),0 16px 40px #0004}}
+@keyframes aviso-campana{0%,20%,100%{transform:none}5%,15%{transform:rotate(12deg)}10%{transform:rotate(-12deg)}}
+@media(prefers-reduced-motion:reduce){.avisos-atrasados,.avisos-atrasados-icono{animation:none!important}}
 .avisos-atrasados[hidden],.avisos-atrasados [hidden]{display:none}
 .avisos-atrasados-titulo{display:flex;align-items:center;gap:8px;font-size:13px}
 .avisos-atrasados-titulo strong{flex:1}
@@ -166,13 +169,23 @@ body:has(.avisos-atrasados:not([hidden])) .workspace-inner{padding-bottom:min(60
 @media(max-width:640px){body:has(.avisos-atrasados:not([hidden])) .workspace-inner{padding-bottom:200px}}
 @media print{.avisos-atrasados{display:none}}
 
-/* Color propio, igual en tema claro y oscuro, para distinguirlo de las tarjetas de la página */
-.avisos-atrasados{--ink:#2a1a00;--muted:#4a3200;--line:#2a1a0040;background:#ffc93c;color:var(--ink);border:2px solid #b45309;box-shadow:0 0 0 3px #ffc93c59,0 12px 34px #0006}
-.avisos-atrasados-titulo .badge{background:#2a1a00;color:#ffc93c}
-.avisos-atrasados :is(.icon-button,.btn-link,.btn-link:hover,article>a){color:#2a1a00}
-.avisos-atrasados .icon-button:hover{background:#2a1a0022}
-.avisos-atrasados .text-danger{color:#8b0f0f!important}
-.avisos-atrasados :focus-visible{outline:2px solid #2a1a00;outline-offset:2px}
+/* Panel translúcido con los colores del sistema; el ámbar solo señala que hay algo pendiente */
+.avisos-atrasados{width:min(370px,calc(100vw - 32px));max-height:min(72dvh,480px);padding:16px;border:1px solid var(--warn-line);border-radius:14px;background:color-mix(in srgb,var(--surface) 95%,transparent);box-shadow:0 16px 40px #0003;scrollbar-width:thin}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.avisos-atrasados{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}}
+.avisos-atrasados-icono{display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);animation:aviso-campana 2.4s ease-in-out infinite}
+.avisos-atrasados-titulo>div{flex:1;min-width:0}
+.avisos-atrasados-titulo :is(strong,small){display:block}
+.avisos-atrasados-titulo strong{font-size:14px}
+.avisos-atrasados-titulo .badge{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);font-size:12px}
+.avisos-atrasados article{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:10px;background:color-mix(in srgb,var(--surface-soft) 70%,transparent)}
+.avisos-atrasados small,.avisos-atrasados-mas{color:color-mix(in srgb,var(--ink) 78%,var(--muted))}
+.avisos-atrasados-pie{margin-top:6px}
+.avisos-atrasados-pie>small{flex:1;color:var(--warn);font-weight:600}
+.avisos-atrasados-pie .btn-link{color:var(--accent);font-weight:600;text-decoration:none}
+.avisos-atrasados-pie .btn-link:hover{text-decoration:underline}
+.avisos-atrasados-pie>a{margin-right:8px}
+.avisos-atrasados-mas{margin-top:10px;text-align:center}
+.avisos-atrasados :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* Mi perfil */
 .perfil-cabecera{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}

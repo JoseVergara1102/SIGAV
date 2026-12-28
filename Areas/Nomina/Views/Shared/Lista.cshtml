@@ -4,6 +4,7 @@
 @{
     ViewData["Title"]=Model.Titulo;
     var controlador=ViewContext.RouteData.Values["controller"]?.ToString();
+    var entidad=controlador switch{"Periodos"=>"NmPeriodo","Novedades"=>"NmNovedad","Contratos"=>"NmContrato","Catalogos"=>"NmCatalogo","Conceptos"=>"NmConcepto","Parametros"=>"NmParametroAnual",_=>null};var actual=Context.Request.Path+Context.Request.QueryString;
     var codigo="nom."+CatalogoNomina.Accesos.First(a=>a.Controlador==controlador).Codigo;
     var crear=await Nav.PuedeAsync(codigo,Sigav.Models.Navegacion.AccionPermiso.Crear);
     var editar=await Nav.PuedeAsync(codigo,Sigav.Models.Navegacion.AccionPermiso.Editar);
@@ -12,6 +13,7 @@
 
 <div class="page-heading nm-page-heading"><div><div class="eyebrow">NÓMINA · GESTIÓN</div><h1>@Model.Titulo</h1><p>@Model.Descripcion</p></div><div class="th-actions">@if(controlador=="Periodos"){<a class="btn btn-outline-primary" asp-controller="Liquidaciones" asp-action="Index">Liquidación del mes</a>}@if(crear){<a class="btn btn-primary" asp-action="Registrar" asp-route-tipo="@Model.Tipo"><partial name="_Icon" model='@("plus")'/> Crear registro</a>}</div></div>
 <partial name="_Mensajes" />
+@if(controlador is "Contratos" or "Parametros"&&await Nav.PuedeAsync("nom.contratos")){<div class="nm-section-heading"><span class="text-muted">Sube en un solo paso los contratos que quedan bajo el mínimo del nuevo año</span><a class="btn btn-outline-primary" asp-controller="SalarioMinimo" asp-action="Index">Ajuste al salario mínimo</a></div>}
 @if(controlador=="Parametros"){<div class="nm-section-heading"><span class="text-muted">Valores y tratamiento del régimen privado</span><a class="btn btn-outline-primary" asp-controller="Normativa" asp-action="Index">Normativa y vigencias 2027</a></div>}
 @if(controlador=="Catalogos"){
     <div class="nm-catalogs" aria-label="Catálogos de nómina">@foreach(var tipo in CatalogoNomina.Catalogos){<a class="@(tipo.Codigo==(Model.Tipo??"cargos")?"is-selected":"")" asp-action="Index" asp-route-tipo="@tipo.Codigo">@tipo.Nombre</a>}</div>
@@ -22,6 +24,7 @@
 @foreach(var fila in Model.Filas){<tr>@for(var i=0;i<fila.Valores.Length;i++){var valor=fila.Valores[i];<td>@if(Model.Columnas[i]=="Estado"){<span class="nm-status @(valor is "Activo" or "Abierto"?"is-success":valor is "Inactivo" or "Cerrado"?"is-muted":"is-pending")">@valor</span>}else if(i==0){<strong class="nm-cell-title">@valor</strong>}else{@valor}</td>}<td><div class="nm-row-actions">
 @if(editar&&(fila.Estado==null||fila.Estado=="Borrador")){<a class="btn btn-sm btn-outline-secondary" asp-action="Editar" asp-route-id="@fila.Id">Editar</a>}
 @if(aprobar&&fila.Estado!=null){var operacion=fila.Estado=="Borrador"?"abrir":fila.Estado=="Abierto"?"bloquear":"reabrir";<form asp-action="Cambiar" method="post" data-confirm="¿Confirmas el cambio de estado de este periodo?"><input type="hidden" name="id" value="@fila.Id"/><input type="hidden" name="version" value="@Convert.ToBase64String(fila.Version)"/><input type="hidden" name="operacion" value="@operacion"/><button class="btn btn-sm btn-outline-primary" type="submit">@(operacion=="abrir"?"Abrir captura":operacion=="bloquear"?"Bloquear captura":"Reabrir captura")</button></form>}
+@if(entidad!=null){<partial name="_Eliminar" model='@(new EliminarNm(entidad,fila.Id,fila.Version,fila.Valores[0],actual,controlador=="Periodos"?"También se borran sus novedades, días, bases y cálculos.":null))'/>}
 </div></td></tr>}
 </tbody></table></div>@if(Model.Filas.Count==0){<div class="nm-empty"><partial name="_Icon" model='@("folder")'/><h2>No hay registros para mostrar</h2><p>Ajusta los filtros o crea el primer registro para continuar.</p></div>}
 <footer class="nm-pagination"><span>@(Model.Total==0?0:(Model.Pagina-1)*15+1)–@Math.Min(Model.Pagina*15,Model.Total) de @Model.Total registros</span><div>@if(Model.Pagina>1){<a class="btn btn-sm btn-outline-secondary" asp-route-tipo="@Model.Tipo" asp-route-q="@Model.Q" asp-route-estado="@Model.Estado" asp-route-pagina="@(Model.Pagina-1)">Anterior</a>}<span>Página @Model.Pagina</span>@if(Model.Pagina*15<Model.Total){<a class="btn btn-sm btn-outline-secondary" asp-route-tipo="@Model.Tipo" asp-route-q="@Model.Q" asp-route-estado="@Model.Estado" asp-route-pagina="@(Model.Pagina+1)">Siguiente</a>}</div></footer></section>

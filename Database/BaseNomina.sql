@@ -19,6 +19,8 @@ CREATE TABLE [NmCatalogo] (
     [Codigo] nvarchar(30) NOT NULL,
     [Nombre] nvarchar(150) NOT NULL,
     [Descripcion] nvarchar(300) NULL,
+    [CodigoExterno] nvarchar(30) NULL,
+    [Nit] nvarchar(20) NULL,
     [Activo] bit NOT NULL,
     [Version] rowversion NOT NULL,
     CONSTRAINT [PK_NmCatalogo] PRIMARY KEY ([Id])
@@ -40,23 +42,6 @@ CREATE TABLE [NmConcepto] (
     CONSTRAINT [PK_NmConcepto] PRIMARY KEY ([Id])
 );
 END;
-IF OBJECT_ID(N'dbo.NmEmpleado',N'U') IS NULL BEGIN
-CREATE TABLE [NmEmpleado] (
-    [Id] int NOT NULL IDENTITY,
-    [TipoIdentificacion] nvarchar(10) NOT NULL,
-    [Identificacion] nvarchar(30) NOT NULL,
-    [Nombres] nvarchar(100) NOT NULL,
-    [Apellidos] nvarchar(100) NOT NULL,
-    [Nacimiento] date NULL,
-    [Correo] nvarchar(150) NULL,
-    [Telefono] nvarchar(30) NULL,
-    [Direccion] nvarchar(200) NULL,
-    [Municipio] nvarchar(100) NULL,
-    [Activo] bit NOT NULL,
-    [Version] rowversion NOT NULL,
-    CONSTRAINT [PK_NmEmpleado] PRIMARY KEY ([Id])
-);
-END;
 IF OBJECT_ID(N'dbo.NmEmpresa',N'U') IS NULL BEGIN
 CREATE TABLE [NmEmpresa] (
     [Id] int NOT NULL IDENTITY,
@@ -71,13 +56,22 @@ CREATE TABLE [NmEmpresa] (
     CONSTRAINT [PK_NmEmpresa] PRIMARY KEY ([Id])
 );
 END;
+IF OBJECT_ID(N'dbo.NmMunicipio',N'U') IS NULL BEGIN
+CREATE TABLE [NmMunicipio] (
+    [Id] int NOT NULL IDENTITY,
+    [Codigo] nvarchar(5) NOT NULL,
+    [Nombre] nvarchar(100) NOT NULL,
+    [Departamento] nvarchar(100) NOT NULL,
+    CONSTRAINT [PK_NmMunicipio] PRIMARY KEY ([Id])
+);
+END;
 IF OBJECT_ID(N'dbo.NmParametroAnual',N'U') IS NULL BEGIN
 CREATE TABLE [NmParametroAnual] (
     [Id] int NOT NULL IDENTITY,
     [Anio] int NOT NULL,
     [SalarioMinimo] decimal(18,4) NOT NULL,
     [AuxilioTransporte] decimal(18,4) NOT NULL,
-    [Uvt] decimal(18,4) NOT NULL,
+    [Uvt] decimal(18,4) NULL,
     [SaludEmpleado] decimal(18,4) NOT NULL,
     [SaludEmpleador] decimal(18,4) NOT NULL,
     [PensionEmpleado] decimal(18,4) NOT NULL,
@@ -85,6 +79,58 @@ CREATE TABLE [NmParametroAnual] (
     [Fuente] nvarchar(500) NOT NULL,
     [Version] rowversion NOT NULL,
     CONSTRAINT [PK_NmParametroAnual] PRIMARY KEY ([Id])
+);
+END;
+IF OBJECT_ID(N'dbo.NmPeriodo',N'U') IS NULL BEGIN
+CREATE TABLE [NmPeriodo] (
+    [Id] int NOT NULL IDENTITY,
+    [EmpresaId] int NOT NULL,
+    [Codigo] nvarchar(40) NOT NULL,
+    [Nombre] nvarchar(120) NOT NULL,
+    [Periodicidad] nvarchar(20) NOT NULL,
+    [GrupoId] int NULL,
+    [Inicio] date NOT NULL,
+    [Fin] date NOT NULL,
+    [Pago] date NOT NULL,
+    [Estado] nvarchar(20) NOT NULL,
+    [Version] rowversion NOT NULL,
+    CONSTRAINT [PK_NmPeriodo] PRIMARY KEY ([Id]),
+    CONSTRAINT [CK_NmPeriodo_Fechas] CHECK ([Fin]>=[Inicio] AND [Pago]>=[Fin]),
+    CONSTRAINT [FK_NmPeriodo_NmCatalogo_GrupoId] FOREIGN KEY ([GrupoId]) REFERENCES [NmCatalogo] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NmPeriodo_NmEmpresa_EmpresaId] FOREIGN KEY ([EmpresaId]) REFERENCES [NmEmpresa] ([Id]) ON DELETE NO ACTION
+);
+END;
+IF OBJECT_ID(N'dbo.NmEmpleado',N'U') IS NULL BEGIN
+CREATE TABLE [NmEmpleado] (
+    [Id] int NOT NULL IDENTITY,
+    [TipoIdentificacion] nvarchar(10) NOT NULL,
+    [Identificacion] nvarchar(30) NOT NULL,
+    [Nombres] nvarchar(100) NOT NULL,
+    [Apellidos] nvarchar(100) NOT NULL,
+    [Nacimiento] date NULL,
+    [Correo] nvarchar(150) NULL,
+    [Telefono] nvarchar(30) NULL,
+    [Direccion] nvarchar(200) NULL,
+    [Municipio] nvarchar(100) NULL,
+    [MunicipioNacimientoId] int NULL,
+    [MunicipioResidenciaId] int NULL,
+    [ProfesionId] int NULL,
+    [NivelEstudioId] int NULL,
+    [GeneroId] int NULL,
+    [EstadoCivilId] int NULL,
+    [TipoSangreId] int NULL,
+    [NumeroHijos] int NULL,
+    [PersonasACargo] int NULL,
+    [Activo] bit NOT NULL,
+    [Version] rowversion NOT NULL,
+    CONSTRAINT [PK_NmEmpleado] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_NmEmpleado_NmCatalogo_EstadoCivilId] FOREIGN KEY ([EstadoCivilId]) REFERENCES [NmCatalogo] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NmEmpleado_NmCatalogo_GeneroId] FOREIGN KEY ([GeneroId]) REFERENCES [NmCatalogo] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NmEmpleado_NmCatalogo_NivelEstudioId] FOREIGN KEY ([NivelEstudioId]) REFERENCES [NmCatalogo] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NmEmpleado_NmCatalogo_ProfesionId] FOREIGN KEY ([ProfesionId]) REFERENCES [NmCatalogo] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NmEmpleado_NmCatalogo_TipoSangreId] FOREIGN KEY ([TipoSangreId]) REFERENCES [NmCatalogo] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NmEmpleado_NmMunicipio_MunicipioNacimientoId] FOREIGN KEY ([MunicipioNacimientoId]) REFERENCES [NmMunicipio] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NmEmpleado_NmMunicipio_MunicipioResidenciaId] FOREIGN KEY ([MunicipioResidenciaId]) REFERENCES [NmMunicipio] ([Id]) ON DELETE NO ACTION
 );
 END;
 IF OBJECT_ID(N'dbo.NmContrato',N'U') IS NULL BEGIN
@@ -106,6 +152,7 @@ CREATE TABLE [NmContrato] (
     [TipoSalario] nvarchar(20) NOT NULL,
     [Periodicidad] nvarchar(20) NOT NULL,
     [HorasMes] decimal(18,4) NOT NULL,
+    [MunicipioId] int NULL,
     [EpsId] int NULL,
     [PensionId] int NULL,
     [CesantiasId] int NULL,
@@ -136,26 +183,8 @@ CREATE TABLE [NmContrato] (
     CONSTRAINT [FK_NmContrato_NmCatalogo_UnidadId] FOREIGN KEY ([UnidadId]) REFERENCES [NmCatalogo] ([Id]) ON DELETE NO ACTION,
     CONSTRAINT [FK_NmContrato_NmCatalogo_VinculacionId] FOREIGN KEY ([VinculacionId]) REFERENCES [NmCatalogo] ([Id]) ON DELETE NO ACTION,
     CONSTRAINT [FK_NmContrato_NmEmpleado_EmpleadoId] FOREIGN KEY ([EmpleadoId]) REFERENCES [NmEmpleado] ([Id]) ON DELETE NO ACTION,
-    CONSTRAINT [FK_NmContrato_NmEmpresa_EmpresaId] FOREIGN KEY ([EmpresaId]) REFERENCES [NmEmpresa] ([Id]) ON DELETE NO ACTION
-);
-END;
-IF OBJECT_ID(N'dbo.NmPeriodo',N'U') IS NULL BEGIN
-CREATE TABLE [NmPeriodo] (
-    [Id] int NOT NULL IDENTITY,
-    [EmpresaId] int NOT NULL,
-    [Codigo] nvarchar(40) NOT NULL,
-    [Nombre] nvarchar(120) NOT NULL,
-    [Periodicidad] nvarchar(20) NOT NULL,
-    [GrupoId] int NULL,
-    [Inicio] date NOT NULL,
-    [Fin] date NOT NULL,
-    [Pago] date NOT NULL,
-    [Estado] nvarchar(20) NOT NULL,
-    [Version] rowversion NOT NULL,
-    CONSTRAINT [PK_NmPeriodo] PRIMARY KEY ([Id]),
-    CONSTRAINT [CK_NmPeriodo_Fechas] CHECK ([Fin]>=[Inicio] AND [Pago]>=[Fin]),
-    CONSTRAINT [FK_NmPeriodo_NmCatalogo_GrupoId] FOREIGN KEY ([GrupoId]) REFERENCES [NmCatalogo] ([Id]) ON DELETE NO ACTION,
-    CONSTRAINT [FK_NmPeriodo_NmEmpresa_EmpresaId] FOREIGN KEY ([EmpresaId]) REFERENCES [NmEmpresa] ([Id]) ON DELETE NO ACTION
+    CONSTRAINT [FK_NmContrato_NmEmpresa_EmpresaId] FOREIGN KEY ([EmpresaId]) REFERENCES [NmEmpresa] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NmContrato_NmMunicipio_MunicipioId] FOREIGN KEY ([MunicipioId]) REFERENCES [NmMunicipio] ([Id]) ON DELETE NO ACTION
 );
 END;
 IF OBJECT_ID(N'dbo.NmNovedad',N'U') IS NULL BEGIN
@@ -222,6 +251,9 @@ END;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmContrato') AND name=N'IX_NmContrato_MedioPagoId') BEGIN
 CREATE INDEX [IX_NmContrato_MedioPagoId] ON [NmContrato] ([MedioPagoId]);
 END;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmContrato') AND name=N'IX_NmContrato_MunicipioId') BEGIN
+CREATE INDEX [IX_NmContrato_MunicipioId] ON [NmContrato] ([MunicipioId]);
+END;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmContrato') AND name=N'IX_NmContrato_PensionId') BEGIN
 CREATE INDEX [IX_NmContrato_PensionId] ON [NmContrato] ([PensionId]);
 END;
@@ -234,11 +266,35 @@ END;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmContrato') AND name=N'IX_NmContrato_VinculacionId') BEGIN
 CREATE INDEX [IX_NmContrato_VinculacionId] ON [NmContrato] ([VinculacionId]);
 END;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmEmpleado') AND name=N'IX_NmEmpleado_EstadoCivilId') BEGIN
+CREATE INDEX [IX_NmEmpleado_EstadoCivilId] ON [NmEmpleado] ([EstadoCivilId]);
+END;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmEmpleado') AND name=N'IX_NmEmpleado_GeneroId') BEGIN
+CREATE INDEX [IX_NmEmpleado_GeneroId] ON [NmEmpleado] ([GeneroId]);
+END;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmEmpleado') AND name=N'IX_NmEmpleado_MunicipioNacimientoId') BEGIN
+CREATE INDEX [IX_NmEmpleado_MunicipioNacimientoId] ON [NmEmpleado] ([MunicipioNacimientoId]);
+END;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmEmpleado') AND name=N'IX_NmEmpleado_MunicipioResidenciaId') BEGIN
+CREATE INDEX [IX_NmEmpleado_MunicipioResidenciaId] ON [NmEmpleado] ([MunicipioResidenciaId]);
+END;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmEmpleado') AND name=N'IX_NmEmpleado_NivelEstudioId') BEGIN
+CREATE INDEX [IX_NmEmpleado_NivelEstudioId] ON [NmEmpleado] ([NivelEstudioId]);
+END;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmEmpleado') AND name=N'IX_NmEmpleado_ProfesionId') BEGIN
+CREATE INDEX [IX_NmEmpleado_ProfesionId] ON [NmEmpleado] ([ProfesionId]);
+END;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmEmpleado') AND name=N'IX_NmEmpleado_TipoIdentificacion_Identificacion') BEGIN
 CREATE UNIQUE INDEX [IX_NmEmpleado_TipoIdentificacion_Identificacion] ON [NmEmpleado] ([TipoIdentificacion], [Identificacion]);
 END;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmEmpleado') AND name=N'IX_NmEmpleado_TipoSangreId') BEGIN
+CREATE INDEX [IX_NmEmpleado_TipoSangreId] ON [NmEmpleado] ([TipoSangreId]);
+END;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmEmpresa') AND name=N'IX_NmEmpresa_Nit') BEGIN
 CREATE UNIQUE INDEX [IX_NmEmpresa_Nit] ON [NmEmpresa] ([Nit]);
+END;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmMunicipio') AND name=N'IX_NmMunicipio_Codigo') BEGIN
+CREATE UNIQUE INDEX [IX_NmMunicipio_Codigo] ON [NmMunicipio] ([Codigo]);
 END;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NmNovedad') AND name=N'IX_NmNovedad_ConceptoId') BEGIN
 CREATE INDEX [IX_NmNovedad_ConceptoId] ON [NmNovedad] ([ConceptoId]);

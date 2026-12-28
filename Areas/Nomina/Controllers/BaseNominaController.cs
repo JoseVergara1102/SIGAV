@@ -71,5 +71,6 @@ public abstract class BaseNominaController<T>(SigavNominaContext db,NominaServic
     protected static CampoNm Campo(string nombre,string etiqueta,string tipo="text",string? grupo=null)=>new(nombre,etiqueta,tipo,null,grupo);
     protected static CampoNm Elegir(string nombre,string etiqueta,IEnumerable<string> valores,string? grupo=null)=>new(nombre,etiqueta,"select",valores.Select(v=>new OpcionNm(v,v)).ToList(),grupo);
     protected async Task<CampoNm> Catalogo(string nombre,string etiqueta,string tipo)=>new(nombre,etiqueta,"select",(await Db.Catalogos.AsNoTracking().Where(c=>c.Tipo==tipo).OrderBy(c=>c.Nombre).ToListAsync()).Select(c=>new OpcionNm(c.Id.ToString(),c.Nombre+(c.Activo?"":" (inactivo)"))).ToList());
+    protected async Task<CampoNm> Municipio(string nombre,string etiqueta)=>new(nombre,etiqueta,"select",(await Db.Municipios.AsNoTracking().OrderBy(m=>m.Nombre).ThenBy(m=>m.Departamento).ToListAsync()).Select(m=>new OpcionNm(m.Id.ToString(),m.NombreCompleto)).ToList());
     protected async Task<CampoNm> Empresas()=>new("EmpresaId","Empresa institucional","select",(await Db.Empresas.AsNoTracking().Where(e=>e.Activa).OrderBy(e=>e.Nombre).ToListAsync()).Select(e=>new OpcionNm(e.Id.ToString(),e.Nombre)).ToList());
 }

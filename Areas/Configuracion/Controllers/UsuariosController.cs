@@ -20,7 +20,7 @@ public class UsuariosController(SigavSeguridadContext db, ILogger<UsuariosContro
         try {
             q=q?.Trim();if(q?.Length>150)return BadRequest();pagina=Math.Clamp(pagina,1,100000);
             var consulta=db.Usuarios.AsNoTracking().Include(u=>u.Rol).Include(u=>u.TipoIdentificacion).Where(u=>(activo==null||u.estado==activo)&&(q==null||q==""||u.usuario.Contains(q)||u.nombre!=null&&u.nombre.Contains(q)||u.numeroIdentificacion.Contains(q)));
-            ViewBag.Q=q;ViewBag.Activo=activo;ViewBag.Pagina=pagina;ViewBag.Total=await consulta.CountAsync();ViewBag.AdministradoresActivos=await db.Usuarios.CountAsync(u=>u.estado&&u.Rol.nombre=="Administrador");
+            ViewBag.Q=q;ViewBag.Activo=activo;ViewBag.Pagina=pagina;ViewBag.Total=await consulta.CountAsync();ViewBag.AdministradoresActivos=await db.Usuarios.CountAsync(u=>u.estado&&u.Rol.nombre=="Administrador");ViewBag.SinCuenta=await db.ThEmpleados.CountAsync(e=>e.Activo&&e.UsuarioId==null);
             var filas=await consulta.OrderBy(u=>u.usuario).ThenBy(u=>u.idCliente).Skip((pagina-1)*15).Take(15).ToListAsync();ViewBag.Versiones=filas.ToDictionary(u=>u.idCliente,VersionUsuario);return View(filas);
         }
         catch (Exception ex) when (ErroresDatos.EsError(ex))

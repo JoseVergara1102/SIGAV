@@ -1,12 +1,21 @@
-<section class="af-card mb-3" aria-label="Seguimiento de órdenes">
-<h2>@(ViewBag.Supervisor is true?"Seguimiento del equipo técnico":ViewBag.MisOrdenes is true?"Mi seguimiento técnico":"Seguimiento de mantenimientos")</h2>
-<div class="af-actions"><span class="af-tag">Pendientes: @ViewBag.Pendientes</span><span class="af-tag">Sin recibir: @ViewBag.SinRecibir</span><span class="af-tag">Vencidas: @ViewBag.Vencidas</span></div>
-<p class="af-table-note">Los totales corresponden al alcance y responsable seleccionados, antes de filtrar por estado o seguimiento.</p>
+@{
+ var ruta=new Dictionary<string,string>((Dictionary<string,string>)ViewBag.Ruta);ruta.Remove("seguimiento");ruta.Remove("estado");
+ Dictionary<string,string> Con(string clave,string valor)=>new(ruta){[clave]=valor};string seguimiento=ViewBag.Seguimiento??"";
+}
+<section aria-label="Seguimiento de órdenes">
+<h2 class="visually-hidden">@(ViewBag.Supervisor is true?"Seguimiento del equipo técnico":ViewBag.MisOrdenes is true?"Mi seguimiento técnico":"Seguimiento de mantenimientos")</h2>
+<div class="mt-kpis">
+<article><span>Pendientes</span><strong>@ViewBag.Pendientes</strong><small>Programadas y en curso</small></article>
+<article class="@(ViewBag.Vencidas>0?"is-risk":"")"><span>Vencidas</span><strong>@ViewBag.Vencidas</strong><a asp-action="Index" asp-all-route-data='Con("seguimiento","vencidas")' aria-current="@(seguimiento=="vencidas"?"true":null)">Ver</a></article>
+<article><span>Próximos 7 días</span><strong>@ViewBag.Semana</strong><a asp-action="Index" asp-all-route-data='Con("seguimiento","semana")' aria-current="@(seguimiento=="semana"?"true":null)">Ver</a></article>
+<article><span>Sin recibir</span><strong>@ViewBag.SinRecibir</strong><a asp-action="Index" asp-all-route-data='Con("seguimiento","sinrecibir")' aria-current="@(seguimiento=="sinrecibir"?"true":null)">Ver</a></article>
+<article><span>En curso</span><strong>@ViewBag.EnCurso</strong><a asp-action="Index" asp-all-route-data='Con("estado","EnCurso")'>Ver</a></article>
+</div>
 @if(ViewBag.CargaTecnicos is List<SeguimientoTecnicoAf> carga){
- <h3>Carga de trabajo por responsable</h3>
- @if(carga.Count==0){<p>No hay órdenes pendientes en este alcance.</p>}
- else{<div class="table-responsive"><table class="table"><thead><tr><th>Responsable</th><th>Pendientes</th><th>Sin recibir</th><th>En curso</th><th>Vencidas</th></tr></thead><tbody>
- @foreach(var tecnico in carga){<tr><td>@if(tecnico.UsuarioId.HasValue){<a asp-action="Index" asp-route-tecnicoId="@tecnico.UsuarioId" asp-route-misOrdenes="false" asp-route-equipoId="@ViewBag.EquipoId">@tecnico.Nombre</a>}else{@tecnico.Nombre <small class="d-block">Responsable externo o sin cuenta vinculada</small>}</td><td>@tecnico.Pendientes</td><td>@tecnico.SinRecibir</td><td>@tecnico.EnCurso</td><td>@tecnico.Vencidas</td></tr>}
- </tbody></table></div>}
+ <details class="af-card mb-3"><summary>Carga de trabajo por responsable</summary>
+ @if(carga.Count==0){<p class="mt-3">No hay órdenes pendientes en este alcance.</p>}
+ else{<div class="table-responsive mt-3"><table class="table"><thead><tr><th>Responsable</th><th>Pendientes</th><th>Sin recibir</th><th>En curso</th><th>Vencidas</th></tr></thead><tbody>
+ @foreach(var tecnico in carga){<tr><td>@if(tecnico.UsuarioId.HasValue){<a asp-action="Index" asp-route-tecnicoId="@tecnico.UsuarioId" asp-route-misOrdenes="false" asp-route-equipoId="@ViewBag.EquipoId">@tecnico.Nombre</a>}else{@tecnico.Nombre <small class="d-block">Proveedor o sin cuenta vinculada</small>}</td><td>@tecnico.Pendientes</td><td>@tecnico.SinRecibir</td><td>@tecnico.EnCurso</td><td>@tecnico.Vencidas</td></tr>}
+ </tbody></table></div>}</details>
 }
 </section>

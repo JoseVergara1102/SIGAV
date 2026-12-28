@@ -1,0 +1,3 @@
+@model EliminarNm
+@inject Sigav.Services.NavegacionService NavEliminar
+@if(await NavEliminar.AdministradorEliminaAsync()){<form asp-area="Nomina" asp-controller="Eliminacion" asp-action="Eliminar" method="post" class="d-inline" data-confirm="¿Eliminar definitivamente @Model.Nombre? @Model.Detalle Esta acción no se puede deshacer."><input type="hidden" name="entidad" value="@Model.Entidad"/><input type="hidden" name="id" value="@Model.Id"/><input type="hidden" name="version" value="@(Model.Version is byte[] v?Convert.ToBase64String(v):"")"/><input type="hidden" name="volver" value="@(Model.Volver??Url.Action("Index"))"/><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Eliminar @Model.Nombre">Eliminar</button></form>}

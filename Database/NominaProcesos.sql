@@ -98,7 +98,7 @@ BEGIN
  @Inicio date=TRY_CONVERT(date,JSON_VALUE(@Datos,'$.Inicio'),23),@Fin date=TRY_CONVERT(date,JSON_VALUE(@Datos,'$.Fin'),23),@Periodicidad nvarchar(20)=JSON_VALUE(@Datos,'$.Periodicidad'),@Activo bit=CASE JSON_VALUE(@Datos,'$.Activo') WHEN N'true' THEN 1 WHEN N'false' THEN 0 END;
  IF @Entidad=N'NmCatalogo'
  BEGIN
-  IF @Tipo NOT IN(N'cargos',N'centros-costo',N'centros-trabajo',N'unidades',N'grupos',N'tipos-contrato',N'vinculaciones',N'eps',N'pensiones',N'cesantias',N'arl',N'cajas',N'bancos',N'medios-pago',N'ausencias',N'incapacidades',N'retiros',N'profesiones') THROW 51003,N'Catálogo inválido.',1;
+  IF @Tipo NOT IN(N'cargos',N'centros-costo',N'centros-trabajo',N'unidades',N'grupos',N'tipos-contrato',N'vinculaciones',N'eps',N'pensiones',N'cesantias',N'arl',N'cajas',N'bancos',N'medios-pago',N'ausencias',N'incapacidades',N'retiros',N'profesiones',N'niveles-estudio',N'generos',N'estados-civiles',N'tipos-sangre') THROW 51003,N'Catálogo inválido.',1;
   IF @Id<>0 AND JSON_VALUE(@Antes,'$.Tipo')<>@Tipo THROW 51003,N'No se puede cambiar el tipo del catálogo.',1;
   IF EXISTS(SELECT 1 FROM dbo.NmCatalogo WHERE Tipo=@Tipo AND Codigo=@Codigo AND Id<>@Id) THROW 51006,N'Ya existe ese código en el catálogo.',1;
  END;
@@ -108,6 +108,18 @@ BEGIN
   IF @TipoIdentificacion NOT IN(N'CC',N'CE',N'TI',N'PA',N'PEP',N'PPT',N'OTRO') OR ISNULL(@Identificacion,N'')=N'' OR ISNULL(@Nombres,N'')=N'' OR ISNULL(@Apellidos,N'')=N'' THROW 51003,N'Completa identificación, nombres y apellidos válidos.',1;
   IF TRY_CONVERT(date,JSON_VALUE(@Datos,'$.Nacimiento'),23)>CONVERT(date,DATEADD(hour,-5,SYSUTCDATETIME())) THROW 51003,N'La fecha de nacimiento no puede ser futura.',1;
   IF EXISTS(SELECT 1 FROM dbo.NmEmpleado WHERE Id<>@Id AND TipoIdentificacion=@TipoIdentificacion AND Identificacion=@Identificacion) THROW 51006,N'Ya existe un empleado con esa identificación.',1;
+  -- El nombre del municipio de residencia siempre sale del catálogo; una versión anterior que no envía el campo conserva lo registrado.
+  IF EXISTS(SELECT 1 FROM OPENJSON(@Datos) WHERE [key]=N'MunicipioResidenciaId')
+  BEGIN
+   IF EXISTS(SELECT 1 FROM (VALUES(JSON_VALUE(@Datos,'$.MunicipioResidenciaId')),(JSON_VALUE(@Datos,'$.MunicipioNacimientoId'))) v(Valor) WHERE v.Valor IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.NmMunicipio m WHERE m.Id=TRY_CONVERT(int,v.Valor))) THROW 51003,N'Selecciona un municipio válido.',1;
+   SET @Datos=JSON_MODIFY(@Datos,'$.Municipio',(SELECT Nombre FROM dbo.NmMunicipio WHERE Id=TRY_CONVERT(int,JSON_VALUE(@Datos,'$.MunicipioResidenciaId'))));
+   IF JSON_VALUE(@Datos,'$.MunicipioResidenciaId') IS NULL SET @Datos=JSON_MODIFY(JSON_MODIFY(@Datos,'$.Municipio',N''),'strict $.Municipio',NULL);
+  END;
+  -- Una opción desactivada solo se conserva si la ficha ya la tenía.
+  IF EXISTS(SELECT 1 FROM (VALUES(N'ProfesionId',N'profesiones'),(N'NivelEstudioId',N'niveles-estudio'),(N'GeneroId',N'generos'),(N'EstadoCivilId',N'estados-civiles'),(N'TipoSangreId',N'tipos-sangre')) campos(Campo,Tipo)
+  CROSS APPLY(SELECT JSON_VALUE(@Datos,N'$.'+Campo) Valor,JSON_VALUE(@Antes,N'$.'+Campo) Anterior) valor
+  WHERE valor.Valor IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.NmCatalogo WHERE Id=TRY_CONVERT(int,valor.Valor) AND Tipo=campos.Tipo AND (Activo=1 OR valor.Valor=valor.Anterior))) THROW 51003,N'Selecciona una profesión y datos personales válidos de los catálogos.',1;
+  IF EXISTS(SELECT 1 FROM (VALUES(JSON_VALUE(@Datos,'$.NumeroHijos')),(JSON_VALUE(@Datos,'$.PersonasACargo'))) v(Valor) WHERE v.Valor IS NOT NULL AND ISNULL(TRY_CONVERT(int,v.Valor),-1) NOT BETWEEN 0 AND 30) THROW 51003,N'El número de hijos y de personas a cargo debe estar entre 0 y 30.',1;
   SET @Datos=JSON_MODIFY(JSON_MODIFY(JSON_MODIFY(@Datos,'$.Identificacion',@Identificacion),'$.Nombres',@Nombres),'$.Apellidos',@Apellidos);
  END;
  IF @Entidad IN(N'NmContrato',N'NmPeriodo')

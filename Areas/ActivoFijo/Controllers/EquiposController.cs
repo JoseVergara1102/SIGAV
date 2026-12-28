@@ -11,7 +11,7 @@ namespace Sigav.Areas.ActivoFijo.Controllers;
 [Modulo("af.sistemas.inventario")]
 public class EquiposController(SigavSeguridadContext db,NavegacionService nav,ActivoFijoService af,TalentoHumanoService reportero,ILogger<EquiposController> logger):AfController(db,nav,af,reportero,logger)
 {
- private IQueryable<AfEquipo> Consulta(string? q,EstadoEquipo? estado,int? categoriaId,int? ubicacionId,int? responsableId)=>Af.Equipos().AsNoTracking().Where(e=>(q==null||e.Codigo.Contains(q)||e.Nombre.Contains(q)||e.Serie!=null&&e.Serie.Contains(q)||e.Hostname!=null&&e.Hostname.Contains(q))&&(estado==null||e.Estado==estado)&&(categoriaId==null||e.CategoriaId==categoriaId)&&(ubicacionId==null||e.UbicacionId==ubicacionId)&&(responsableId==null||e.ResponsableId==responsableId));
+ private IQueryable<AfEquipo> Consulta(string? q,EstadoEquipo? estado,int? categoriaId,int? ubicacionId,int? responsableId)=>Af.Equipos().AsNoTracking().Where(e=>(q==null||e.Codigo.Contains(q)||e.Nombre.Contains(q)||e.Serie!=null&&e.Serie.Contains(q)||e.Hostname!=null&&e.Hostname.Contains(q)||e.ResponsableGenerico!=null&&e.ResponsableGenerico.Contains(q))&&(estado==null||e.Estado==estado)&&(categoriaId==null||e.CategoriaId==categoriaId)&&(ubicacionId==null||e.UbicacionId==ubicacionId)&&(responsableId==null||e.ResponsableId==responsableId));
  [HttpGet]public async Task<IActionResult> Index(string? q,EstadoEquipo? estado,int? categoriaId,int? ubicacionId,int? responsableId,int pagina=1)
  {
   q=string.IsNullOrWhiteSpace(q)?null:q.Trim();pagina=Math.Clamp(pagina,1,100000);await Opciones();var consulta=Consulta(q,estado,categoriaId,ubicacionId,responsableId);

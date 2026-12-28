@@ -45,6 +45,18 @@ try
     await db.Database.ExecuteSqlInterpolatedAsync($"INSERT dbo.NmPerfilLegalEmpresa(EmpresaId,Regimen) VALUES({empresaId},N'Privado')");
     var cargo=await Catalogo("cargos");var centro=await Catalogo("centros-costo");var tipo=await db.Catalogos.FirstAsync(c=>c.Tipo=="tipos-contrato"&&c.Codigo=="IND");
     for(var i=0;i<2;i++){var e=new NmEmpleado{Identificacion=tag+i,Nombres="Prueba legal "+i,Apellidos=tag};await servicio.Guardar(e,false);empleados.Add(e.Id);var c=new NmContrato{EmpleadoId=e.Id,EmpresaId=empresaId,Numero=tag+i,TipoContratoId=tipo.Id,CargoId=cargo.Id,CentroCostoId=centro.Id,Inicio=new(2026,1,1),Salario=i==0?1750905:4*minimo,HorasMes=210,Periodicidad="Quincenal"};await servicio.Guardar(c,false);contratos.Add(c.Id);}
+    async Task<string> EstadoMinimo(int contrato)=>(string)(await Proceso("usp_Nm_ConsultarSalarioMinimo",P("@EmpresaId",SqlDbType.Int,empresaId),P("@Anio",SqlDbType.Int,2027))).Tables[3].Rows.Cast<DataRow>().Single(r=>(int)r["Id"]==contrato)["Estado"];
+    Task<DataSet> Masivo(decimal valor,params int[] ids)=>Proceso("usp_Nm_AplicarSalarioMinimo",P("@EmpresaId",SqlDbType.Int,empresaId),P("@Anio",SqlDbType.Int,2027),P("@Minimo",SqlDbType.Decimal,valor),P("@Contratos",SqlDbType.NVarChar,NominaSp.Json(ids),-1));
+    Check(await EstadoMinimo(contratos[0])=="Por ajustar"&&await EstadoMinimo(contratos[1])=="Conservado","El ajuste masivo separa los contratos bajo el mínimo de los superiores");
+    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.NmContrato SET Salario=1000000,HorasMes=105 WHERE Id={contratos[1]}");Check(await EstadoMinimo(contratos[1])=="Revisar jornada","Una jornada parcial no se ajusta de forma masiva");
+    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.NmContrato SET HorasMes=210,Fin='20261231' WHERE Id={contratos[1]}");Check(await EstadoMinimo(contratos[1])=="Contrato vencido","Un contrato terminado antes de la vigencia queda por revisar");
+    await Rechaza(()=>Masivo(minimo,contratos[0],contratos[1]),"Un contrato no ajustable detiene toda la operación");Check(await EstadoMinimo(contratos[0])=="Por ajustar","El rechazo no deja ajustes parciales");
+    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.NmContrato SET Salario={4*minimo},Fin=NULL WHERE Id={contratos[1]}");
+    await Rechaza(()=>Masivo(minimo-1,contratos[0]),"No aplica un mínimo distinto al registrado en la vigencia");await Rechaza(()=>Masivo(minimo),"Exige seleccionar contratos");
+    var rutaMinimo="/Nomina/SalarioMinimo?empresaId="+empresaId+"&anio=2027";var paginaMinimo=await cliente.GetStringAsync(rutaMinimo);
+    var datosMinimo=new Dictionary<string,string>{["__RequestVerificationToken"]=Regex.Match(paginaMinimo,"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value,["empresaId"]=empresaId.ToString(),["anio"]="2027",["minimo"]=Regex.Match(paginaMinimo,"name=\"minimo\" value=\"([^\"]+)\"").Groups[1].Value,["contratos"]=contratos[0].ToString()};
+    Check((await cliente.PostAsync("/Nomina/SalarioMinimo/Aplicar",new FormUrlEncodedContent(datosMinimo))).StatusCode==HttpStatusCode.Redirect&&await EstadoMinimo(contratos[0])=="En el mínimo","La pantalla aplica el salario mínimo a los contratos marcados");
+    await Rechaza(()=>Masivo(minimo,contratos[0]),"Repetir el ajuste no duplica el salario fechado");
     await Proceso("usp_Nm_AplicarPrivada2027",P("@EmpresaId",SqlDbType.Int,empresaId));await Proceso("usp_Nm_AplicarPrivada2027",P("@EmpresaId",SqlDbType.Int,empresaId));
     Check(await db.Contratos.AsNoTracking().AnyAsync(c=>c.Id==contratos[0]&&c.Salario==1750905),"El ajuste del mínimo conserva el salario contractual de 2026");
     var normativa=await Proceso("usp_Nm_ConsultarNormativa",P("@EmpresaId",SqlDbType.Int,empresaId));Check((decimal)normativa.Tables[3].Rows.Cast<DataRow>().Single(r=>(int)r["Id"]==contratos[0])["Salario2027"]==minimo,"El salario vigente de enero aplica el mínimo de 2027");
@@ -87,17 +99,78 @@ try
     var resumen=await Proceso("usp_Nm_ConsultarMes",P("@EmpresaId",SqlDbType.Int,empresaId),P("@Anio",SqlDbType.Int,2027),P("@Mes",SqlDbType.Int,1));
     Check((bool)resumen.Tables[1].Rows[0]["RequiereLegal"]&&!(bool)resumen.Tables[1].Rows[0]["ConfigLegal"],"El resumen mensual identifica la configuración legal pendiente antes de habilitar el cálculo");
     Check((await db.Parametros.AsNoTracking().SingleAsync(p=>p.Anio==2027)).Uvt==parametros.Uvt,"La UVT de prueba y sus resultados se revierten sin alterar los parámetros reales");
+    // Eliminación definitiva: solo rol Administrador, con dependencias y resultados aprobados protegidos.
+    async Task<byte[]> VersionDe(string tabla,int id)=>(byte[])(await Consulta($"SELECT Version FROM dbo.{tabla} WHERE Id={id}")).Tables[0].Rows[0][0];
+    async Task<int> Contar(string filtro)=>(int)(await Consulta("SELECT COUNT(*) FROM "+filtro)).Tables[0].Rows[0][0];
+    async Task Eliminar(string entidad,int id)=>await Proceso("usp_Nm_EliminarRegistro",P("@Entidad",SqlDbType.NVarChar,entidad,80),P("@Id",SqlDbType.Int,id),P("@Version",SqlDbType.Binary,await VersionDe(entidad,id),8));
+    async Task<int> Resultado(string estado){await Consulta($"INSERT dbo.NmLiquidacion(PeriodoId,Secuencia,Estado,EsPrueba,Creada,UsuarioId,Solicitud,PeriodoVersion,Entrada,Devengos,Deducciones,Aportes,Provisiones,Neto) VALUES({periodo.Id},1,N'{estado}',1,SYSDATETIMEOFFSET(),{admin.idCliente},NEWID(),0x01,N'{{}}',1,0,0,0,1);DECLARE @L int=SCOPE_IDENTITY();INSERT dbo.NmLiquidacionEmpleado(LiquidacionId,ContratoId,EmpleadoId,Identificacion,Nombre,Contrato,Salario,HorasMes,DiasSalario,IBC,BasePrestaciones,DatosContrato,Devengos,Deducciones,Aportes,Provisiones,Neto) VALUES(@L,{contratos[0]},{empleados[0]},N'X',N'X',N'X',1,210,15,1,1,N'{{}}',1,0,0,0,1);DECLARE @E int=SCOPE_IDENTITY();INSERT dbo.NmLiquidacionLinea(LiquidacionEmpleadoId,ConceptoId,ReglaId,Codigo,Nombre,Naturaleza,Metodo,Base,Cantidad,Factor,Divisor,Valor,DetalleRegla) SELECT TOP(1) @E,ConceptoId,Id,N'X',N'X',N'Devengo',N'Fijo',1,1,1,1,1,N'{{}}' FROM dbo.NmReglaCalculo WHERE EmpresaId={empresaId} ORDER BY Id;");return (int)(await Consulta($"SELECT Id FROM dbo.NmLiquidacion WHERE PeriodoId={periodo.Id}")).Tables[0].Rows[0][0];}
+    await using var permiso=await ParametroEliminacion.Permitir(db.Database.GetConnectionString()!);
+    var liquidacionId=await Resultado("Aprobada");
+    await Rechaza(()=>Eliminar("NmPeriodo",periodo.Id),"Un periodo con liquidación aprobada no se elimina");
+    await Rechaza(()=>Eliminar("NmLiquidacion",liquidacionId),"Una liquidación aprobada exige reversarla primero");
+    Check(await Contar($"dbo.NmBasePeriodo WHERE PeriodoId={periodo.Id}")==2&&await Contar($"dbo.NmLiquidacionEmpleado WHERE LiquidacionId={liquidacionId}")==1,"El rechazo conserva bases y resultados");
+    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.NmLiquidacion SET Estado=N'Calculada' WHERE Id={liquidacionId}");
+    var baseId=(int)(await Consulta($"SELECT MIN(Id) FROM dbo.NmBasePeriodo WHERE PeriodoId={periodo.Id}")).Tables[0].Rows[0][0];
+    await Rechaza(()=>Eliminar("NmBasePeriodo",baseId),"Una base usada en un cálculo vigente no se elimina");
+    var reglaId=(int)(await Consulta($"SELECT MIN(Id) FROM dbo.NmReglaCalculo WHERE EmpresaId={empresaId}")).Tables[0].Rows[0][0];
+    await Rechaza(()=>Eliminar("NmReglaCalculo",reglaId),"Una regla usada en un resultado no se elimina");
+    await Eliminar("NmLiquidacion",liquidacionId);Check(await Contar($"dbo.NmLiquidacion WHERE Id={liquidacionId}")==0&&await Contar($"dbo.NmBasePeriodo WHERE PeriodoId={periodo.Id}")==2,"Eliminar un cálculo conserva los días y bases del periodo");
+    await permiso.Cambiar("N");await Rechaza(()=>Eliminar("NmReglaCalculo",reglaId),"Con el parámetro general en N la base de datos rechaza la eliminación");
+    Check(!(await cliente.GetStringAsync("/Nomina/Periodos?q="+tag)).Contains("/Nomina/Eliminacion/Eliminar"),"Con N los periodos no muestran el botón");await permiso.Cambiar("S");
+    await Eliminar("NmReglaCalculo",reglaId);await Eliminar("NmBasePeriodo",baseId);Check(await Contar($"dbo.NmDatoLegalPeriodo WHERE PeriodoId={periodo.Id}")==1,"Eliminar una base retira su revisión legal y conserva las demás");
+    await Rechaza(()=>Eliminar("NmEmpleado",empleados[1]),"Un colaborador con contrato no se elimina");
+    await Rechaza(()=>Eliminar("NmContrato",contratos[1]),"Un contrato con registros del periodo no se elimina");
+    await Rechaza(()=>Eliminar("NmCatalogo",cargo.Id),"Un cargo asignado a contratos no se elimina");
+    await Rechaza(()=>Eliminar("NmParametroAnual",parametros.Id),"Una vigencia con periodos o salarios no se elimina");
+    await Rechaza(()=>Proceso("usp_Nm_EliminarRegistro",P("@Entidad",SqlDbType.NVarChar,"NmAuditoria",80),P("@Id",SqlDbType.Int,1)),"La auditoría no se puede eliminar");
+    await Rechaza(()=>Proceso("usp_Nm_EliminarRegistro",P("@Entidad",SqlDbType.NVarChar,"NmPeriodo",80),P("@Id",SqlDbType.Int,periodo.Id),P("@Version",SqlDbType.Binary,new byte[8],8)),"Exige la versión vigente del registro");
+    await Resultado("Calculada");
+    async Task<HttpResponseMessage> PorPantalla(HttpClient c,string origen)=>await c.PostAsync("/Nomina/Eliminacion/Eliminar",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=Regex.Match(await c.GetStringAsync(origen),"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value,["entidad"]="NmPeriodo",["id"]=periodo.Id.ToString(),["version"]=Convert.ToBase64String(await VersionDe("NmPeriodo",periodo.Id)),["volver"]="/Nomina/Periodos"}));
+    var otroRol=await th.Roles.AsNoTracking().SingleAsync(r=>r.nombre=="Sistemas");
+    foreach(var rol in new[]{otroRol,admin.Rol})
+    {
+        var cuenta=new Sigav.Models.Usuario{usuario=tag+rol.idRol,nombre="Prueba "+tag,numeroIdentificacion=tag+rol.idRol,idTipoIdentificacion=admin.idTipoIdentificacion,idRol=rol.idRol,pass="credencial-inutilizada-para-prueba",estado=true};th.Usuarios.Add(cuenta);await th.SaveChangesAsync();
+        try
+        {
+            var persona=new ClaimsPrincipal(new ClaimsIdentity(new[]{new Claim(ClaimTypes.NameIdentifier,cuenta.idCliente.ToString()),new Claim(ClaimTypes.Name,cuenta.usuario),new Claim(ClaimTypes.Role,rol.nombre),new Claim("credencial",Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(cuenta.pass))))},CookieAuthenticationDefaults.AuthenticationScheme));
+            using var c=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,CookieContainer=new CookieContainer()}){BaseAddress=cliente.BaseAddress};c.DefaultRequestHeaders.Add("Cookie",options.Cookie.Name+"="+options.TicketDataFormat.Protect(new AuthenticationTicket(persona,new AuthenticationProperties{ExpiresUtc=DateTimeOffset.UtcNow.AddMinutes(20)},CookieAuthenticationDefaults.AuthenticationScheme)));
+            var r=await PorPantalla(c,"/Cuenta/SeleccionarModulo");Check(r.StatusCode==HttpStatusCode.Redirect&&(rol.nombre=="Administrador"||r.Headers.Location!.ToString()!="/Nomina/Periodos")&&await Contar($"dbo.NmPeriodo WHERE Id={periodo.Id}")==1,rol.nombre=="Administrador"?"Una cuenta sin acceso a Nómina no elimina aunque sea Administrador":"Otro rol no puede eliminar aunque envíe la petición");
+        }
+        finally{th.ChangeTracker.Clear();await th.Usuarios.Where(u=>u.idCliente==cuenta.idCliente).ExecuteDeleteAsync();}
+    }
+    Check((await cliente.GetStringAsync("/Nomina/Periodos?q="+tag)).Contains("/Nomina/Eliminacion/Eliminar"),"Periodos muestra el botón de eliminar al Administrador");
+    foreach(var pagina in new[]{"/Nomina/Reglas","/Nomina/Bases","/Nomina/Contratos","/Nomina/Empleados","/Nomina/Conceptos","/Nomina/Liquidaciones?periodoId="+periodo.Id,"/Nomina/Liquidaciones/Detalle/"+(await Consulta($"SELECT Id FROM dbo.NmLiquidacion WHERE PeriodoId={periodo.Id}")).Tables[0].Rows[0][0]})Check((await cliente.GetStringAsync(pagina)).Contains("/Nomina/Eliminacion/Eliminar"),"Administrador puede eliminar desde "+pagina.Split('?')[0]);
+    foreach(var pagina in new[]{"Ausencias","Obligaciones","Saldos","Vacaciones","Contabilidad"})Check((await cliente.GetAsync("/Nomina/"+pagina)).StatusCode==HttpStatusCode.OK,"Pantalla disponible: "+pagina);
+    var borrado=await PorPantalla(cliente,"/Nomina/Periodos?q="+tag);Check(borrado.Headers.Location?.ToString()=="/Nomina/Periodos"&&await Contar($"dbo.NmPeriodo WHERE Id={periodo.Id}")+await Contar($"dbo.NmBasePeriodo WHERE PeriodoId={periodo.Id}")+await Contar($"dbo.NmDatoLegalPeriodo WHERE PeriodoId={periodo.Id}")+await Contar($"dbo.NmLiquidacion WHERE PeriodoId={periodo.Id}")==0,"Administrador elimina el periodo con todo su contenido");
+    Check(await Contar($"dbo.NmTrazaProceso WHERE Entidad=N'NmPeriodo' AND RegistroId={periodo.Id} AND Operacion=N'Eliminar' AND JSON_QUERY(Antes,'$.Bases') IS NOT NULL AND JSON_QUERY(Antes,'$.Liquidaciones[0].Empleados[0].Lineas') IS NOT NULL")==1,"La traza conserva una copia de lo eliminado");
+    await Eliminar("NmContrato",contratos[0]);Check(await Contar($"dbo.NmSalarioVigencia WHERE ContratoId={contratos[0]}")==0,"El contrato sin movimientos se elimina con sus salarios fechados");
+    await Eliminar("NmEmpleado",empleados[0]);Check(await Contar($"dbo.NmEmpleado WHERE Id={empleados[0]}")==0,"El colaborador sin contratos ni gestión se elimina");
+    // Préstamos, saldos, vacaciones, ausencias, novedades, mapas y conceptos sobre el contrato restante.
+    var contrato=contratos[1];var concepto=(int)(await Consulta("SELECT Id FROM dbo.NmConcepto WHERE Codigo=N'DX01'")).Tables[0].Rows[0][0];
+    var otros=(await Consulta($@"INSERT dbo.NmObligacion(ContratoId,ConceptoId,Tipo,Tercero,Referencia,Capital,Cuota,Desde,Soporte,Activa) VALUES({contrato},{concepto},N'Prestamo',N'X',N'{tag}',100,10,'20270101',N'X',1);DECLARE @O int=SCOPE_IDENTITY();
+INSERT dbo.NmAbonoObligacion(ObligacionId,Fecha,Valor,Referencia,Soporte,UsuarioId,Solicitud) VALUES(@O,'20270102',10,N'X',N'X',1,NEWID());
+INSERT dbo.NmMovimientoSaldo(ContratoId,Tipo,Fecha,Valor,Referencia,Soporte,Origen,UsuarioId,Solicitud) VALUES({contrato},N'VacacionesDias','20270101',-5,N'{tag}V',N'X',N'Vacaciones',1,NEWID());DECLARE @M int=SCOPE_IDENTITY();
+INSERT dbo.NmMovimientoSaldo(ContratoId,Tipo,Fecha,Valor,Referencia,Soporte,Origen,ReversaDeId,UsuarioId,Solicitud) VALUES({contrato},N'VacacionesDias','20270102',5,N'{tag}R',N'X',N'Vacaciones',@M,1,NEWID());
+INSERT dbo.NmSolicitudVacacion(ContratoId,Inicio,Fin,Dias,Soporte,Estado,MovimientoId,UsuarioId,Solicitud) VALUES({contrato},'20270105','20270110',5,N'X',N'Aprobada',@M,1,NEWID());DECLARE @V int=SCOPE_IDENTITY();SELECT @O O,@M M,@V V;")).Tables[0].Rows[0];
+    int obligacion=(int)otros["O"],movimiento=(int)otros["M"],vacacion=(int)otros["V"];
+    await Rechaza(()=>Eliminar("NmObligacion",obligacion),"Un préstamo con abonos se conserva");await db.Database.ExecuteSqlInterpolatedAsync($"DELETE dbo.NmAbonoObligacion WHERE ObligacionId={obligacion}");await Eliminar("NmObligacion",obligacion);
+    await Rechaza(()=>Proceso("usp_Nm_EliminarRegistro",P("@Entidad",SqlDbType.NVarChar,"NmMovimientoSaldo",80),P("@Id",SqlDbType.Int,movimiento)),"El movimiento de unas vacaciones no se borra por separado");
+    await Rechaza(()=>Eliminar("NmSolicitudVacacion",vacacion),"Unas vacaciones aprobadas se cancelan antes de eliminarlas");await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.NmSolicitudVacacion SET Estado=N'Cancelada' WHERE Id={vacacion}");await Eliminar("NmSolicitudVacacion",vacacion);
+    Check(await Contar($"dbo.NmMovimientoSaldo WHERE ContratoId={contrato}")+await Contar($"dbo.NmObligacion WHERE ContratoId={contrato}")==0,"Se eliminan el préstamo sin abonos y las vacaciones canceladas con sus movimientos");
     Console.WriteLine("RESULTADO: normativa 2027, límites, vigencias, régimen tributario y cálculo integrado aprobados.");
 }
 finally
 {
     if(empresaId>0)await db.Database.ExecuteSqlInterpolatedAsync($@"
 DELETE d FROM dbo.NmLiquidacionLinea d JOIN dbo.NmLiquidacionEmpleado e ON e.Id=d.LiquidacionEmpleadoId JOIN dbo.NmLiquidacion l ON l.Id=e.LiquidacionId JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId WHERE p.EmpresaId={empresaId};
+DELETE x FROM dbo.NmAbonoObligacion x JOIN dbo.NmObligacion o ON o.Id=x.ObligacionId JOIN dbo.NmContrato c ON c.Id=o.ContratoId WHERE c.EmpresaId={empresaId};DELETE o FROM dbo.NmObligacion o JOIN dbo.NmContrato c ON c.Id=o.ContratoId WHERE c.EmpresaId={empresaId};
+DELETE v FROM dbo.NmSolicitudVacacion v JOIN dbo.NmContrato c ON c.Id=v.ContratoId WHERE c.EmpresaId={empresaId};DELETE m FROM dbo.NmMovimientoSaldo m JOIN dbo.NmContrato c ON c.Id=m.ContratoId WHERE c.EmpresaId={empresaId} AND m.ReversaDeId IS NOT NULL;DELETE m FROM dbo.NmMovimientoSaldo m JOIN dbo.NmContrato c ON c.Id=m.ContratoId WHERE c.EmpresaId={empresaId};
 DELETE a FROM dbo.NmAccionLiquidacion a JOIN dbo.NmLiquidacion l ON l.Id=a.LiquidacionId JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId WHERE p.EmpresaId={empresaId};
 DELETE e FROM dbo.NmLiquidacionEmpleado e JOIN dbo.NmLiquidacion l ON l.Id=e.LiquidacionId JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId WHERE p.EmpresaId={empresaId};
 DELETE l FROM dbo.NmLiquidacion l JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId WHERE p.EmpresaId={empresaId};
 DELETE d FROM dbo.NmDatoLegalPeriodo d JOIN dbo.NmPeriodo p ON p.Id=d.PeriodoId WHERE p.EmpresaId={empresaId};
 DELETE b FROM dbo.NmBasePeriodo b JOIN dbo.NmPeriodo p ON p.Id=b.PeriodoId WHERE p.EmpresaId={empresaId};DELETE FROM dbo.NmPeriodo WHERE EmpresaId={empresaId};DELETE FROM dbo.NmReglaCalculo WHERE EmpresaId={empresaId};
+DELETE z FROM dbo.NmTrazaProceso z JOIN dbo.NmContrato c ON c.Id=z.RegistroId AND z.Entidad=N'NmContrato' AND z.Operacion=N'AjustarSalarioMinimo' WHERE c.EmpresaId={empresaId};
 DELETE s FROM dbo.NmSalarioVigencia s JOIN dbo.NmContrato c ON c.Id=s.ContratoId WHERE c.EmpresaId={empresaId};DELETE FROM dbo.NmContrato WHERE EmpresaId={empresaId};DELETE FROM dbo.NmPerfilLegalEmpresa WHERE EmpresaId={empresaId};DELETE FROM dbo.NmEmpresa WHERE Id={empresaId};");
     await db.Empleados.Where(e=>empleados.Contains(e.Id)).ExecuteDeleteAsync();await db.Catalogos.Where(c=>catalogos.Contains(c.Id)).ExecuteDeleteAsync();if(institucionId>0)await th.Instituciones.Where(i=>i.Id==institucionId).ExecuteDeleteAsync();await app.StopAsync();Console.WriteLine("Escenario ficticio eliminado. Se conservan los parámetros oficiales y los datos reales.");
 }

@@ -46,6 +46,7 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Security.PermisoFiltro>();
         services.AddScoped<Sigav.Services.TalentoHumano.TalentoHumanoService>();
         services.AddScoped<Sigav.Services.TalentoHumano.GeneracionUsuariosService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.TurnosService>();
         services.AddScoped<Sigav.Services.TalentoHumano.GestionLaboralService>();
         services.AddScoped<Sigav.Services.TalentoHumano.BusquedaColaboradoresService>();
         services.AddScoped<Sigav.Services.TalentoHumano.PdfInstitucionalService>();

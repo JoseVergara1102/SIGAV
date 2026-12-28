@@ -60,7 +60,7 @@ public class RolesController(SigavSeguridadContext db, ILogger<RolesController> 
         try{rol.nombre=entrada.nombre;rol.estado=entrada.estado;await db.SaveChangesAsync();await tx.CommitAsync();TempData["Mensaje"]="Rol actualizado.";return RedirectToAction(nameof(Index));}
         catch(Exception ex)when(ErroresDatos.EsError(ex)){ErrorDatos(ex);return View(entrada);}
     }
-    [HttpGet, Authorize(Roles="Administrador")]
+    [HttpGet, Elimina, Authorize(Roles="Administrador")]
     public async Task<IActionResult> Eliminar(int id)
     {
         var rol=await db.Roles.AsNoTracking().SingleOrDefaultAsync(r=>r.idRol==id);if(rol==null)return NotFound();

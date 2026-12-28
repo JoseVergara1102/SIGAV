@@ -10,5 +10,5 @@ else{<form asp-action="Enviar" method="post" data-confirm="¿Enviar el certifica
 </section>
 <section class="surface-card"><h2>Historial de envíos</h2><p class="form-text">“Enviado” indica que el servidor aceptó el correo; la recepción depende del proveedor del destinatario. Si aparece “Enviando” o “Por confirmar”, verifica la recepción antes de reenviar.</p>
 @if(Model.Envios.Count==0){<p class="text-muted">Este certificado todavía no tiene envíos registrados.</p>}
-else{<div class="table-responsive"><table class="table"><thead><tr><th>Fecha</th><th>Destinatario</th><th>Estado</th></tr></thead><tbody>@foreach(var envio in Model.Envios){<tr><td>@RelojTh.Fecha(envio.Fecha)</td><td>@envio.Destinatario</td><td>@envio.Estado</td></tr>}</tbody></table></div>}
+else{<div class="table-responsive"><table class="table"><thead><tr><th>Fecha</th><th>Destinatario</th><th>Estado</th><th></th></tr></thead><tbody>@foreach(var envio in Model.Envios){<tr><td>@RelojTh.Fecha(envio.Fecha)</td><td>@envio.Destinatario</td><td>@envio.Estado</td><td><acciones-th tipo="ThCertificadoEnvio" id="@envio.Id" regresar="true"/></td></tr>}</tbody></table></div>}
 </section>

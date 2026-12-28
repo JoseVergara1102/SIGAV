@@ -13,8 +13,8 @@ public partial class ActivoFijoService
   await ControlDependenciasTicket.Bloquear(db);
   var orden=await db.AfMantenimientos.SingleOrDefaultAsync(o=>o.Id==id&&o.Estado==EstadoMantenimientoAf.Programado)??throw new ReglaThException("Solo se delegan órdenes programadas. Reprograma primero una intervención iniciada.");
   Version(orden,version);
-  var tecnico=await db.ThEmpleados.Include(e=>e.Usuario).SingleOrDefaultAsync(e=>e.Id==colaboradorId&&e.Activo&&e.UsuarioId!=null&&e.Usuario!.estado&&e.Usuario.Rol.estado&&(e.Usuario.Rol.nombre=="Auxiliar de Sistemas"||e.Usuario.Rol.nombre=="Sistemas"))??throw new ReglaThException("Selecciona un auxiliar activo vinculado a una cuenta activa de Sistemas.");
-  if(orden.UsuarioTecnicoId==tecnico.UsuarioId)throw new ReglaThException("La orden ya está asignada a este auxiliar. Su recepción se conserva.");
+  var tecnico=await TecnicosEspecialidad.Sistemas(db).Include(e=>e.Usuario).SingleOrDefaultAsync(e=>e.Id==colaboradorId)??throw new ReglaThException("Selecciona un colaborador activo vinculado a una cuenta activa de Sistemas.");
+  if(orden.UsuarioTecnicoId==tecnico.UsuarioId)throw new ReglaThException("La orden ya está asignada a esta persona. Su recepción se conserva.");
   var equipo=await Equipo(orden.EquipoId);var anterior=orden.Tecnico;
   orden.UsuarioTecnicoId=tecnico.UsuarioId;orden.Tecnico=tecnico.NombreCompleto.Length<=150?tecnico.NombreCompleto:tecnico.NombreCompleto[..150];orden.ProveedorId=null;orden.RecepcionTecnico=null;
   equipo.Actualizado=Ahora;var foto=FotoEstado(equipo);

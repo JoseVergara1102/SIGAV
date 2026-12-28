@@ -1,0 +1,3 @@
+@model List<ResponsableMantenimientoAf>
+@{var coordina=await Nav.PuedeAsync(AfUi.EsSistemas?"af.sistemas.delegacion":AfUi.Codigo+".mantenimientos",AfUi.EsSistemas?AccionPermiso.Crear:AccionPermiso.Aprobar);}
+<select id="@ViewData["IdCampo"]" name="responsable" class="form-select" data-search-select required="@(!coordina)"><option value="">@(coordina?"Dejar por asignar":"Selecciona un responsable")</option>@foreach(var r in Model){<option value="@r.Valor">@r.Nombre@(r.ProveedorId!=null?" (proveedor)":"")</option>}</select>

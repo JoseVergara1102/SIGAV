@@ -20,7 +20,9 @@ public partial class EscenarioTh
   await Db.Set<Sigav.Areas.TalentoHumano.Models.ThTrayectoriaColaborador>().Where(p=>ids.Contains(p.EmpleadoId)).ExecuteDeleteAsync();
   await Db.Set<Sigav.Areas.TalentoHumano.Models.ThVerificacionPersonal>().Where(p=>ids.Contains(p.EmpleadoId)).ExecuteDeleteAsync();
   await Db.Set<Sigav.Areas.TalentoHumano.Models.ThRequisitoPersonal>().Where(p=>p.Codigo==Prefix).ExecuteDeleteAsync();
-  await Db.ThCertificados.Where(c=>ids.Contains(c.EmpleadoId)).ExecuteDeleteAsync();
+  await Db.Set<Sigav.Areas.TalentoHumano.Models.ThComunicacionDestino>().Where(d=>d.Comunicacion.Asunto==Prefix+" aviso").ExecuteDeleteAsync();await Db.Set<Sigav.Areas.TalentoHumano.Models.ThComunicacion>().Where(c=>c.Asunto==Prefix+" aviso").ExecuteDeleteAsync();
+  await Db.Set<Sigav.Areas.TalentoHumano.Models.ThTipoTurno>().Where(t=>t.Nombre==Prefix+" tipo").ExecuteDeleteAsync();await Db.Set<Sigav.Areas.TalentoHumano.Models.ThGrupoTurno>().Where(t=>t.Nombre==Prefix+" grupo").ExecuteDeleteAsync();
+  await Db.CertificadoEnvios.Where(e=>ids.Contains(e.Certificado.EmpleadoId)).ExecuteDeleteAsync();await Db.ThCertificados.Where(c=>ids.Contains(c.EmpleadoId)).ExecuteDeleteAsync();
   await Db.ThAbonosPrestamo.Where(a=>ids.Contains(a.Prestamo.EmpleadoId)).ExecuteDeleteAsync();
   await Db.ThPrestamos.Where(p=>ids.Contains(p.EmpleadoId)).ExecuteDeleteAsync();
   await Db.ThVacaciones.Where(v=>ids.Contains(v.EmpleadoId)).ExecuteDeleteAsync();

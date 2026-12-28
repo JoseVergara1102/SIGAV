@@ -4,7 +4,7 @@ using Sigav.Areas.TalentoHumano.Models;
 using Sigav.Data;
 using Sigav.Models.Navegacion;
 namespace Sigav.Services.TalentoHumano;
-public class TalentoIntegralService(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th)
+public class TalentoIntegralService(SigavSeguridadContext db,SigavNominaContext nomina,NavegacionService nav,TalentoHumanoService th)
 {
  public async Task Exigir(string modulo,AccionPermiso accion=AccionPermiso.Consultar)
  {if(!await nav.PuedeAsync(modulo,accion))throw new ReglaThException("Tu perfil no tiene autorización para esta operación.");}
@@ -14,6 +14,16 @@ public class TalentoIntegralService(SigavSeguridadContext db,NavegacionService n
   db.Auditoria.Add(new(){Entidad=entidad,Operacion=operacion,Registro=referencia,Usuario=(await db.Usuarios.AsNoTracking().Where(u=>u.idCliente==nav.UsuarioId).Select(u=>u.usuario).SingleAsync()),Fecha=RelojTh.Ahora});await db.SaveChangesAsync();
  }
  public static bool Aplica(ThRequisitoPersonal r,ThEmpleado e,ThPerfilColaborador? p)=>r.Activo&&(!r.CargoId.HasValue||r.CargoId==e.CargoId)&&(!r.DependenciaId.HasValue||r.DependenciaId==e.DependenciaId)&&(string.IsNullOrWhiteSpace(r.Profesion)||string.Equals(r.Profesion.Trim(),p?.Profesion?.Trim(),StringComparison.OrdinalIgnoreCase));
+ /// <summary>La profesión se registra en la ficha compartida de Nómina; el texto del perfil solo se usa si esta no la tiene.</summary>
+ public static async Task CompletarProfesion(SigavSeguridadContext db,List<ThPerfilColaborador> perfiles,int? empleadoId=null)
+ {
+  var datos=await db.Database.SqlQuery<ProfesionTh>($"SELECT e.Id AS EmpleadoId,c.Nombre AS Profesion FROM sigavnomina.dbo.NmEmpleado e JOIN sigavnomina.dbo.NmCatalogo c ON c.Id=e.ProfesionId WHERE {empleadoId} IS NULL OR e.Id={empleadoId}").ToListAsync();
+  var actuales=perfiles.ToDictionary(p=>p.EmpleadoId);
+  foreach(var d in datos)if(actuales.TryGetValue(d.EmpleadoId,out var p))p.Profesion=d.Profesion;else perfiles.Add(new(){EmpleadoId=d.EmpleadoId,Profesion=d.Profesion});
+ }
+ public record ProfesionTh(int EmpleadoId,string Profesion);
+ private static async Task<ThPerfilColaborador?> ConProfesion(SigavSeguridadContext db,int empleadoId,ThPerfilColaborador? perfil)
+ {var lista=perfil==null?new List<ThPerfilColaborador>():[perfil];await CompletarProfesion(db,lista,empleadoId);return lista.FirstOrDefault();}
  public static string EstadoCumplimiento(ThRequisitoPersonal r,ThVerificacionPersonal? v,DateOnly hoy)
  {
   if(v==null)return "Faltante";
@@ -24,6 +34,7 @@ public class TalentoIntegralService(SigavSeguridadContext db,NavegacionService n
  }
  public async Task<List<CeldaCumplimientoTh>> Cumplimiento(ThEmpleado e,ThPerfilColaborador? perfil)
  {
+  perfil=await ConProfesion(db,e.Id,perfil);
   var reglas=await db.Set<ThRequisitoPersonal>().AsNoTracking().Where(r=>r.Activo).OrderBy(r=>r.Nombre).ToListAsync();
   var registros=await db.Set<ThVerificacionPersonal>().AsNoTracking().Include(v=>v.Documento).Where(v=>v.EmpleadoId==e.Id).OrderByDescending(v=>v.Registrado).ThenByDescending(v=>v.Id).ToListAsync();
   return reglas.Where(r=>Aplica(r,e,perfil)).Select(r=>{var v=registros.FirstOrDefault(v=>v.RequisitoId==r.Id);return new CeldaCumplimientoTh(r,v,EstadoCumplimiento(r,v,RelojTh.Hoy));}).ToList();
@@ -33,6 +44,8 @@ public class TalentoIntegralService(SigavSeguridadContext db,NavegacionService n
   if(portal){await Exigir("th.portal");if((await th.ExigirMiEmpleado()).Id!=id)throw new ReglaThException("La ficha no está vinculada a tu cuenta.");}else await Exigir("th.empleados");
   var e=await db.ThEmpleados.AsNoTracking().Include(e=>e.Cargo).Include(e=>e.TipoIdentificacion).Include(e=>e.Dependencia).ThenInclude(d=>d!.Sede).SingleOrDefaultAsync(e=>e.Id==id)??throw new ReglaThException("Colaborador no encontrado.");
   var m=new FichaIntegralTh{Empleado=e,EsPortal=portal,Perfil=await db.Set<ThPerfilColaborador>().AsNoTracking().Include(p=>p.Jefe).SingleOrDefaultAsync(p=>p.EmpleadoId==id)??new(){EmpleadoId=id}};
+  m.Persona=await nomina.Empleados.AsNoTracking().Include(p=>p.Profesion).Include(p=>p.NivelEstudio).Include(p=>p.Genero).Include(p=>p.EstadoCivil).Include(p=>p.TipoSangre).Include(p=>p.MunicipioResidencia).Include(p=>p.MunicipioNacimiento).SingleOrDefaultAsync(p=>p.Id==id);
+  m.Nomina=await nomina.Contratos.AsNoTracking().Include(c=>c.Cargo).Include(c=>c.CentroCosto).Include(c=>c.Unidad).Include(c=>c.Vinculacion).Include(c=>c.Municipio).Include(c=>c.Eps).Include(c=>c.Pension).Include(c=>c.Cesantias).Include(c=>c.Arl).Include(c=>c.Caja).Where(c=>c.EmpleadoId==id&&c.Activo).OrderByDescending(c=>c.Inicio).ThenByDescending(c=>c.Id).FirstOrDefaultAsync();
   m.PuedeConsultarSalario=!portal&&await nav.PuedeAsync("th.salarios");
   if(m.PuedeConsultarSalario)m.Salario=await db.Set<ThSalario>().AsNoTracking().SingleOrDefaultAsync(s=>s.EmpleadoId==id);
   m.Trayectoria=await db.Set<ThTrayectoriaColaborador>().AsNoTracking().Where(t=>t.EmpleadoId==id).OrderByDescending(t=>t.Inicio).ThenByDescending(t=>t.Id).Take(300).ToListAsync();
@@ -76,7 +89,7 @@ public class TalentoIntegralService(SigavSeguridadContext db,NavegacionService n
   await Exigir("th.habilitacion",AccionPermiso.Aprobar);Validar(x);
   var e=await db.ThEmpleados.SingleOrDefaultAsync(e=>e.Id==x.EmpleadoId)??throw new ReglaThException("Colaborador no encontrado.");
   var r=await db.Set<ThRequisitoPersonal>().SingleOrDefaultAsync(r=>r.Id==x.RequisitoId)??throw new ReglaThException("Requisito no encontrado.");
-  var perfil=await db.Set<ThPerfilColaborador>().SingleOrDefaultAsync(p=>p.EmpleadoId==e.Id);
+  var perfil=await ConProfesion(db,e.Id,await db.Set<ThPerfilColaborador>().AsNoTracking().SingleOrDefaultAsync(p=>p.EmpleadoId==e.Id));
   if(!Aplica(r,e,perfil)||x.Verificada.Year<1900||x.Verificada>RelojTh.Hoy||x.Vencimiento<x.Verificada||x.Vencimiento?.Year>2100||x.Conforme&&r.RequiereVencimiento&&!x.Vencimiento.HasValue)throw new ReglaThException("Revisa aplicabilidad, verificación y vencimiento del requisito.");
   if(x.DocumentoId.HasValue&&!await db.ThDocumentos.AnyAsync(d=>d.Id==x.DocumentoId&&d.EmpleadoId==e.Id&&d.Estado==EstadoDocumento.Aprobado))throw new ReglaThException("El soporte debe ser un documento aprobado del colaborador.");
   db.Add(new ThVerificacionPersonal{EmpleadoId=e.Id,RequisitoId=r.Id,DocumentoId=x.DocumentoId,Verificada=x.Verificada,Vencimiento=x.Vencimiento,Referencia=x.Referencia.Trim(),Conforme=x.Conforme,VerificadoPorId=nav.UsuarioId,Registrado=RelojTh.Ahora});await db.SaveChangesAsync();
@@ -89,7 +102,7 @@ public class TalentoIntegralService(SigavSeguridadContext db,NavegacionService n
   var m=new MatrizPersonalTh{Q=q,Total=await query.CountAsync()};m.Pagina=Math.Clamp(pagina,1,m.Paginas);
   m.Requisitos=await db.Set<ThRequisitoPersonal>().AsNoTracking().Where(r=>r.Activo).OrderBy(r=>r.Nombre).ToListAsync();
   var empleados=await query.OrderBy(e=>e.Apellidos).ThenBy(e=>e.Nombres).Skip((m.Pagina-1)*15).Take(15).ToListAsync();var ids=empleados.Select(e=>e.Id).ToArray();
-  var perfiles=await db.Set<ThPerfilColaborador>().AsNoTracking().Where(p=>ids.Contains(p.EmpleadoId)).ToListAsync();
+  var perfiles=await db.Set<ThPerfilColaborador>().AsNoTracking().Where(p=>ids.Contains(p.EmpleadoId)).ToListAsync();await CompletarProfesion(db,perfiles);
   var verificaciones=await db.Set<ThVerificacionPersonal>().AsNoTracking().Include(v=>v.Documento).Where(v=>ids.Contains(v.EmpleadoId)).OrderByDescending(v=>v.Registrado).ThenByDescending(v=>v.Id).ToListAsync();
   foreach(var e in empleados)m.Filas.Add((e,m.Requisitos.Where(r=>Aplica(r,e,perfiles.FirstOrDefault(p=>p.EmpleadoId==e.Id))).Select(r=>{var v=verificaciones.FirstOrDefault(v=>v.EmpleadoId==e.Id&&v.RequisitoId==r.Id);return new CeldaCumplimientoTh(r,v,EstadoCumplimiento(r,v,RelojTh.Hoy));}).ToList()));
   await Auditar("ThMatrizPersonal","Consulta","pagina:"+m.Pagina);return m;

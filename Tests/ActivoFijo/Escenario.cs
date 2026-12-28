@@ -18,7 +18,7 @@ using Sigav.Areas.ActivoFijo.Models;
 using Sigav.Services.ActivoFijo;
 public partial class EscenarioAf:IAsyncDisposable
 {
- public WebApplication App=null!;private SigavSeguridadContext Db=null!;private string Root="",Tag=Guid.NewGuid().ToString("N")[..8];public string Usuario=>"afTest_"+Tag;
+ public string Conexion=>App.Services.GetRequiredService<IConfiguration>().GetConnectionString("SigavSeguridadContext")!;public WebApplication App=null!;private SigavSeguridadContext Db=null!;private string Root="",Tag=Guid.NewGuid().ToString("N")[..8];public string Usuario=>"afTest_"+Tag;
  private string Prefix=>"AFTEST_"+Tag;private string RutaPrivada="";private int Usr,UsrB,Categoria,U1,U2,E1,E2,Orden,Caso,Licencia,Inventario,Baja;
  private HttpClient A=Cliente(),B=Cliente();private static HttpClient Cliente()=>new(new HttpClientHandler{AllowAutoRedirect=false,CookieContainer=new CookieContainer()}){BaseAddress=new Uri("http://127.0.0.1:"+(Environment.GetEnvironmentVariable("AF_TEST_PORT")??"5198"))};
  public static async Task<EscenarioAf> Crear(string[] args)
@@ -42,6 +42,13 @@ public partial class EscenarioAf:IAsyncDisposable
  private static async Task Redirect(HttpResponseMessage r,string label){if(r.StatusCode!=HttpStatusCode.Redirect)throw new Exception(label+" HTTP "+r.StatusCode+" "+WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync())[..Math.Min(1800,(await r.Content.ReadAsStringAsync()).Length)]);Check(true,label);}
  private async Task<AfEquipo> Eq(int id){Db.ChangeTracker.Clear();return await Db.AfEquipos.AsNoTracking().SingleAsync(e=>e.Id==id);}
  private static string V(byte[] x)=>Convert.ToBase64String(x);
+ // Guarda la ficha completa tal como la envía el formulario, cambiando solo el responsable.
+ private async Task<HttpResponseMessage> CambiarResponsable(int id,int? persona=null,string? grupo=null,HttpClient? cliente=null,string controlador="Equipos",string origen="/ActivoFijo/Sistemas")
+ {
+  var ficha=ActivoFijoService.Entrada(await Eq(id));ficha.ResponsableId=persona;ficha.ResponsableGenerico=grupo;ficha.CambiaResponsable=true;
+  var datos=new Dictionary<string,string>();foreach(var p in typeof(EquipoEntrada).GetProperties()){var v=p.GetValue(ficha);if(v!=null)datos[p.Name]=v is DateOnly f?f.ToString("yyyy-MM-dd"):Convert.ToString(v,System.Globalization.CultureInfo.InvariantCulture)!;}
+  return await Post($"/ActivoFijo/{controlador}/Editar/{id}",datos,cliente,origen);
+ }
  private Dictionary<string,string> Equipo(string nombre,string serie)=>new(){["Nombre"]=nombre,["CategoriaId"]=Categoria.ToString(),["Marca"]="Marca prueba",["Modelo"]="Modelo prueba",["Serie"]=serie,["UbicacionId"]=U1.ToString(),["VidaUtilMeses"]="36",["Costo"]="1200000",["ValorResidual"]="120000",["Condicion"]="Bueno",["Criticidad"]="Alta",["Propiedad"]="Propio",["RamGb"]="16",["AlmacenamientoGb"]="512",["Ip"]="192.0.2.25",["Mac"]="AA:BB:CC:DD:EE:01",["PuestaServicio"]=ActivoFijoService.Hoy.AddMonths(-3).ToString("yyyy-MM-dd")};
  // En Sistemas la orden exige responsable interno o proveedor externo activo.
  private async Task<string> ProveedorPrueba(string nombre)
@@ -81,7 +88,7 @@ public partial class EscenarioAf:IAsyncDisposable
   e=await Eq(E1);await Redirect(await Post("/ActivoFijo/Movimientos/Registrar",new(){["EquipoId"]=E1.ToString(),["Version"]=V(e.Version),["Tipo"]="Traslado",["UbicacionId"]=U2.ToString(),["Motivo"]="Traslado de prueba"}),"Traslado autorizado");Check((await Eq(E1)).UbicacionId==U2,"Ubicación actualizada por movimiento");
   Check((await Get("/ActivoFijo/Equipos/Detalle/"+E1)).Contains("Ficha técnica"),"Hoja de vida consolidada");Check((await Get("/ActivoFijo/Equipos/Hoja/"+E1)).Contains("Traslado de prueba"),"Hoja impresa contiene historial");
   var empleado=await Db.ThEmpleados.AsNoTracking().Where(e=>e.Activo).Select(e=>(int?)e.Id).FirstOrDefaultAsync();
-  if(empleado.HasValue){e=await Eq(E1);await Post("/ActivoFijo/Movimientos/Registrar",new(){["EquipoId"]=E1.ToString(),["Version"]=V(e.Version),["Tipo"]="Asignacion",["ResponsableId"]=empleado.ToString()!,["Motivo"]="Custodia de prueba"});e=await Eq(E1);Check(e.Estado==EstadoEquipo.Asignado&&e.ResponsableId==empleado,"Asignación a colaborador activo");await Post("/ActivoFijo/Movimientos/Registrar",new(){["EquipoId"]=E1.ToString(),["Version"]=V(e.Version),["Tipo"]="Devolucion",["Motivo"]="Devolución de prueba"});Check((await Eq(E1)).ResponsableId==null,"Devolución libera custodia");}
+  if(empleado.HasValue){e=await Eq(E1);await CambiarResponsable(E1,empleado);e=await Eq(E1);Check(e.Estado==EstadoEquipo.Asignado&&e.ResponsableId==empleado,"Asignación a colaborador activo");await CambiarResponsable(E1);Check((await Eq(E1)).ResponsableId==null,"Devolución libera custodia");}
   Check((await Get("/ActivoFijo/Catalogos/Editar?tipo=Categoria&id="+Categoria)).Contains("Editar Categoria"),"Edición de catálogos disponible");var cat=await Db.AfCategorias.AsNoTracking().SingleAsync(c=>c.Id==Categoria);await Redirect(await Post("/ActivoFijo/Catalogos/Editar",new(){["Id"]=Categoria.ToString(),["Tipo"]="Categoria",["Version"]=V(cat.Version),["Nombre"]=Prefix+" corregida"}),"Corrección de categoría");
   var json=await Get("/ActivoFijo/EquiposBusqueda/Buscar?modulo=af.sistemas.inventario&q="+Tag);using var doc=JsonDocument.Parse(json);Check(doc.RootElement.GetProperty("total").GetInt32()==2&&doc.RootElement.GetProperty("filas").GetArrayLength()<=20,"Buscador modal filtrado y paginado");
  }

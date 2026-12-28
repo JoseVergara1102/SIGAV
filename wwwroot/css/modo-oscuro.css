@@ -1,0 +1,28 @@
+/* Modo oscuro: textos que usaban el color de marca puro o un tono pensado para fondo blanco.
+   Se carga al final y solo actúa con data-bs-theme=dark; el modo claro no cambia. */
+@media screen{
+/* 1. Inventario y Contabilidad: el acento pasa al tono claro de la paleta */
+[data-bs-theme=dark] .iv-workspace{--iv-accent:var(--accent)}
+[data-bs-theme=dark] .iv-nav a.active{background:var(--brand);color:#fff}
+
+/* 2. Nómina */
+[data-bs-theme=dark] :is(.nm-hero-aside>.icon,.nm-start strong,.nm-module-icon,.nm-module-link,.nm-functional-state.is-available,.nm-production-status>.icon,.nm-avatar,.nm-status.is-info,.nm-pay-total,.nm-period-net strong,.nm-step-strip .is-active,.nm-breakdowns summary>strong){color:var(--accent)}
+[data-bs-theme=dark] .nm-net-cell{color:var(--accent)!important}
+[data-bs-theme=dark] #mainContent :is(.nm-workflow a.is-active,.nm-catalogs a.is-selected){color:#fff}
+
+/* 3. Etiquetas de estado */
+[data-bs-theme=dark] :is(.iv-badge.success,.nm-status.is-success){background:var(--ok-soft);color:var(--ok);border-color:var(--ok-line)}
+[data-bs-theme=dark] :is(.iv-badge.warning,.nm-status.is-pending){background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line)}
+[data-bs-theme=dark] .iv-badge.danger{background:var(--bad-soft);color:var(--bad)}
+[data-bs-theme=dark] .iv-negative{color:var(--bad)}
+[data-bs-theme=dark] .ops-status{color:var(--accent)}
+[data-bs-theme=dark] .ops-status:is([data-state=Resuelto],[data-state=Cerrado]){background:var(--ok-soft);color:var(--ok)}
+[data-bs-theme=dark] .ops-status[data-state="En espera"]{background:var(--warn-soft);color:var(--warn)}
+[data-bs-theme=dark] .ops-status[data-state=Cancelado]{color:var(--muted)}
+
+/* 4. Calidad, panel general y Talento Humano */
+[data-bs-theme=dark] :is(.cal-control-number,.dashboard-followup-number,.ti-process>span:last-child){color:var(--accent)}
+[data-bs-theme=dark] .ti-process{border-color:var(--line)}
+[data-bs-theme=dark] .ti-process:hover{border-color:var(--accent)}
+[data-bs-theme=dark] .ti-process p{color:var(--muted)}
+}

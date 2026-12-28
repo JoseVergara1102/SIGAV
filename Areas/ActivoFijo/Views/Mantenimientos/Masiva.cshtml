@@ -1,0 +1,45 @@
+@model ProgramacionMasivaVista
+@{
+ ViewData["Title"]="Programar varios equipos";var x=Model.Entrada;var elegidos=x.EquipoIds.ToHashSet();var responsables=x.Responsables.ToHashSet();var cultura=System.Globalization.CultureInfo.GetCultureInfo("es-CO");var coordina=await Nav.PuedeAsync(AfUi.EsSistemas?"af.sistemas.delegacion":AfUi.Codigo+".mantenimientos",AfUi.EsSistemas?AccionPermiso.Crear:AccionPermiso.Aprobar);
+ string Situacion(EquipoProgramableAf e)=>e.Pendiente.HasValue?"pendiente":e.Ultimo.HasValue?"atendido":"nunca";
+}
+<section class="af-hero"><span class="af-eyebrow">Activo fijo / @AfUi.Nombre / Mantenimientos</span><h1>Programar varios equipos</h1><p>Elige los equipos y cuántos se atienden por día. SIGAV los reparte por ubicación, sin usar domingos ni festivos, y te muestra el resultado antes de guardar.</p></section>
+<partial name="_Avisos"/>
+<form method="post" asp-action="Masiva" id="masivaForm" data-maximo="@ActivoFijoService.MaximoMasivo">
+@if(Model.Distribucion is{} d){
+<section class="af-card mb-3 mt-previa" id="previa"><h2>Vista previa</h2>
+@if(d.Filas.Count==0){<p>Todos los equipos elegidos ya tienen un preventivo pendiente.</p>}
+else{<p><strong>@d.Filas.Count</strong> @(d.Filas.Count==1?"orden":"órdenes") en <strong>@d.Filas.Select(f=>f.Fecha).Distinct().Count()</strong> días, del @d.Filas[0].Fecha.ToString("dd/MM/yyyy") al @d.Filas[^1].Fecha.ToString("dd/MM/yyyy").</p>
+<div class="table-responsive mt-desplazable" data-listado="manual"><table class="table"><thead><tr><th>Fecha</th><th>Equipo</th><th>Ubicación</th><th>Responsable</th></tr></thead><tbody>@{DateOnly? previa=null;}@foreach(var f in d.Filas){<tr class="@(f.Fecha!=previa?"mt-cambio":"")"><td>@if(f.Fecha!=previa){@f.Fecha.ToString("ddd dd/MM/yyyy",cultura)}</td><td>@f.Equipo.Codigo · @f.Equipo.Nombre</td><td>@f.Equipo.Ubicacion.Nombre</td><td>@f.Responsable.Nombre</td></tr>previa=f.Fecha;}</tbody></table></div>}
+@if(d.Omitidos.Count>0){<details><summary>@d.Omitidos.Count equipos se omiten porque ya tienen un preventivo pendiente</summary><ul>@foreach(var e in d.Omitidos){<li>@e.Codigo · @e.Nombre</li>}</ul></details>}
+@if(d.Filas.Count>0){<div class="af-actions"><button class="btn btn-primary" name="confirmar" value="true" data-mt-confirmar>Programar @d.Filas.Count @(d.Filas.Count==1?"orden":"órdenes")</button></div><p class="af-table-note" data-mt-cambio hidden>Cambiaste los datos. Vuelve a ver la distribución antes de programar.</p>}
+</section>}
+<div class="mt-masiva">
+<section class="af-card"><div class="mt-barra"><h2>1. Equipos</h2><span class="af-tag" role="status" data-mt-contador></span></div>
+<div class="mt-filtros mt-filtros-equipos"><div class="mt-filtro-texto"><label class="form-label" for="mtBuscar">Buscar</label><input id="mtBuscar" type="search" class="form-control" placeholder="Nombre o código" data-mt-filtro="texto"/></div>
+<div><label class="form-label" for="mtUbicacion">Ubicación</label><select id="mtUbicacion" class="form-select" data-native-select data-mt-filtro="ubicacion"><option value="">Todas</option>@foreach(var u in Model.Equipos.Select(e=>e.Ubicacion).Distinct()){<option>@u</option>}</select></div>
+<div><label class="form-label" for="mtCategoria">Categoría</label><select id="mtCategoria" class="form-select" data-native-select data-mt-filtro="categoria"><option value="">Todas</option>@foreach(var c in Model.Equipos.Select(e=>e.Categoria).Distinct().OrderBy(c=>c)){<option>@c</option>}</select></div>
+<div><label class="form-label" for="mtSituacion">Preventivo</label><select id="mtSituacion" class="form-select" data-native-select data-mt-filtro="situacion"><option value="">Todos</option><option value="nunca">Sin preventivo registrado</option><option value="atendido">Con preventivo realizado</option><option value="pendiente">Con preventivo pendiente</option></select></div></div>
+<div class="af-actions"><button type="button" class="btn btn-sm btn-outline-primary" data-mt-marcar="true">Seleccionar los visibles</button><button type="button" class="btn btn-sm btn-outline-secondary" data-mt-marcar="false">Quitar los visibles</button></div>
+<div class="table-responsive mt-desplazable" data-listado="manual"><table class="table" id="mtEquipos"><thead><tr><th><span class="visually-hidden">Elegir</span></th><th>Equipo</th><th>Ubicación</th><th>Último preventivo</th></tr></thead><tbody>
+@foreach(var e in Model.Equipos){<tr data-ubicacion="@e.Ubicacion" data-categoria="@e.Categoria" data-situacion="@Situacion(e)"><td><input type="checkbox" class="form-check-input" name="EquipoIds" value="@e.Id" id="eq-@e.Id" checked="@(elegidos.Contains(e.Id)&&e.Pendiente==null)" disabled="@e.Pendiente.HasValue"/></td><td><label for="eq-@e.Id"><strong>@e.Nombre</strong><small class="d-block">@e.Codigo · @e.Categoria</small></label></td><td>@e.Ubicacion</td><td>@if(e.Pendiente.HasValue){<text>Pendiente para el @e.Pendiente.Value.ToString("dd/MM/yyyy")</text>}else if(e.Ultimo.HasValue){@e.Ultimo.Value.ToString("dd/MM/yyyy")}else{<text>Sin registro</text>}@if(e.ConPlan){<small class="d-block">Con plan activo</small>}</td></tr>}
+</tbody></table></div><p class="af-empty" data-mt-vacio hidden>Ningún equipo coincide con los filtros.</p>
+@if(Model.TotalEquipos>Model.Equipos.Count){<p class="alert alert-warning">Se muestran @Model.Equipos.Count de @Model.TotalEquipos equipos.</p>}</section>
+<div class="mt-masiva-lado">
+<section class="af-card"><h2>2. Fechas y responsables</h2><div class="af-fields">
+<div><label class="form-label" for="Fecha">Desde *</label><input id="Fecha" name="Fecha" type="date" class="form-control" value="@x.Fecha?.ToString("yyyy-MM-dd")" min="@ActivoFijoService.Hoy.ToString("yyyy-MM-dd")" required/></div>
+<div><label class="form-label" for="PorDia">Equipos por día *</label><input id="PorDia" name="PorDia" type="number" class="form-control" value="@x.PorDia" min="1" max="50" required/></div>
+<div class="wide form-check"><input type="checkbox" class="form-check-input" id="IncluirSabados" name="IncluirSabados" value="true" checked="@x.IncluirSabados"/><label class="form-check-label" for="IncluirSabados">Trabajar también los sábados</label></div>
+<p class="wide af-table-note mb-0">Las órdenes que ya existen en un día cuentan dentro de su cupo.</p>
+<fieldset class="wide mt-responsables"><legend>Responsables</legend>@if(Model.Responsables.Count==0){<p class="af-table-note">No hay cuentas técnicas ni proveedores activos. @(AfUi.EsSistemas?"Para asignar a una persona, vincula su ficha de colaborador a una cuenta con rol Coordinador o Auxiliar de Sistemas.":"")</p>}
+@foreach(var r in Model.Responsables){<div class="form-check"><input type="checkbox" class="form-check-input" name="Responsables" value="@r.Valor" id="r-@r.Valor" checked="@responsables.Contains(r.Valor)"/><label class="form-check-label" for="r-@r.Valor">@r.Nombre@(r.ProveedorId!=null?" (proveedor)":"")</label></div>}
+<p class="af-table-note mb-0">@(coordina?"Si eliges varios, las órdenes se alternan entre ellos. Sin selección quedan por asignar y puedes delegarlas después.":"Selecciona quién atenderá las órdenes.")</p></fieldset></div></section>
+<section class="af-card"><h2>3. Trabajo</h2><div class="af-fields">
+<div class="wide"><label class="form-label" for="Descripcion">Descripción *</label><textarea id="Descripcion" name="Descripcion" class="form-control" rows="2" maxlength="1500" required>@x.Descripcion</textarea></div>
+<div class="wide"><label class="form-label" for="Actividades">Actividades de comprobación, una por línea</label><textarea id="Actividades" name="Actividades" class="form-control" rows="4" maxlength="2000">@x.Actividades</textarea><small class="form-text">Vacío usa la lista habitual del área.</small></div>
+<div class="wide form-check"><input type="checkbox" class="form-check-input" id="CrearPlan" name="CrearPlan" value="true" checked="@x.CrearPlan" data-mt-plan/><label class="form-check-label" for="CrearPlan">Repetir periódicamente con un plan preventivo</label></div>
+<div data-mt-plan-campo><label class="form-label" for="NombrePlan">Nombre del plan *</label><input id="NombrePlan" name="NombrePlan" class="form-control" value="@x.NombrePlan" maxlength="200"/></div>
+<div data-mt-plan-campo><label class="form-label" for="FrecuenciaMeses">Cada cuántos meses *</label><input id="FrecuenciaMeses" name="FrecuenciaMeses" type="number" class="form-control" value="@x.FrecuenciaMeses" min="1" max="60"/></div></div></section>
+<div class="af-actions"><button class="btn btn-primary" data-mt-previa>Ver distribución</button><a class="btn btn-outline-secondary" asp-action="Agenda">Volver al calendario</a></div>
+</div></div></form>
+@section Scripts{<script src="~/js/mantenimientos.js" asp-append-version="true"></script>}

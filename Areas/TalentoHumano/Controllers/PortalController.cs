@@ -90,6 +90,12 @@ public class PortalController(SigavSeguridadContext db,NavegacionService nav,Tal
   InduccionColaborador model;try{model=await portal.Induccion(id);}catch(ReglaThException){return NotFound();}
   if(model.Asignacion.Completada==null||model.Completados.Count!=model.Pasos.Count)return NotFound();var e=await Th.ExigirMiEmpleado();var r=await Th.Reporte("Constancia de finalización de inducción");r.Parrafos=[$"{e.NombreCompleto}, identificación {e.TipoIdentificacion.codigo} {e.NumeroIdentificacion}, completó la ruta «{model.Asignacion.Ruta.Titulo}».",$"Finalización registrada el {RelojTh.Fecha(model.Asignacion.Completada.Value)}. Pasos completados: {model.Pasos.Count}."];r.Nota="Constancia generada a partir del progreso registrado en el portal institucional.";return Imprimir(r);
  }
+ /// <summary>Calendario mensual propio. Nunca incluye valores salariales.</summary>
+ [HttpGet]public async Task<IActionResult>Calendario([FromServices]TurnosService turnos,DateOnly? fecha)
+ {
+  var e=await Th.MiEmpleado();if(e==null)return NotFound();var f=fecha??RelojTh.Hoy;if(f.Year is <2000 or >2099)return BadRequest();
+  var cuadro=await turnos.Cuadro(RangoTurnos.Crear("mes",f),empleadoId:e.Id);return View("~/Areas/TalentoHumano/Views/Turnos/Colaborador.cshtml",new CalendarioTurnos{Cuadro=cuadro,Fila=cuadro.Filas[0],Portal=true});
+ }
  [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult>MisTurnos(DateOnly? mes)
  {
   var e=await Th.MiEmpleado();if(e==null)return NotFound();var m=mes??RelojTh.Hoy;var inicio=RelojTh.Inicio(new DateOnly(m.Year,m.Month,1));var fin=inicio.AddMonths(1);var rows=await Db.ThTurnos.AsNoTracking().Where(t=>t.EmpleadoId==e.Id&&!t.Anulado&&t.Inicio<fin&&t.Fin>inicio).OrderBy(t=>t.Inicio).ToListAsync();var r=await Th.Reporte("Programación individual de turnos",e.NombreCompleto+" · "+e.NumeroIdentificacion+" · "+inicio.ToString("yyyy-MM"));r.Columnas=["Tipo","Inicio","Fin","Descanso (min)"];r.Filas=rows.Select(t=>new List<string>{t.Tipo,RelojTh.Fecha(t.Inicio),RelojTh.Fecha(t.Fin),t.DescansoMinutos.ToString()}).ToList();return Imprimir(r);

@@ -52,7 +52,7 @@ public partial class EscenarioAf
    await Redirect(await Post("/ActivoFijo/ControlSistemas/Revisar",Decision(revisiones[1],true)),"Coordinador aprueba entrega corregida");
    await Post("/ActivoFijo/Documentos/Anular",new(){["id"]=evidencia.AdjuntoId.ToString(),["version"]=V(evidencia.Adjunto.Version)});Check(await Db.AfAdjuntos.AsNoTracking().AnyAsync(a=>a.Id==evidencia.AdjuntoId&&!a.Anulado),"Evidencia aprobada queda protegida frente a anulación");
    Check((await Get("/ActivoFijo/ControlSistemas")).Contains("Aprobada"),"Panel muestra resultado de la revisión");
-   var equipo=await Eq(E2);await Redirect(await Post("/ActivoFijo/Movimientos/Registrar",new(){["EquipoId"]=E2.ToString(),["Version"]=V(equipo.Version),["Tipo"]="Asignacion",["ResponsableId"]=empleado.Id.ToString(),["Motivo"]="Entrega al auxiliar"}),"Asigna equipo y solicita aceptación al custodio");
+   await Redirect(await CambiarResponsable(E2,empleado.Id),"Asigna equipo y solicita aceptación al custodio");
    var aceptacion=await Db.Set<AfAceptacionMovimiento>().AsNoTracking().SingleAsync(a=>a.Movimiento.EquipoId==E2);Check(aceptacion.UsuarioDestinatarioId==UsrB,"Solicitud de aceptación queda en la cuenta destinataria");
    Check((await A.GetAsync("/ActivoFijo/ControlSistemas/Aceptacion/"+aceptacion.Id)).StatusCode!=HttpStatusCode.OK,"Otra cuenta no abre la aceptación del custodio");
    await Redirect(await Post("/ActivoFijo/ControlSistemas/ResponderAceptacion",new(){["id"]=aceptacion.Id.ToString(),["version"]=V(aceptacion.Version),["aceptar"]="true",["observacion"]="Equipo y accesorios recibidos en buen estado"},B),"Custodio confirma recepción con observaciones");

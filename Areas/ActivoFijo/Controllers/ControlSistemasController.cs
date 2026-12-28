@@ -86,7 +86,7 @@ public class ControlSistemasController(SigavSeguridadContext db,NavegacionServic
   try{await HttpContext.RequestServices.GetRequiredService<TicketsService>().Obtener(ticketId);}catch(TicketException){return NotFound();}
   var v=await Db.Set<AfVinculoTicket>().AsNoTracking().Include(v=>v.Equipo).Include(v=>v.Orden).SingleOrDefaultAsync(v=>v.TicketId==ticketId);
   ViewBag.TicketId=ticketId;
-  ViewBag.Tecnicos=new SelectList(await Db.ThEmpleados.AsNoTracking().Where(e=>e.Activo&&e.UsuarioId!=null&&e.Usuario!.estado&&e.Usuario.Rol.estado&&(e.Usuario.Rol.nombre=="Auxiliar de Sistemas"||e.Usuario.Rol.nombre=="Sistemas")&&(e.UsuarioId==Nav.UsuarioId||Db.Permisos.Any(p=>p.RolId==Db.Usuarios.Where(u=>u.idCliente==Nav.UsuarioId).Select(u=>u.idRol).FirstOrDefault()&&p.Modulo.Codigo=="af.sistemas.delegacion"&&p.Crear&&p.Consultar))).Select(e=>new{e.Id,Nombre=e.Nombres+" "+e.Apellidos}).ToListAsync(),"Id","Nombre");
+  ViewBag.Tecnicos=new SelectList(await TecnicosEspecialidad.Sistemas(Db).AsNoTracking().Where(e=>(e.UsuarioId==Nav.UsuarioId||Db.Permisos.Any(p=>p.RolId==Db.Usuarios.Where(u=>u.idCliente==Nav.UsuarioId).Select(u=>u.idRol).FirstOrDefault()&&p.Modulo.Codigo=="af.sistemas.delegacion"&&p.Crear&&p.Consultar))).Select(e=>new{e.Id,Nombre=e.Nombres+" "+e.Apellidos}).ToListAsync(),"Id","Nombre");
   return View(v);
  }
  [HttpPost,Modulo("af.sistemas.mantenimientos"),Permiso(AccionPermiso.Crear)]public Task<IActionResult> Vincular(int ticketId,int equipoId,int? ordenId)=>EjecutarValidado(async()=>{await control.VincularTicket(ticketId,equipoId,ordenId);},"Ticket vinculado al equipo.",nameof(Ticket),new{ticketId});

@@ -7,6 +7,8 @@ public record TecnicoEspecialidad(int UsuarioId,string Nombre);
 /// <summary>Cuentas que pueden ejecutar órdenes de Mantenimiento o Biomédica. Se definen por los permisos del rol, no por su nombre.</summary>
 public static class TecnicosEspecialidad
 {
+ /// <summary>Colaboradores de Sistemas que pueden ser responsables de una orden: cuenta activa con rol Sistemas, Coordinador o Auxiliar.</summary>
+ public static IQueryable<Sigav.Areas.TalentoHumano.Models.ThEmpleado> Sistemas(SigavSeguridadContext db)=>db.ThEmpleados.Where(e=>e.Activo&&e.UsuarioId!=null&&e.Usuario!.estado&&e.Usuario.Rol.estado&&(e.Usuario.Rol.nombre=="Sistemas"||e.Usuario.Rol.nombre=="Coordinador de Sistemas"||e.Usuario.Rol.nombre=="Auxiliar de Sistemas"));
  public static async Task<List<TecnicoEspecialidad>> Consultar(SigavSeguridadContext db,EspecialidadAf especialidad,int actual)
  {
   var modulo=SincronizacionGestion.Prefijo(SincronizacionGestion.Codigo(especialidad))+".mantenimientos";

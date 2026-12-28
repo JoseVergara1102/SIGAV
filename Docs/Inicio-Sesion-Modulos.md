@@ -28,7 +28,9 @@ Los parámetros antiguos `Modulo` y `ReturnUrl` no sustituyen la selección post
 
 El botón «Cerrar sesión» se ubica en la esquina superior derecha del selector. En la barra lateral, Inicio se muestra siempre; cuando hay hasta tres módulos operativos autorizados, todos aparecen como accesos directos y se resalta el seleccionado. Inicio no cuenta para ese límite. Con más de tres módulos se conserva la barra con Inicio y el módulo actual, y el cambio de módulo se realiza desde el selector.
 
-El modal tiene tarjetas por módulo, foco en la primera opción, navegación con teclado, cierre explícito de sesión y diseño adaptable a móvil. El clic fuera del modal y Escape no omiten la elección. El contenido y los enlaces también se renderizan en el servidor. Las respuestas de cuenta y selección se marcan para no almacenarse en caché.
+El selector ocupa toda la pantalla y presenta a la empresa (logo y nombre de Información institucional); SIGAV solo se menciona en el pie. El login sigue el mismo criterio y también ocupa toda la pantalla. Señala el último módulo usado en ese navegador, pero no lo abre solo. Incluye avisos activos, hasta seis favoritos, cambio de tema, teclas 1 a 9 y flechas.
+
+El modal tiene tarjetas por módulo, foco en el último módulo usado o en la primera opción, navegación con teclado, cierre explícito de sesión y diseño adaptable a móvil. El clic fuera del modal y Escape no omiten la elección. El contenido y los enlaces también se renderizan en el servidor. Las respuestas de cuenta y selección se marcan para no almacenarse en caché.
 
 No se cambian contraseñas, roles, permisos, datos ni tablas para habilitar el flujo. Se utiliza `NavegacionService` y el árbol de accesos existente. La comprobación activa de cuenta, rol, credencial y expiración de sesión se conserva.
 

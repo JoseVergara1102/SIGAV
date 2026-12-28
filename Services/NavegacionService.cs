@@ -10,6 +10,12 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
     private Task<EntornoVista>? entorno;
     private Task<int?>? rolActual;
     private Task<string?>? nombreActual;
+    private Task<bool>? administradorElimina;
+    /// <summary>Rol Administrador con el parámetro general «Puede eliminar el rol Administrador» en S.</summary>
+    public Task<bool> AdministradorEliminaAsync()=>administradorElimina??=CargarAdministradorElimina();
+    /// <summary>Rol Administrador con el parámetro en N. Los demás roles conservan sus propios permisos.</summary>
+    public async Task<bool> EliminacionBloqueadaAsync()=>http.HttpContext?.User.IsInRole("Administrador")==true&&!await AdministradorEliminaAsync();
+    private async Task<bool> CargarAdministradorElimina()=>http.HttpContext?.User.IsInRole("Administrador")==true&&await db.ParametrosSistema.AsNoTracking().AnyAsync(p=>p.AdministradorElimina=="S");
     private Task<string?> NombreUsuarioAsync()=>nombreActual??=CargarNombreUsuario();
     private async Task<string?> CargarNombreUsuario()
     {
@@ -24,7 +30,7 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
     }
     private async Task<int?> CargarRol()=>http.HttpContext?.Items["Sigav.RolId"] is int validado?validado:await db.Usuarios.AsNoTracking().Where(u=>u.idCliente==UsuarioId&&u.estado&&u.Rol.estado).Select(u=>(int?)u.idRol).SingleOrDefaultAsync();
     public int UsuarioId => int.TryParse(http.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
-    public void Invalidar() { catalogo=null; permisos=null; entorno=null; rolActual=null; nombreActual=null; }
+    public void Invalidar() { catalogo=null; permisos=null; entorno=null; rolActual=null; nombreActual=null; administradorElimina=null; }
     public Task<List<Modulo>> CatalogoAsync() => catalogo ??= CargarCatalogo();
     private async Task<List<Modulo>> CargarCatalogo()
     {
@@ -43,6 +49,7 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
     }
     public async Task<bool> PuedeAsync(string codigo, AccionPermiso accion = AccionPermiso.Consultar)
     {
+        if (accion == AccionPermiso.Eliminar && await EliminacionBloqueadaAsync()) return false;
         codigo=Sigav.Services.ActivoFijo.ContextoAf.Permiso(codigo,http.HttpContext);
         var all = await CatalogoAsync();
         var m = all.FirstOrDefault(x => x.Codigo == codigo);
@@ -81,6 +88,8 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
             .ToList();
     }
     private string CookieModulo => "Sigav.Modulo."+UsuarioId;
+    /// <summary>Último módulo abierto en este navegador; solo sirve para señalarlo, nunca concede acceso.</summary>
+    public string? UltimoModulo => http.HttpContext?.Request.Cookies[CookieModulo];
     public void GuardarModuloSeleccionado(string? codigo)
     {
         var contexto=http.HttpContext;if(contexto==null||contexto.Response.HasStarted||UsuarioId<=0)return;

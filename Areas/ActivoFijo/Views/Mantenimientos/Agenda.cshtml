@@ -1,19 +1,106 @@
-﻿@model AgendaSistemas
-@{ViewData["Title"]="Agenda técnica de Sistemas";var cultura=System.Globalization.CultureInfo.GetCultureInfo("es-CO");var anterior=Model.Mes.AddMonths(-1);var siguiente=Model.Mes.AddMonths(1);var crear=await Nav.PuedeAsync("af.sistemas.mantenimientos",AccionPermiso.Crear);var realizadas=Model.EstadosMes.GetValueOrDefault(EstadoMantenimientoAf.Finalizado);var total=Model.EstadosMes.Where(e=>e.Key!=EstadoMantenimientoAf.Cancelado).Sum(e=>e.Value);}
-<section class="af-hero"><span class="af-eyebrow">Activo fijo / @AfUi.Nombre / Planificación</span><h1>Calendario de mantenimientos</h1><p>Órdenes programadas y planes preventivos que aún requieren una orden. Los planes se distinguen de los trabajos ya programados.</p></section>
-<div class="af-actions"><a class="btn btn-outline-primary" asp-action="Index">Órdenes y planes</a>@if(await Nav.PuedeAsync("af.sistemas.mantenimientos",AccionPermiso.Crear)){<a class="btn btn-primary" asp-action="Registrar">Programar orden</a>}</div>
-<section class="maintenance-summary" aria-label="Seguimiento del mes seleccionado">
-<article><span>Por hacer · mes</span><strong>@Model.EstadosMes.GetValueOrDefault(EstadoMantenimientoAf.Programado)</strong></article>
-<article><span>En ejecución · mes</span><strong>@Model.EstadosMes.GetValueOrDefault(EstadoMantenimientoAf.EnCurso)</strong></article>
-<article><span>Realizados · mes</span><strong>@realizadas</strong></article>
-<article><span>Avance del mes</span><strong>@(total==0?"—":$"{realizadas*100/total} %")</strong><small>Finalizados / @total órdenes no canceladas</small></article>
-<article class="maintenance-risk"><span>Pendientes con fecha vencida</span><strong>@Model.TotalVencidas</strong><small>Todos los meses · según filtros</small></article>
+@model AgendaSistemas
+@{
+ ViewData["Title"]="Calendario de mantenimientos";
+ var cultura=System.Globalization.CultureInfo.GetCultureInfo("es-CO");var hoy=ActivoFijoService.Hoy;
+ var crear=await Nav.PuedeAsync("af.sistemas.mantenimientos",AccionPermiso.Crear);var editar=await Nav.PuedeAsync("af.sistemas.mantenimientos",AccionPermiso.Editar);
+ var auxiliar=AfUi.EsSistemas&&await Nav.EsAuxiliarSistemasAsync();
+ var semana=Model.Vista=="semana";var lista=Model.Vista=="lista";
+ var realizadas=Model.EstadosMes.GetValueOrDefault(EstadoMantenimientoAf.Finalizado);var total=Model.EstadosMes.Where(e=>e.Key!=EstadoMantenimientoAf.Cancelado).Sum(e=>e.Value);
+ var titulo=semana?$"Semana del {Model.PeriodoInicio.ToString("d 'de' MMMM",cultura)} al {Model.PeriodoFin.AddDays(-1).ToString("d 'de' MMMM 'de' yyyy",cultura)}":cultura.TextInfo.ToTitleCase(Model.Mes.ToString("MMMM",cultura))+" de "+Model.Mes.Year;
+ var anterior=semana?Model.PeriodoInicio.AddDays(-7):Model.Mes.AddMonths(-1);var siguiente=semana?Model.PeriodoFin:Model.Mes.AddMonths(1);
+ var rutaPeriodo=Model.Filtro.Ruta();rutaPeriodo["desde"]=Model.PeriodoInicio.ToString("yyyy-MM-dd");rutaPeriodo["hasta"]=Model.PeriodoFin.AddDays(-1).ToString("yyyy-MM-dd");rutaPeriodo["misOrdenes"]="false";
+ var rutaVencidas=Model.Filtro.Ruta();rutaVencidas.Remove("estado");rutaVencidas["seguimiento"]="vencidas";rutaVencidas["misOrdenes"]="false";
+ bool Gestionable(AfMantenimiento o)=>editar&&o.Estado==EstadoMantenimientoAf.Programado&&(!auxiliar||o.UsuarioTecnicoId==Nav.UsuarioId||o.UsuarioTecnicoId==null&&o.RegistradoPorId==Nav.UsuarioId);
+ string Clase(AfMantenimiento o)=>o.Estado switch{EstadoMantenimientoAf.Cancelado=>"is-cancelled",EstadoMantenimientoAf.Finalizado=>"is-complete",EstadoMantenimientoAf.EnCurso=>"is-running",_=>o.Programada<hoy?"is-overdue":"is-scheduled"};
+ string Texto(AfMantenimiento o)=>o.Estado==EstadoMantenimientoAf.EnCurso?"En ejecución":o.Estado==EstadoMantenimientoAf.Finalizado?"Realizado":o.Estado==EstadoMantenimientoAf.Cancelado?"Cancelado":o.Programada<hoy?"Vencido":"Programado";
+ string Recepcion(AfMantenimiento o)=>o.UsuarioTecnicoId==null?"":o.RecepcionTecnico.HasValue?"Recepción confirmada":"Pendiente de recibir";
+ async Task Evento(AfMantenimiento o)
+ {
+  <a class="mt-event @Clase(o)" asp-action="Detalle" asp-route-id="@o.Id" draggable="@(Gestionable(o)?"true":"false")" data-mt-orden="@o.Id" data-codigo="MT-@o.Id.ToString("D6")" data-version="@Convert.ToBase64String(o.Version)" data-fecha="@o.Programada.ToString("yyyy-MM-dd")" data-equipo="@o.Equipo.Codigo · @o.Equipo.Nombre" data-ubicacion="@o.Equipo.Ubicacion?.Nombre" data-tipo="@o.Tipo" data-estado="@Texto(o)" data-responsable="@o.Tecnico" data-recepcion="@Recepcion(o)" data-descripcion="@o.Descripcion" data-movible="@(Gestionable(o)?"true":"false")">
+   <strong>@o.Equipo.Nombre</strong><span>MT-@o.Id.ToString("D6") · @o.Tipo</span><small>@Texto(o) · @o.Tecnico</small></a>
+ }
+ async Task EventoPlan(AfPlanMantenimiento p)
+ {
+  <a class="mt-event is-plan" asp-action="PlanPreventivo" asp-route-id="@p.Id"><strong>Plan sin orden</strong><span>@p.Equipo.Nombre</span><small>@p.Nombre</small></a>
+ }
+ async Task EventoControl(AfControlTecnico c)
+ {
+  <a class="mt-event is-plan" asp-controller="@AfUi.Controlador("Controles")" asp-action="Index" asp-route-equipoId="@c.EquipoId"><strong>Próximo control · @TextosAf.Control(c.Tipo)</strong><span>@c.Equipo.Nombre</span><small>Vigencia registrada</small></a>
+ }
+}
+<section class="af-hero"><span class="af-eyebrow">Activo fijo / @AfUi.Nombre / Mantenimientos</span><h1>Calendario de mantenimientos</h1><p>Programa, reparte y mueve las órdenes del área. Pulsa una orden para ver su resumen@(editar?" o arrástrala a otro día para reprogramarla":"").</p></section>
+<partial name="_Avisos"/>
+<div class="af-actions">@if(crear){<a class="btn btn-primary" asp-action="Registrar" asp-route-fecha="@((Model.Dia<hoy?hoy:Model.Dia).ToString("yyyy-MM-dd"))">Programar orden</a><a class="btn btn-outline-primary" asp-action="Masiva">Programar varios equipos</a>}<a class="btn btn-outline-primary" asp-action="Index">Órdenes y planes</a>
+@if(await Nav.PuedeAsync("af.sistemas.mantenimientos",AccionPermiso.Imprimir)){<a class="btn btn-outline-secondary" asp-action="ImprimirCronograma" asp-all-route-data="rutaPeriodo" target="_blank">Imprimir cronograma</a>}
+@if(await Nav.PuedeAsync("af.sistemas.mantenimientos",AccionPermiso.Exportar)){<a class="btn btn-outline-secondary" asp-action="Exportar" asp-all-route-data="rutaPeriodo" data-download>Descargar Excel</a>}</div>
+
+<section class="mt-kpis" aria-label="Seguimiento del periodo">
+<article><span>Por hacer</span><strong>@Model.EstadosMes.GetValueOrDefault(EstadoMantenimientoAf.Programado)</strong></article>
+<article><span>En ejecución</span><strong>@Model.EstadosMes.GetValueOrDefault(EstadoMantenimientoAf.EnCurso)</strong></article>
+<article><span>Realizados</span><strong>@realizadas</strong></article>
+<article><span>Avance @(semana?"de la semana":"del mes")</span><strong>@(total==0?"—":$"{realizadas*100/total} %")</strong><div class="af-bar" aria-hidden="true"><span style="width:@(total==0?0:realizadas*100/total)%"></span></div></article>
+<article class="@(Model.TotalVencidas>0?"is-risk":"")"><span>Vencidas de cualquier fecha</span><strong>@Model.TotalVencidas</strong>@if(Model.TotalVencidas>0){<a asp-action="Index" asp-all-route-data="rutaVencidas">Ver vencidas</a>}</article>
 </section>
-<form method="get" class="af-card af-fields mb-3"><div><label class="form-label">Año</label><input type="number" class="form-control" name="anio" value="@Model.Mes.Year" min="2000" max="2099"/></div><div><label class="form-label">Mes</label><select name="mes" class="form-select">@for(var i=1;i<=12;i++){<option value="@i" selected="@(i==Model.Mes.Month)">@cultura.DateTimeFormat.GetMonthName(i)</option>}</select></div><div><label class="form-label">Ubicación</label>@Html.DropDownList("ubicacionId",(Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewBag.Ubicaciones,"Todas",new{@class="form-select"})</div><div class="wide"><label class="form-label">Equipo</label>@await Component.InvokeAsync("EquipoBuscador",new{campo="equipoId",valor=Model.EquipoId,obligatorio=false})</div><div><button class="btn btn-primary">Consultar agenda</button></div></form>
-<section class="af-card"><div class="cmms-calendar-heading"><div><h2>@Model.Mes.ToString("MMMM yyyy",cultura)</h2><p class="af-table-note">@Model.TotalOrdenes órdenes · @Model.TotalPlanes planes sin orden · @Model.TotalControles controles técnicos en los días visibles.</p></div><div class="af-actions"><a class="btn btn-sm btn-outline-primary" asp-route-anio="@ActivoFijoService.Hoy.Year" asp-route-mes="@ActivoFijoService.Hoy.Month" asp-route-equipoId="@Model.EquipoId" asp-route-ubicacionId="@Model.UbicacionId">Hoy</a>@if(anterior.Year>=2000){<a class="btn btn-sm btn-outline-secondary" asp-route-anio="@anterior.Year" asp-route-mes="@anterior.Month" asp-route-equipoId="@Model.EquipoId" asp-route-ubicacionId="@Model.UbicacionId">Anterior</a>}@if(siguiente.Year<=2099){<a class="btn btn-sm btn-outline-secondary" asp-route-anio="@siguiente.Year" asp-route-mes="@siguiente.Month" asp-route-equipoId="@Model.EquipoId" asp-route-ubicacionId="@Model.UbicacionId">Siguiente</a>}</div></div>
-<div class="maintenance-legend"><span>Programado</span><span class="running">En ejecución</span><span class="complete">Realizado</span><span class="overdue">Vencido</span><span class="cancelled">Cancelado</span><span class="plan">Plan / control</span></div><div class="cmms-calendar-scroll"><div class="cmms-calendar" aria-label="Calendario de mantenimiento">@foreach(var d in new[]{"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"}){<div class="cmms-weekday">@d</div>}
-@for(var fecha=Model.Inicio;fecha<Model.Fin;fecha=fecha.AddDays(1)){var ordenes=Model.Ordenes.Where(o=>o.Programada==fecha).ToList();var planes=Model.Planes.Where(p=>p.ProximaFecha==fecha).ToList();<section class="cmms-day @(fecha.Month!=Model.Mes.Month?"is-outside":"") @(fecha==ActivoFijoService.Hoy?"is-today":"")"><time datetime="@fecha.ToString("yyyy-MM-dd")">@fecha.Day</time>@if(crear){<a class="maintenance-add" asp-action="Registrar" asp-route-fecha="@fecha.ToString("yyyy-MM-dd")" asp-route-equipoId="@Model.EquipoId" aria-label="Programar mantenimiento para @fecha.ToString("dd/MM/yyyy")">+ Programar</a>}@foreach(var o in ordenes){<a class="cmms-event @(o.Estado==EstadoMantenimientoAf.Cancelado?"is-cancelled":o.Estado==EstadoMantenimientoAf.Finalizado?"is-complete":o.Estado==EstadoMantenimientoAf.EnCurso?"is-running":o.Programada<ActivoFijoService.Hoy&&o.Estado==EstadoMantenimientoAf.Programado?"is-overdue":"")" asp-action="Detalle" asp-route-id="@o.Id"><strong>MT-@o.Id.ToString("D6") · @o.Tipo</strong><span>@o.Equipo.Nombre</span><small>@o.Estado · @o.Tecnico</small></a>}@foreach(var p in planes){<a class="cmms-event is-plan" asp-action="Index" asp-route-equipoId="@p.EquipoId"><strong>Plan sin orden</strong><span>@p.Equipo.Nombre</span><small>@p.Nombre</small></a>}@foreach(var c in Model.Controles.Where(c=>c.ProximaFecha==fecha)){<a class="cmms-event is-plan" asp-controller="Controles" asp-action="Index" asp-route-equipoId="@c.EquipoId"><strong>Próximo control · @c.Tipo</strong><span>@c.Equipo.Nombre</span><small>Vigencia registrada</small></a>}</section>}
-</div></div><p class="af-table-note mt-3">Los planes punteados requieren generar una orden desde Órdenes y planes. Fechas y estados corresponden a lo registrado. Se presentan hasta 1000 órdenes y 1000 planes; usa los filtros para reducir el alcance.</p></section>
-<section class="af-card mt-3"><div class="cmms-calendar-heading"><div><h2>Pendientes que requieren atención</h2><p class="af-table-note">Órdenes sin finalizar con fecha anterior a hoy, de cualquier mes. Respeta los filtros de equipo y ubicación.</p></div><a asp-action="Index">Gestionar órdenes y planes →</a></div>
-@if(Model.Vencidas.Count==0){<p>No hay órdenes pendientes con fecha vencida para este alcance.</p>}else{<div class="table-responsive"><table class="table"><thead><tr><th>Programación</th><th>Equipo</th><th>Trabajo / responsable</th><th>Estado</th><th>Seguimiento</th></tr></thead><tbody>@foreach(var o in Model.Vencidas){<tr><td>@o.Programada.ToString("dd/MM/yyyy")<small class="d-block text-danger">@(ActivoFijoService.Hoy.DayNumber-o.Programada.DayNumber) días desde la fecha prevista</small></td><td><strong>@o.Equipo.Nombre</strong><small class="d-block">@o.Equipo.Codigo</small></td><td>@o.Tipo<small class="d-block">@o.Tecnico</small></td><td>@(o.Estado==EstadoMantenimientoAf.EnCurso?"En ejecución":"Por iniciar")</td><td><a asp-action="Detalle" asp-route-id="@o.Id">MT-@o.Id.ToString("D6") →</a></td></tr>}</tbody></table></div><p class="af-table-note">Se muestran las 20 órdenes más antiguas de @Model.TotalVencidas pendientes con fecha vencida.</p>}
-<p class="af-table-note">Abre una orden para iniciar, registrar comprobaciones, finalizar o reprogramar con motivo. El trabajo realizado y los movimientos se conservan en la hoja de vida del equipo. Cada orden aparece en su fecha programada; consulta el cierre real en su detalle.</p></section>
+
+<form method="get" class="af-card mt-filtros" id="filtrosAgenda"><input type="hidden" name="vista" value="@Model.Vista"/>
+<div class="mt-filtro-texto"><label class="form-label" for="agendaQ">Buscar</label><input id="agendaQ" type="search" name="q" value="@Model.Filtro.Q" class="form-control" maxlength="100" placeholder="Equipo, código, serie, orden o responsable"/></div>
+@if(semana){<div><label class="form-label" for="agendaDia">Semana que contiene</label><input id="agendaDia" type="date" name="dia" value="@Model.Dia.ToString("yyyy-MM-dd")" class="form-control" min="2000-01-01" max="2099-12-31" required/></div>}
+else{<div><label class="form-label" for="agendaMes">Mes</label><select id="agendaMes" name="mes" class="form-select">@for(var i=1;i<=12;i++){<option value="@i" selected="@(i==Model.Mes.Month)">@cultura.DateTimeFormat.GetMonthName(i)</option>}</select></div><div><label class="form-label" for="agendaAnio">Año</label><input id="agendaAnio" type="number" class="form-control" name="anio" value="@Model.Mes.Year" min="2000" max="2099" required/></div>}
+<div><label class="form-label" for="agendaResponsable">Responsable</label><select id="agendaResponsable" name="responsable" class="form-select" data-native-select><option value="">Todos</option><option value="mias" selected="@(Model.Filtro.Responsable=="mias")">Mis órdenes</option><option value="sin" selected="@(Model.Filtro.Responsable=="sin")">Sin cuenta ni proveedor</option>@foreach(var r in Model.Responsables){<option value="@r.Valor" selected="@(Model.Filtro.Responsable==r.Valor)">@r.Nombre@(r.ProveedorId!=null?" (proveedor)":"")</option>}</select></div>
+<div><label class="form-label" for="agendaTipo">Tipo</label><select id="agendaTipo" name="tipo" class="form-select" data-native-select><option value="">Todos</option>@foreach(var t in Enum.GetValues<TipoMantenimientoAf>()){<option value="@t" selected="@(Model.Filtro.Tipo==t)">@t</option>}</select></div>
+<div><label class="form-label" for="agendaEstado">Estado</label><select id="agendaEstado" name="estado" class="form-select" data-native-select><option value="">Todos</option>@foreach(var e in Enum.GetValues<EstadoMantenimientoAf>()){<option value="@e" selected="@(Model.Filtro.Estado==e)">@TextosAf.Orden(e)</option>}</select></div>
+<div><label class="form-label" for="ubicacionId">Ubicación</label>@Html.DropDownList("ubicacionId",new SelectList((SelectList)ViewBag.Ubicaciones,"Value","Text",Model.UbicacionId),"Todas",new{@class="form-select"})</div>
+<div class="mt-filtro-equipo"><label class="form-label">Equipo</label>@await Component.InvokeAsync("EquipoBuscador",new{campo="equipoId",valor=Model.EquipoId,obligatorio=false})</div>
+<div class="mt-filtro-botones"><button class="btn btn-outline-primary">Aplicar filtros</button><a class="btn btn-outline-secondary" asp-action="Agenda" asp-route-vista="@Model.Vista" asp-route-dia="@Model.Dia.ToString("yyyy-MM-dd")">Limpiar</a></div></form>
+
+<section class="af-card mt-agenda" aria-labelledby="tituloAgenda">
+<div class="mt-barra"><div class="btn-group" role="group" aria-label="Cambiar periodo">
+@if(anterior.Year>=2000){<a class="btn btn-sm btn-outline-secondary" asp-action="Agenda" asp-all-route-data="Model.Ruta(Model.Vista,anterior)" aria-label="@(semana?"Semana anterior":"Mes anterior")">‹</a>}
+<a class="btn btn-sm btn-outline-secondary" asp-action="Agenda" asp-all-route-data="Model.Ruta(Model.Vista,hoy)">Hoy</a>
+@if(siguiente.Year<=2099){<a class="btn btn-sm btn-outline-secondary" asp-action="Agenda" asp-all-route-data="Model.Ruta(Model.Vista,siguiente)" aria-label="@(semana?"Semana siguiente":"Mes siguiente")">›</a>}</div>
+<div class="mt-titulo"><h2 id="tituloAgenda">@titulo</h2><small>@Model.TotalOrdenes @(Model.TotalOrdenes==1?"orden":"órdenes")@(Model.TotalPlanes>0?$" · {Model.TotalPlanes} planes sin orden":"")@(Model.TotalControles>0?$" · {Model.TotalControles} controles":"")</small></div>
+<div class="btn-group" role="group" aria-label="Vista del calendario">@foreach(var (clave,nombre) in new[]{("mes","Mes"),("semana","Semana"),("lista","Lista")}){<a class="btn btn-sm @(Model.Vista==clave?"btn-primary":"btn-outline-primary")" aria-current="@(Model.Vista==clave?"true":null)" asp-action="Agenda" asp-all-route-data="Model.Ruta(clave,Model.Dia)">@nombre</a>}</div></div>
+<div class="mt-leyenda"><span>Programado</span><span class="running">En ejecución</span><span class="complete">Realizado</span><span class="overdue">Vencido</span><span class="cancelled">Cancelado</span><span class="plan">Plan o control sin orden</span></div>
+
+@if(lista)
+{
+ var dias=Model.Ordenes.Select(o=>o.Programada).Concat(Model.Planes.Select(p=>p.ProximaFecha)).Concat(Model.Controles.Select(c=>c.ProximaFecha!.Value)).Distinct().OrderBy(d=>d).ToList();
+ if(dias.Count==0){<p class="af-empty">No hay trabajo programado en este mes con los filtros elegidos.</p>}
+ <div class="mt-lista">@foreach(var fecha in dias){<section class="mt-lista-dia @(fecha==hoy?"is-today":"")"><h3><time datetime="@fecha.ToString("yyyy-MM-dd")">@fecha.ToString("dddd d 'de' MMMM",cultura)</time>@if(FestivosColombia.Nombre(fecha) is{} fiesta){<small>@fiesta</small>}</h3><div>
+ @foreach(var o in Model.Ordenes.Where(o=>o.Programada==fecha)){await Evento(o);}@foreach(var p in Model.Planes.Where(p=>p.ProximaFecha==fecha)){await EventoPlan(p);}@foreach(var c in Model.Controles.Where(c=>c.ProximaFecha==fecha)){await EventoControl(c);}</div></section>}</div>
+}
+else
+{
+ var visibles=semana?int.MaxValue:3;
+ <div class="mt-calendario @(semana?"is-week":"")">
+ @foreach(var d in new[]{"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"}){<div class="mt-weekday">@d</div>}
+ @for(var fecha=Model.Inicio;fecha<Model.Fin;fecha=fecha.AddDays(1))
+ {
+  var ordenes=Model.Ordenes.Where(o=>o.Programada==fecha).ToList();var planes=Model.Planes.Where(p=>p.ProximaFecha==fecha).ToList();var controles=Model.Controles.Where(c=>c.ProximaFecha==fecha).ToList();var cantidad=ordenes.Count+planes.Count+controles.Count;var fiesta=FestivosColombia.Nombre(fecha);var fuera=!semana&&fecha.Month!=Model.Mes.Month;
+  // Si solo sobra una tarjeta se muestra directamente: ocuparía lo mismo que el botón.
+  var limite=cantidad<=visibles+1?cantidad:visibles;
+  <section class="mt-day @(fuera?"is-outside":"") @(fecha==hoy?"is-today":"") @(cantidad==0?"is-empty":"") @(FestivosColombia.DomingoOFestivo(fecha)?"is-holiday":"")" data-mt-dia="@fecha.ToString("yyyy-MM-dd")" data-futuro="@(fecha>=hoy?"true":"false")">
+  <header><time datetime="@fecha.ToString("yyyy-MM-dd")"><span class="mt-dia-nombre">@fecha.ToString("dddd",cultura)</span> <b>@fecha.Day</b></time>@if(cantidad>0){<span class="mt-cantidad" title="Trabajos del día">@cantidad</span>}@if(crear&&fecha>=hoy){<a class="mt-add" asp-action="Registrar" asp-route-fecha="@fecha.ToString("yyyy-MM-dd")" asp-route-equipoId="@Model.EquipoId" aria-label="Programar mantenimiento para @fecha.ToString("dd/MM/yyyy")" title="Programar este día">+</a>}</header>
+  @if(fiesta!=null){<small class="mt-festivo">@fiesta</small>}
+  @foreach(var o in ordenes.Take(limite)){await Evento(o);}
+  @foreach(var p in planes.Take(Math.Max(0,limite-ordenes.Count))){await EventoPlan(p);}
+  @foreach(var c in controles.Take(Math.Max(0,limite-ordenes.Count-planes.Count))){await EventoControl(c);}
+  @if(cantidad>limite){<details class="mt-mas"><summary>@(cantidad-limite) más</summary>@foreach(var o in ordenes.Skip(limite)){await Evento(o);}@foreach(var p in planes.Skip(Math.Max(0,limite-ordenes.Count))){await EventoPlan(p);}@foreach(var c in controles.Skip(Math.Max(0,limite-ordenes.Count-planes.Count))){await EventoControl(c);}</details>}
+  </section>
+ }
+ </div>
+ @if(Model.TotalOrdenes+Model.TotalPlanes+Model.TotalControles==0){<p class="af-empty mt-vacio">No hay trabajo programado en este periodo.@if(crear){<text> <a asp-action="Masiva">Programar varios equipos</a></text>}</p>}
+}
+@if(Model.TotalOrdenes>Model.Ordenes.Count||Model.TotalPlanes>Model.Planes.Count||Model.TotalControles>Model.Controles.Count){<p class="alert alert-warning mt-3">Se muestran las primeras 1000 órdenes, planes y controles. Usa los filtros para ver el resto.</p>}
+</section>
+
+@if(Model.Carga.Count>0){<section class="af-card mt-3"><h2>Carga por responsable · @(semana?"semana":"mes")</h2><div class="table-responsive"><table class="table"><thead><tr><th>Responsable</th><th>Pendientes</th><th>Sin recibir</th><th>En ejecución</th><th>Vencidas</th></tr></thead><tbody>@foreach(var t in Model.Carga){<tr><td>@t.Nombre</td><td>@t.Pendientes</td><td>@t.SinRecibir</td><td>@t.EnCurso</td><td>@t.Vencidas</td></tr>}</tbody></table></div></section>}
+@if(Model.Vencidas.Count>0){<section class="af-card mt-3"><h2>Vencidas que requieren atención</h2><div class="table-responsive"><table class="table"><thead><tr><th>Orden</th><th>Fecha prevista</th><th>Equipo</th><th>Responsable</th><th>Estado</th></tr></thead><tbody>@foreach(var o in Model.Vencidas){<tr><td><a asp-action="Detalle" asp-route-id="@o.Id">MT-@o.Id.ToString("D6")</a></td><td>@o.Programada.ToString("dd/MM/yyyy")<small class="d-block text-danger">Hace @(hoy.DayNumber-o.Programada.DayNumber) días</small></td><td><strong>@o.Equipo.Nombre</strong><small class="d-block">@o.Equipo.Codigo · @o.Equipo.Ubicacion?.Nombre</small></td><td>@o.Tecnico</td><td>@(o.Estado==EstadoMantenimientoAf.EnCurso?"En ejecución":"Por iniciar")</td></tr>}</tbody></table></div>@if(Model.TotalVencidas>Model.Vencidas.Count){<p class="af-table-note">Se muestran las 20 más antiguas de @Model.TotalVencidas. <a asp-action="Index" asp-all-route-data="rutaVencidas">Ver todas</a></p>}</section>}
+
+<div class="modal fade" id="mtOrdenModal" tabindex="-1" aria-labelledby="mtOrdenTitulo" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+<div class="modal-header"><div><h2 class="modal-title h5" id="mtOrdenTitulo" data-mt="codigo"></h2><span class="af-tag" data-mt="estado"></span></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<div class="modal-body"><dl class="mt-ficha"><div><dt>Equipo</dt><dd data-mt="equipo"></dd></div><div><dt>Ubicación</dt><dd data-mt="ubicacion"></dd></div><div><dt>Fecha programada</dt><dd data-mt="fechaTexto"></dd></div><div><dt>Tipo</dt><dd data-mt="tipo"></dd></div><div><dt>Responsable</dt><dd><span data-mt="responsable"></span><small class="d-block" data-mt="recepcion"></small></dd></div><div class="wide"><dt>Trabajo solicitado</dt><dd data-mt="descripcion"></dd></div></dl>
+@if(editar){<form asp-action="Reprogramar" method="post" data-mt-reprogramar><input type="hidden" name="id"/><input type="hidden" name="version"/><input type="hidden" name="regresar" value="@(Context.Request.PathBase+Context.Request.Path+Context.Request.QueryString)" data-mt-regresar/>
+<h3 class="h6">Reprogramar</h3><div class="mb-3"><label class="form-label" for="mtFecha">Nueva fecha *</label><input id="mtFecha" type="date" name="fecha" class="form-control" min="@hoy.ToString("yyyy-MM-dd")" max="2099-12-31" required/></div><div class="mb-3"><label class="form-label" for="mtMotivo">Motivo *</label><textarea id="mtMotivo" name="motivo" class="form-control" rows="2" maxlength="700" required></textarea><small class="form-text">Queda en la hoja de vida del equipo.</small></div><button class="btn btn-primary">Guardar nueva fecha</button></form>}</div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button><a class="btn btn-outline-primary" data-mt-abrir href="#">Abrir la orden</a></div></div></div></div>
+@section Scripts{<script src="~/js/mantenimientos.js" asp-append-version="true"></script>}

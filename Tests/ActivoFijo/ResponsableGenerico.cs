@@ -1,0 +1,40 @@
+using System.Net;
+using Microsoft.EntityFrameworkCore;
+using Sigav.Areas.ActivoFijo.Models;
+public partial class EscenarioAf
+{
+ // Grupos de turno como responsables: funcionan como custodia del equipo sin crear ni contar colaboradores.
+ public async Task ResponsableGenerico()
+ {
+  await Preparar();
+  Task<int[]> Conteos()=>Task.FromResult(new[]{Db.ThEmpleados.Count(),Db.ThEmpleados.Count(e=>e.Activo),Db.Usuarios.Count()});var antes=await Conteos();const string grupo="PORTERÍA";
+  var carpeta=Environment.GetEnvironmentVariable("SIGAV_UI_DIR");async Task<string> Ver(string ruta,string? nombre=null){var html=await Get(ruta);if(nombre!=null&&!string.IsNullOrEmpty(carpeta))await File.WriteAllTextAsync(Path.Combine(carpeta,nombre+".html"),await A.GetStringAsync(ruta));return WebUtility.HtmlDecode(html);}
+  var form=await Ver("/ActivoFijo/Equipos/Registrar","equipo-nuevo");Check(new[]{"AUXILIARES UCI","AUXILIARES ENFERMERÍA HOSPITALIZACIÓN","DOCTOR UCI","DOCTOR HOSPITALIZACIÓN","DOCTOR PEDIATRÍA","SISTEMAS","PORTERÍA"}.All(g=>form.Contains(">"+g+"</option>")),"El registro ofrece los siete grupos del catálogo");
+  Dictionary<string,string> Nuevo(string n,string g){var d=Equipo(Prefix+" "+n,n+Tag);d.Remove("Ip");d.Remove("Mac");d["ResponsableGenerico"]=g;return d;}
+  await Redirect(await Post("/ActivoFijo/Equipos/Registrar",Nuevo("gen1",grupo)),"Registra equipo a cargo de un grupo");var id=await Db.AfEquipos.Where(e=>e.Nombre==Prefix+" gen1").Select(e=>e.Id).SingleAsync();var x=await Eq(id);
+  Check(x.ResponsableGenerico==grupo&&x.ResponsableId==null&&x.Estado==EstadoEquipo.Asignado,"El equipo queda asignado al grupo");
+  await Post("/ActivoFijo/Equipos/Registrar",Nuevo("gen2","OTRO GRUPO"));Check(!await Db.AfEquipos.AnyAsync(e=>e.Nombre==Prefix+" gen2"),"Rechaza grupos fuera de la lista");
+  var persona=await Db.ThEmpleados.Where(e=>e.Activo).Select(e=>e.Id).FirstAsync();var ambos=Nuevo("gen3",grupo);ambos["ResponsableId"]=persona.ToString();await Post("/ActivoFijo/Equipos/Registrar",ambos);Check(!await Db.AfEquipos.AnyAsync(e=>e.Nombre==Prefix+" gen3"),"No admite colaborador y grupo a la vez");
+  Check((await Ver("/ActivoFijo/Equipos/Detalle/"+id)).Contains(grupo),"La hoja de vida muestra el grupo");Check((await Ver("/ActivoFijo/Equipos?q="+Uri.EscapeDataString(grupo))).Contains(x.Codigo),"El inventario se busca por grupo");
+  var editar=await Ver("/ActivoFijo/Equipos/Editar/"+id,"equipo-editar");Check(editar.Contains("name=\"CambiaResponsable\"")&&editar.Contains("data-colaborador-abrir")&&editar.Contains("selected=\"selected\">"+grupo),"La ficha permite cambiar el responsable y muestra el actual");var datos=Equipo(Prefix+" gen1","gen1"+Tag);datos.Remove("Ip");datos.Remove("Mac");datos["Id"]=id.ToString();datos["Version"]=V(x.Version);datos["Modelo"]="Modelo editado";await Redirect(await Post("/ActivoFijo/Equipos/Editar/"+id,datos),"Edita la ficha");x=await Eq(id);Check(x.Modelo=="Modelo editado"&&x.ResponsableGenerico==grupo,"Un envío sin el campo responsable no borra el actual");
+  async Task<int> Total()=>await Db.AfMovimientos.CountAsync(m=>m.EquipoId==id);var previos=await Total();await Redirect(await CambiarResponsable(id,null,grupo),"Guarda la ficha con el mismo responsable");Check(await Total()==previos+1&&!await Db.AfMovimientos.AnyAsync(m=>m.EquipoId==id&&m.Tipo==TipoMovimientoAf.Asignacion),"Sin cambio de responsable no se genera una asignación");
+  async Task Mover(string tipo,string? g=null,int? p=null){var antesMov=await Total();await Redirect(await CambiarResponsable(id,p,g),tipo+" desde la ficha");x=await Eq(id);var ultimo=await Db.AfMovimientos.AsNoTracking().Where(m=>m.EquipoId==id).OrderByDescending(m=>m.Id).FirstAsync();Check(await Total()==antesMov+1&&ultimo.Tipo.ToString()==tipo&&(await A.GetAsync("/ActivoFijo/Movimientos/Acta/"+ultimo.Id)).IsSuccessStatusCode,tipo+" deja un solo movimiento con acta");}
+  var mov=await Ver("/ActivoFijo/Movimientos/Registrar?equipoId="+id,"equipo-mover");Check(!mov.Contains("value=\"Asignacion\"")&&!mov.Contains("ResponsableGenerico")&&mov.Contains("value=\"Traslado\""),"Movimientos ya no ofrece el responsable y conserva los traslados");
+  await Post("/ActivoFijo/Movimientos/Registrar",new(){["EquipoId"]=id.ToString(),["Version"]=V(x.Version),["Tipo"]="Devolucion",["Motivo"]="No permitido"});Check((await Eq(id)).ResponsableGenerico==grupo,"Movimientos no modifica el responsable");
+  await Ver("/ActivoFijo/Equipos/Detalle/"+id,"equipo-detalle");
+  await Mover("Asignacion",p:persona);Check(x.ResponsableId==persona&&x.ResponsableGenerico==null,"Reasignar a un colaborador reemplaza el grupo");await Mover("Asignacion","DOCTOR UCI");Check(x.ResponsableId==null&&x.ResponsableGenerico=="DOCTOR UCI"&&x.Estado==EstadoEquipo.Asignado,"Reasignar a un grupo reemplaza al colaborador");
+  Check(await Db.AfMovimientos.Where(m=>m.EquipoId==id).OrderByDescending(m=>m.Id).Select(m=>m.Despues.Contains("DOCTOR UCI")).FirstAsync(),"El historial conserva el responsable de cada movimiento");
+  var reporte=await A.GetAsync("/ActivoFijo/Reportes/Costos");Check(reporte.IsSuccessStatusCode&&WebUtility.HtmlDecode(await reporte.Content.ReadAsStringAsync()).Contains("DOCTOR UCI"),"El reporte de costos muestra el grupo");Check((await A.GetAsync("/ActivoFijo/Reportes/Imprimir?tipo=Responsables")).IsSuccessStatusCode,"El reporte por responsables funciona");Check((await A.GetAsync("/ActivoFijo/Sistemas")).IsSuccessStatusCode,"El panel funciona con equipos de grupo");
+  await CambiarResponsable(id,persona,grupo);Check((await Eq(id)).ResponsableGenerico=="DOCTOR UCI","La ficha rechaza colaborador y grupo a la vez");
+  await Mover("Devolucion");Check(!x.TieneResponsable&&x.Estado==EstadoEquipo.Disponible,"La devolución libera el equipo");
+  // Catálogo administrable
+  var propio=(Prefix+" RECEPCIÓN").ToUpperInvariant();const string cat="/ActivoFijo/Catalogos?seccion=grupos";async Task<AfGrupoResponsable?> Gr(string n){Db.ChangeTracker.Clear();return await Db.AfGruposResponsables.AsNoTracking().SingleOrDefaultAsync(g=>g.Nombre==n);}
+  await Redirect(await Post("/ActivoFijo/Catalogos/Grupo",new(){["nombre"]=" "+Prefix+"  recepción "}),"Crea un grupo desde Catálogos");var g1=await Gr(propio);Check(g1!=null&&g1.Especialidad==EspecialidadAf.Sistemas&&(await Ver("/ActivoFijo/Equipos/Registrar")).Contains(">"+propio+"</option>"),"El grupo nuevo aparece al asignar responsable");
+  await Post("/ActivoFijo/Catalogos/Grupo",new(){["nombre"]=propio});Check(await Db.AfGruposResponsables.CountAsync(g=>g.Nombre==propio)==1,"No admite grupos repetidos");
+  await Mover("Asignacion",propio);await Post("/ActivoFijo/Catalogos/EliminarGrupo",new(){["id"]=g1!.Id.ToString(),["version"]=V(g1.Version)});Check(await Gr(propio)!=null,"No elimina un grupo con equipos a cargo");
+  var nuevoNombre=propio+" 2";await Redirect(await Post("/ActivoFijo/Catalogos/Editar",new(){["Id"]=g1.Id.ToString(),["Tipo"]="Grupo",["Nombre"]=nuevoNombre,["Version"]=V(g1.Version)}),"Renombra el grupo");g1=await Gr(nuevoNombre);Check(g1!=null&&(await Eq(id)).ResponsableGenerico==nuevoNombre,"El nuevo nombre se refleja en sus equipos");
+  await Redirect(await Post("/ActivoFijo/Catalogos/Estado",new(){["tipo"]="Grupo",["id"]=g1!.Id.ToString(),["version"]=V(g1.Version),["activo"]="False"}),"Desactiva el grupo");Check(!(await Ver("/ActivoFijo/Equipos/Registrar")).Contains(">"+nuevoNombre+"</option>")&&(await Ver("/ActivoFijo/Equipos/Editar/"+id)).Contains(">"+nuevoNombre+"</option>"),"Inactivo no se ofrece, pero el equipo que lo tiene lo conserva");
+  Check((await Ver(cat,"grupos")).Contains(nuevoNombre),"El catálogo lista los grupos");await Mover("Devolucion");g1=await Gr(nuevoNombre);await Redirect(await Post("/ActivoFijo/Catalogos/EliminarGrupo",new(){["id"]=g1!.Id.ToString(),["version"]=V(g1.Version)}),"Elimina un grupo sin equipos");Check(await Gr(nuevoNombre)==null,"El grupo eliminado sale del catálogo");
+  var despues=await Conteos();Check(string.Join(",",antes)==string.Join(",",despues),"Los grupos no suman colaboradores ni usuarios");
+ }
+}

@@ -89,7 +89,10 @@ public class TalentoHumanoService(SigavSeguridadContext db,NavegacionService nav
   var diaInicio=DateOnly.FromDateTime(inicio.DateTime);var diaFin=DateOnly.FromDateTime(fin.AddTicks(-1).DateTime);
   if(await db.ThVacaciones.AnyAsync(v=>v.EmpleadoId==x.EmpleadoId&&v.Estado==EstadoNovedad.Aprobada&&v.Inicio<=diaFin&&v.Fin>=diaInicio))throw new ReglaThException("El colaborador tiene vacaciones aprobadas durante el turno.");
   var t=editar?await db.ThTurnos.SingleOrDefaultAsync(t=>t.Id==x.Id):new ThTurno();if(t==null||t.Anulado)throw new ReglaThException("El turno no se puede editar.");if(editar)Version(t,x.Version);
-  t.EmpleadoId=x.EmpleadoId;t.Inicio=inicio;t.Fin=fin;t.DescansoMinutos=x.DescansoMinutos;t.Tipo=x.Tipo;t.Nota=x.Nota;if(!editar)db.ThTurnos.Add(t);await db.SaveChangesAsync();await tx.CommitAsync();
+  t.EmpleadoId=x.EmpleadoId;t.Inicio=inicio;t.Fin=fin;t.DescansoMinutos=x.DescansoMinutos;t.Tipo=x.Tipo;t.Nota=x.Nota;
+  // Varios grupos pueden tener un turno con el mismo nombre: se respeta el elegido y, si solo hay uno, se toma ese.
+  var tipos=await db.Set<ThTipoTurno>().Where(p=>p.Nombre==x.Tipo).Select(p=>p.Id).ToListAsync();t.TipoTurnoId=x.TipoTurnoId is int elegido&&tipos.Contains(elegido)?elegido:tipos.Count==1?tipos[0]:null;
+  if(!editar)db.ThTurnos.Add(t);await db.SaveChangesAsync();await tx.CommitAsync();
  }
  public async Task<IndicadoresAusentismo> Indicadores(DateOnly mes)
  {
@@ -120,7 +123,7 @@ public class TalentoHumanoService(SigavSeguridadContext db,NavegacionService nav
   else if(!await nav.PuedeAsync("th.habilitacion"))return;
   var reglas=await db.Set<ThRequisitoPersonal>().AsNoTracking().Where(r=>r.Activo).ToListAsync();if(reglas.Count==0)return;
   var empleados=await db.ThEmpleados.AsNoTracking().Where(e=>e.Activo&&(!empleadoId.HasValue||e.Id==empleadoId)).Select(e=>new ThEmpleado{Id=e.Id,Nombres=e.Nombres,Apellidos=e.Apellidos,CargoId=e.CargoId,DependenciaId=e.DependenciaId}).ToListAsync();var ids=empleados.Select(e=>e.Id).ToArray();
-  var perfiles=await db.Set<ThPerfilColaborador>().AsNoTracking().Where(p=>ids.Contains(p.EmpleadoId)).Select(p=>new ThPerfilColaborador{EmpleadoId=p.EmpleadoId,Profesion=p.Profesion}).ToListAsync();
+  var perfiles=await db.Set<ThPerfilColaborador>().AsNoTracking().Where(p=>ids.Contains(p.EmpleadoId)).Select(p=>new ThPerfilColaborador{EmpleadoId=p.EmpleadoId,Profesion=p.Profesion}).ToListAsync();await TalentoIntegralService.CompletarProfesion(db,perfiles,empleadoId);
   var versiones=await db.Set<ThVerificacionPersonal>().AsNoTracking().Include(v=>v.Documento).Where(v=>ids.Contains(v.EmpleadoId)).OrderByDescending(v=>v.Registrado).ThenByDescending(v=>v.Id).ToListAsync();
   var actuales=versiones.GroupBy(v=>(v.EmpleadoId,v.RequisitoId)).ToDictionary(g=>g.Key,g=>g.First());
   foreach(var e in empleados)foreach(var requisito in reglas.Where(r=>TalentoIntegralService.Aplica(r,e,perfiles.FirstOrDefault(p=>p.EmpleadoId==e.Id))))

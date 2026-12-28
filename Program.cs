@@ -96,6 +96,19 @@ if(args.Contains("--unificar-maestros-personal"))
     await InicializadorMaestrosCompartidos.Preparar(scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>(),app.Environment.ContentRootPath);
     Console.WriteLine("Maestros de personal compartidos: Talento Humano consulta colaboradores, cargos y contratos desde Nómina. No se modificó el origen externo.");return;
 }
+if(args.Contains("--importar-datos-sisma"))
+{
+    using var scope=app.Services.CreateScope();var servicios=scope.ServiceProvider;
+    var admin=await servicios.GetRequiredService<SigavSeguridadContext>().Usuarios.AsNoTracking().Include(u=>u.Rol).SingleAsync(u=>u.usuario=="admin"&&u.estado&&u.Rol.nombre=="Administrador"&&u.Rol.estado);
+    await InicializadorBaseNomina.PrepararUbicacion(servicios.GetRequiredService<SigavNominaContext>(),app.Environment.ContentRootPath);
+    servicios.GetRequiredService<IHttpContextAccessor>().HttpContext=new DefaultHttpContext{User=new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[]{new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier,admin.idCliente.ToString())},"MantenimientoLocal"))};
+    var r=(await servicios.GetRequiredService<Sigav.Services.Nomina.NominaSp>().Ejecutar("usp_Nm_ImportarUbicacionOrigen")).Tables[0].Rows[0];
+    Console.WriteLine($"Colaboradores con contrato activo: {r["Revisados"]}. Actualizados: {r["Actualizados"]}. Sin residencia: {r["SinResidencia"]}. Sin municipio de nacimiento: {r["SinNacimiento"]}. Diferentes al origen (se conservan): {r["Diferentes"]}.");
+    var a=(await servicios.GetRequiredService<Sigav.Services.Nomina.NominaSp>().Ejecutar("usp_Nm_ImportarAfiliacionesOrigen")).Tables[0].Rows[0];
+    Console.WriteLine($"Contratos activos: {a["Contratos"]}. Sin contrato en SIGAV: {a["SinContratoSigav"]}. Contratos completados: {a["ContratosActualizados"]}. Cargos asignados a la ficha: {a["Cargos"]}. Entidades con código o NIT: {a["Entidades"]}. Afiliaciones diferentes (se conservan): {a["Diferentes"]}. Cargos diferentes (se conservan): {a["CargosDiferentes"]}.");
+    var d=(await servicios.GetRequiredService<Sigav.Services.Nomina.NominaSp>().Ejecutar("usp_Nm_ImportarDatosPersonalesOrigen")).Tables[0].Rows[0];
+    Console.WriteLine($"Datos personales revisados: {d["Revisados"]}. Actualizados: {d["Actualizados"]}. Sin profesión: {d["SinProfesion"]}. Sin nivel de estudio: {d["SinNivel"]}. Sin estado civil: {d["SinEstadoCivil"]}. Sin tipo de sangre: {d["SinSangre"]}. Diferentes al origen (se conservan): {d["Diferentes"]}.");return;
+}
 if(args.Contains("--importar-origen-remoto")||args.Contains("--reprocesar-origen-local"))
 {
     using var scope=app.Services.CreateScope();var servicios=scope.ServiceProvider;
@@ -198,6 +211,21 @@ if(args.Contains("--actualizar-salarios-th"))
  await File.WriteAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","ActualizarSalariosTalento.sql"),InicializadorSalariosTalento.Generar(db));
  await InicializadorSalariosTalento.Actualizar(db,app.Environment.ContentRootPath);
  Console.WriteLine("Tablas, procedimientos y permisos salariales preparados. No se modificaron salarios ni colaboradores.");return;
+}
+if(args.Contains("--preparar-grupos-responsables"))
+{
+ using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();
+ await using var tx=await db.Database.BeginTransactionAsync();
+ foreach(var sql in new[]{await File.ReadAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","ActualizarResponsableGenerico.sql")),ProcedimientosActivoFijo.Generar(db.Model,[typeof(Sigav.Areas.ActivoFijo.Models.AfGrupoResponsable)])})
+  await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(db.Database,sql);
+ await tx.CommitAsync();Console.WriteLine("Grupos responsables: catálogo y procedimientos preparados.");return;
+}
+if(args.Contains("--preparar-turnos"))
+{
+ using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();
+ await File.WriteAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","ActualizarTurnosTalento.sql"),InicializadorTurnosTalento.Generar(db));
+ await InicializadorTurnosTalento.Actualizar(db,scope.ServiceProvider.GetRequiredService<SigavNominaContext>(),app.Environment.ContentRootPath);
+ Console.WriteLine("Tipos de turno, reglas y procedimientos preparados. No se modificaron turnos ni novedades.");return;
 }
 if(args.Contains("--configurar-origen-nomina"))
 {
@@ -305,7 +333,7 @@ if(args.Contains("--actualizar-sp-sistema"))
 {
     using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();
     await using var tx=await db.Database.BeginTransactionAsync();
-    foreach(var archivo in new[]{"ActualizarSistemasProcesos.sql","ActualizarControlDiarioBackups.sql","ActualizarPerifericosEquipos.sql","ActualizarAntivirusEquipos.sql","ActualizarMonitorEquipos.sql","ActualizarLicenciaWindows.sql","ActualizarMantenimientoAsignado.sql","ActualizarNotificacionesLectura.sql","AgregarDocumentacionSistemas.sql","ProcedimientosActivoFijo.sql","ProcedimientosSistema.sql","ConsultasSistema.sql"})
+    foreach(var archivo in new[]{"ActualizarSistemasProcesos.sql","ActualizarControlDiarioBackups.sql","ActualizarPerifericosEquipos.sql","ActualizarAntivirusEquipos.sql","ActualizarMonitorEquipos.sql","ActualizarLicenciaWindows.sql","ActualizarResponsableGenerico.sql","ActualizarMantenimientoAsignado.sql","ActualizarNotificacionesLectura.sql","AgregarDocumentacionSistemas.sql","ProcedimientosActivoFijo.sql","ProcedimientosSistema.sql","ConsultasSistema.sql"})
         await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(db.Database,await File.ReadAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database",archivo)));
     await tx.CommitAsync();Console.WriteLine("SP globales de SIGAV actualizados.");return;
 }
@@ -319,7 +347,7 @@ if(args.Contains("--actualizar-sp-activo-fijo"))
 {
     using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();
     await using var tx=await db.Database.BeginTransactionAsync();
-    foreach(var archivo in new[]{"ActualizarSistemasProcesos.sql","ActualizarControlDiarioBackups.sql","ActualizarPerifericosEquipos.sql","ActualizarAntivirusEquipos.sql","ActualizarMonitorEquipos.sql","ActualizarLicenciaWindows.sql","ActualizarMantenimientoAsignado.sql","ActualizarNotificacionesLectura.sql","AgregarDocumentacionSistemas.sql","ProcedimientosActivoFijo.sql"})
+    foreach(var archivo in new[]{"ActualizarSistemasProcesos.sql","ActualizarControlDiarioBackups.sql","ActualizarPerifericosEquipos.sql","ActualizarAntivirusEquipos.sql","ActualizarMonitorEquipos.sql","ActualizarLicenciaWindows.sql","ActualizarResponsableGenerico.sql","ActualizarMantenimientoAsignado.sql","ActualizarNotificacionesLectura.sql","AgregarDocumentacionSistemas.sql","ProcedimientosActivoFijo.sql"})
         await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(db.Database,await File.ReadAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database",archivo)));
     await tx.CommitAsync();Console.WriteLine("Activo Fijo: SP, mantenimiento y copias NAS actualizados.");return;
 }
@@ -328,6 +356,7 @@ if(args.Contains("--actualizar-cuentas-buscadores"))
     using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();
     await using var tx=await db.Database.BeginTransactionAsync();
     await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(db.Database,await File.ReadAllTextAsync(Path.Combine(app.Environment.ContentRootPath,"Database","ActualizarCuentasBuscadores.sql")));
+    await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(db.Database,ProcedimientosSistema.Generar(db.Model,[typeof(Sigav.Areas.Tickets.Models.SistemaParametros)]));
     await tx.CommitAsync();Console.WriteLine("Cuentas y buscadores: esquema actualizado.");return;
 }
 if(args.Contains("--actualizar-gestion-informacion"))

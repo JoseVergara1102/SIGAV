@@ -45,3 +45,9 @@ html[data-presentation=true] [data-presentation-toggle]{background:var(--surface
 @media(prefers-reduced-motion:no-preference){.experience-route,.experience-module{animation:experience-arrive .4s ease both}@keyframes experience-arrive{from{opacity:.4;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
 @media(prefers-reduced-motion:reduce){.experience-route>a,.experience-module,.experience-module:before,.operational-card{transition:none}}
 @media print{.experience-presentation-bar,.experience-section-nav,.experience-explorer-controls,.topbar,.sidebar{display:none!important}.app-workspace{margin-left:0!important}.experience-module,.dashboard-panel{break-inside:avoid}}
+.cuentas-masivo{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--bs-border-color)}
+.cuentas-masivo>div{flex:0 1 280px}
+.cuentas-tabla [data-usuario]{min-width:150px}
+.cuentas-tabla [data-rol]{min-width:170px}
+.cuentas-tabla [data-accion]{min-width:150px;max-width:300px}
+.cuentas-tabla [data-accion] small.d-block{margin-top:4px}

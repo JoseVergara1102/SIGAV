@@ -1,0 +1,24 @@
+@model Sigav.Areas.Configuracion.Models.CuentasColaboradoresVista
+@{ViewData["Title"]="Crear usuarios de colaboradores";var creables=Model.Filas.Count(f=>f.CuentaExistente==null&&f.Usuario!=null);}
+<div class="page-heading"><div><h1>Crear usuarios de colaboradores</h1><p>El usuario es la inicial del nombre y el primer apellido. La contraseña inicial es la cédula y el sistema exige cambiarla en el primer ingreso.</p></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" asp-action="Excel">Pendientes de primer ingreso (Excel)</a><a class="btn btn-outline-secondary" asp-controller="Usuarios" asp-action="Index">Volver a usuarios</a></div></div>
+<partial name="_Mensajes" />
+<form method="get" class="d-flex flex-wrap gap-2 mb-3"><input name="q" value="@Model.Q" class="form-control" style="max-width:360px" placeholder="Nombre, cédula o cargo" aria-label="Buscar colaboradores"/><select name="estado" class="form-select" style="max-width:220px" aria-label="Estado del colaborador"><option value="activos" selected="@(Model.Estado=="activos")">Activos (@Model.Activos)</option><option value="inactivos" selected="@(Model.Estado=="inactivos")">Inactivos (@Model.Inactivos)</option><option value="todos" selected="@(Model.Estado=="todos")">Todos</option></select><button class="btn btn-outline-primary">Buscar</button></form>
+@if(Model.Estado!="activos"){<div class="alert alert-info">Las cuentas de colaboradores inactivos se crean inhabilitadas.</div>}
+@if(Model.Filas.Count==0){<section class="surface-card"><p class="mb-0">No hay colaboradores sin usuario con este filtro.</p></section>}
+else{
+<form id="cuentasColaboradores" asp-action="Crear" method="post" class="surface-card" data-lote="@Sigav.Services.TalentoHumano.GeneracionUsuariosService.MaximoLote">
+@if(Model.Masivo&&creables>0){<div class="cuentas-masivo"><div><label class="form-label" for="rolMasivo">Rol para los seleccionados</label><select id="rolMasivo" class="form-select" data-native-select>@foreach(var r in Model.Roles){<option value="@r.Id" selected="@(r.Id==Model.RolId)">@r.Nombre</option>}</select></div><button type="button" class="btn btn-outline-primary" data-aplicar-rol disabled>Aplicar rol</button><button type="button" class="btn btn-primary" data-crear-lote disabled>Crear usuarios seleccionados</button><button type="button" class="btn btn-outline-secondary" data-pausar hidden>Pausar</button></div>}
+<p role="status" aria-live="polite" data-estado>@Model.Filas.Count colaboradores sin usuario vinculado.</p>
+<div class="progress mb-3" role="progressbar" aria-label="Avance de creación" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="progress-bar" style="width:0%"></div></div>
+<div class="table-responsive"><table class="table align-middle cuentas-tabla"><thead><tr><th>@if(Model.Masivo&&creables>0){<input type="checkbox" class="form-check-input" data-todos aria-label="Seleccionar todos"/>}</th><th>Colaborador</th><th>Usuario</th><th>Rol</th><th>Acción</th></tr></thead><tbody>
+@foreach(var f in Model.Filas)
+{
+ <tr data-id="@f.Id" data-version="@f.Version" data-vincular="@(f.CuentaExistente!=null?"true":"false")">
+ <td>@if(Model.Masivo&&f.CuentaExistente==null&&f.Usuario!=null){<input type="checkbox" class="form-check-input" data-elegir aria-label="Seleccionar a @f.Nombre"/>}</td>
+ <td><strong>@f.Nombre</strong><small class="d-block text-body-secondary">@f.Documento@(f.Cargo==null?"":" · "+f.Cargo)@(f.Activo?"":" · Inactivo")</small>@if(f.Invertido){<small class="d-block text-warning-emphasis">En la ficha, los nombres y apellidos parecen invertidos. Revisa el usuario propuesto.</small>}</td>
+ @if(f.CuentaExistente!=null){<td><strong>@f.CuentaExistente</strong><small class="d-block text-body-secondary">Ya existe con esta cédula</small></td><td><small class="text-body-secondary">Conserva el actual</small></td><td data-accion><button type="button" class="btn btn-sm btn-outline-primary" data-crear>Vincular cuenta</button></td>}
+ else{<td><input class="form-control form-control-sm" data-usuario value="@f.Usuario" maxlength="50" pattern="[A-Za-z0-9_.\-]{2,50}" autocomplete="off" spellcheck="false" aria-label="Usuario de @f.Nombre"/></td><td><select class="form-select form-select-sm" data-rol data-native-select aria-label="Rol de @f.Nombre">@foreach(var r in Model.Roles){<option value="@r.Id" selected="@(r.Id==Model.RolId)">@r.Nombre</option>}</select></td><td data-accion><button type="button" class="btn btn-sm btn-primary" data-crear>Crear usuario</button></td>}
+ </tr>
+}
+</tbody></table></div></form>}
+@section Scripts{<script src="~/js/cuentas-colaboradores.js" asp-append-version="true"></script>}

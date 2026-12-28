@@ -23,7 +23,8 @@ public partial class EquipoEntrada
  [EnumDataType(typeof(CondicionEquipo))]public CondicionEquipo Condicion{get;set;}=CondicionEquipo.Bueno;
  [EnumDataType(typeof(CriticidadEquipo))]public CriticidadEquipo Criticidad{get;set;}=CriticidadEquipo.Media;
  [EnumDataType(typeof(PropiedadEquipo))]public PropiedadEquipo Propiedad{get;set;}
- [Range(1,int.MaxValue)]public int UbicacionId{get;set;}public int? ResponsableId{get;set;}public int? ProveedorId{get;set;}
+ [Range(1,int.MaxValue)]public int UbicacionId{get;set;}public int? ResponsableId{get;set;}[StringLength(80)]public string? ResponsableGenerico{get;set;}/// <summary>El formulario incluye el responsable; sin esta marca, editar conserva el actual.</summary>
+ public bool CambiaResponsable{get;set;}public int? ProveedorId{get;set;}
  [DataType(DataType.Date)]public DateOnly? FechaCompra{get;set;}[DataType(DataType.Date)]public DateOnly? PuestaServicio{get;set;}[DataType(DataType.Date)]public DateOnly? GarantiaHasta{get;set;}
  [Range(typeof(decimal),"0","999999999999",ParseLimitsInInvariantCulture=true)]public decimal Costo{get;set;}
  [Range(typeof(decimal),"0","999999999999",ParseLimitsInInvariantCulture=true)]public decimal ValorResidual{get;set;}[Range(1,600)]public int VidaUtilMeses{get;set;}=36;
@@ -59,7 +60,7 @@ public class EquiposLista
 public class MovimientoEntrada
 {
  public int EquipoId{get;set;}[Required]public string Version{get;set;}="";[EnumDataType(typeof(TipoMovimientoAf))]public TipoMovimientoAf Tipo{get;set;}
- public int? UbicacionId{get;set;}public int? ResponsableId{get;set;}public EstadoEquipo? Disponibilidad{get;set;}
+ public int? UbicacionId{get;set;}public EstadoEquipo? Disponibilidad{get;set;}
  [Required,StringLength(1000)]public string Motivo{get;set;}="";
 }
 public class OrdenCierre

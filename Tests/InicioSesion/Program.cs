@@ -58,7 +58,7 @@ try
  var abrir=await limitado.GetAsync("/Home/Abrir?modulo=cal");Check(Redirige(abrir,"/Calidad")&&(await limitado.GetAsync(abrir.Headers.Location)).StatusCode==HttpStatusCode.OK,"Elegir módulo conserva su ruta y permisos existentes");
  Check(Redirige(await limitado.GetAsync("/Cuenta/Login?returnUrl=/Calidad/Panel&modulo=cal"),"SeleccionarModulo"),"Un enlace antiguo no omite la elección de una sesión vigente");
  using(var multi=Client()){
-  await Login(multi,varios,retorno:"https://example.com");var html=await multi.GetStringAsync("/Cuenta/SeleccionarModulo");Check(Tarjetas(html).Order().SequenceEqual(new[]{"cal","tk"}),"Se muestran todos y solo los módulos autorizados del rol");
+  await Login(multi,varios,retorno:"https://example.com");var html=await multi.GetStringAsync("/Cuenta/SeleccionarModulo");if(Environment.GetEnvironmentVariable("SIGAV_UI_DIR") is {Length:>0} ui)await File.WriteAllTextAsync(Path.Combine(ui,"selector.html"),html);Check(html.Contains("class=\"seleccion-logo\""),"El selector muestra el logo institucional");Check(Tarjetas(html).Order().SequenceEqual(new[]{"cal","tk"}),"Se muestran todos y solo los módulos autorizados del rol");
   foreach(var codigo in new[]{"cal","tk"}){
    var destinoModulo=await multi.GetAsync("/Home/Abrir?modulo="+codigo);var pantalla=await multi.GetStringAsync(destinoModulo.Headers.Location);
    Check(Barra(pantalla).Order().SequenceEqual(new[]{"cal","tk"}),"Con dos módulos la barra muestra ambos desde "+codigo);

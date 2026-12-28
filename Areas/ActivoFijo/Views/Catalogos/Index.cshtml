@@ -1,11 +1,12 @@
 @model List<AfCategoria>
 @{ViewData["Title"]="Catálogos de "+AfUi.Nombre;string seccion=ViewBag.Seccion;int pagina=ViewBag.Pagina;int tamano=ViewBag.Tamano;int total=ViewBag.Total;int paginas=Math.Max(1,(total+tamano-1)/tamano);}
-<section class="af-hero"><span class="af-eyebrow">Activo fijo / @AfUi.Nombre</span><h1>Catálogos</h1><p>Administra las categorías, proveedores y ubicaciones de esta área.</p></section>
+<section class="af-hero"><span class="af-eyebrow">Activo fijo / @AfUi.Nombre</span><h1>Catálogos</h1><p>Administra las categorías, proveedores, ubicaciones y grupos responsables de esta área.</p></section>
 <partial name="_Avisos"/>
 <nav class="catalogo-grupos" aria-label="Grupos del catálogo">
  <a asp-action="Index" asp-route-seccion="categorias" aria-current="@(seccion=="categorias"?"page":null)">Categorías <span class="catalogo-cantidad">@ViewBag.CantidadCategorias</span></a>
  <a asp-action="Index" asp-route-seccion="proveedores" aria-current="@(seccion=="proveedores"?"page":null)">Proveedores <span class="catalogo-cantidad">@ViewBag.CantidadProveedores</span></a>
  <a asp-action="Index" asp-route-seccion="ubicaciones" aria-current="@(seccion=="ubicaciones"?"page":null)">Ubicaciones <span class="catalogo-cantidad">@ViewBag.CantidadUbicaciones</span></a>
+ <a asp-action="Index" asp-route-seccion="grupos" aria-current="@(seccion=="grupos"?"page":null)">Grupos responsables <span class="catalogo-cantidad">@ViewBag.CantidadGrupos</span></a>
 </nav>
 <form method="get" class="af-card catalogo-filtros">
  <input type="hidden" name="seccion" value="@seccion"/>
@@ -17,6 +18,7 @@
 <div class="catalogo-contenido" data-listado="manual">
  @if(seccion=="categorias"){<partial name="_Categorias" model="Model"/>}
  else if(seccion=="proveedores"){<partial name="_Proveedores" model="(List<AfProveedor>)ViewBag.Proveedores"/>}
+ else if(seccion=="grupos"){<partial name="_Grupos" model="(List<AfGrupoResponsable>)ViewBag.Grupos"/>}
  else{<partial name="_Ubicaciones" model="(List<AfUbicacion>)ViewBag.Ubicaciones"/>}
  @if(total==0){<p class="af-empty">No hay registros para estos filtros.</p>}
  <div class="listado-paginacion"><span>@(total==0?0:(pagina-1)*tamano+1)–@Math.Min(pagina*tamano,total) de @total registros</span><nav aria-label="Páginas del catálogo">

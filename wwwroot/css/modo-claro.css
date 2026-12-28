@@ -1,0 +1,44 @@
+/* Modo claro: bordes de campo visibles, etiquetas legibles y superficies separadas.
+   Se carga al final y solo actúa con data-bs-theme=light; el modo oscuro no cambia. */
+@media screen{
+/* 1. Tonos: la línea separa, el borde de campo se distingue sobre blanco y sobre el fondo (3:1). */
+[data-bs-theme=light] body{
+  --line:color-mix(in srgb,var(--brand) 13%,#dde2e9);--line-strong:color-mix(in srgb,var(--brand) 24%,#c2cad4);
+  --field-line:color-mix(in srgb,var(--brand) 16%,#85909d);
+  --shadow:0 1px 2px color-mix(in srgb,var(--sidebar-bg) 9%,transparent),0 2px 6px color-mix(in srgb,var(--sidebar-bg) 6%,transparent);
+  --shadow-md:0 6px 18px color-mix(in srgb,var(--sidebar-bg) 13%,transparent);
+}
+
+/* 2. Campos y casillas */
+[data-bs-theme=light] body :is(.form-control,.form-select,.input-group-text):not(:focus,.is-invalid,.input-validation-error){border-color:var(--field-line)}
+[data-bs-theme=light] body .search-select>.btn{border-color:var(--field-line)}
+[data-bs-theme=light] body :is(.form-control,.form-select):hover:not(:focus,:disabled,.is-invalid,.input-validation-error){border-color:var(--muted)}
+[data-bs-theme=light] body .form-check-input:not(:checked,:indeterminate,.is-invalid){border-color:var(--field-line)}
+[data-bs-theme=light] body :is(.form-control,.form-select):disabled{border-color:var(--line-strong)}
+
+/* 3. Menú, barra superior y contenido se distinguen entre sí */
+[data-bs-theme=light] .sidebar-panel{border-right-color:var(--line)}
+[data-bs-theme=light] .nav-process-section:not(.has-current){border-color:var(--line)}
+[data-bs-theme=light] .sidebar-search{border-color:var(--line-strong)}
+
+/* 4. Superficies que quedaban del mismo tono que el fondo */
+[data-bs-theme=light] :is(.iv-nav,.iv-attention-band,.iv-quick>a){background:var(--surface)}
+[data-bs-theme=light] :is(.iv-nav,.iv-attention-band,.nm-workflow){box-shadow:var(--shadow)}
+[data-bs-theme=light] .experience-no-pending{border:1px solid var(--ok-line)}
+
+/* 5. Etiquetas de estado de Inventario, Contabilidad y Nómina */
+[data-bs-theme=light] :is(.iv-badge.success,.nm-status.is-success){background:var(--ok-soft);color:var(--ok);border-color:var(--ok-line)}
+[data-bs-theme=light] :is(.iv-badge.warning,.nm-status.is-pending){background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line)}
+[data-bs-theme=light] .iv-badge.danger{background:var(--bad-soft);color:var(--bad)}
+
+[data-bs-theme=light] :is(.iv-workspace,.cn-workspace) :not(.iv-hero *).iv-eyebrow{color:var(--info-ink)}
+[data-bs-theme=light] :is(.ops-status:not([data-state=Cancelado]),.iv-tabs a.active){color:var(--info-ink)}
+[data-bs-theme=light] .ops-status:is([data-state=Resuelto],[data-state=Cerrado]){background:var(--ok-soft);color:var(--ok)}
+[data-bs-theme=light] .ops-status[data-state="En espera"]{background:var(--warn-soft);color:var(--warn)}
+[data-bs-theme=light] .seleccion-ultimo{background:color-mix(in srgb,var(--tono) 12%,transparent)}
+
+/* 6. Barras de desplazamiento discretas */
+[data-bs-theme=light] body *{scrollbar-color:var(--line-strong) transparent}
+[data-bs-theme=light] :is(.module-rail,.module-rail *){scrollbar-color:#ffffff40 transparent}
+[data-bs-theme=light]{scrollbar-color:#aab4c0 transparent}
+}

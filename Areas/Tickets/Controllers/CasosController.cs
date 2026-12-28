@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sigav.Areas.Tickets.Models;
 using Sigav.Services.Tickets;
@@ -40,6 +41,12 @@ public class CasosController(TicketsService tickets):Controller
     [HttpPost,AccesoSesion] public Task<IActionResult> Responder(int id,string cuerpo,bool interno,byte[] version)=>Ejecutar(id,()=>tickets.Responder(id,cuerpo,interno,version));
     [HttpPost,AccesoSesion] public Task<IActionResult> Asignar(int id,int areaId,int categoriaId,int prioridadId,int? asignadoId,byte[] version)=>Ejecutar(id,()=>tickets.Asignar(id,areaId,categoriaId,prioridadId,asignadoId,version));
     [HttpPost,AccesoSesion] public Task<IActionResult> Estado(int id,string accion,string nota,byte[] version)=>Ejecutar(id,()=>tickets.Estado(id,accion,nota,version));
+    [HttpPost,Elimina,AccesoSesion,Authorize(Roles="Administrador")] public async Task<IActionResult> Eliminar(int id,byte[] version)
+    {
+        if(!ModelState.IsValid)return BadRequest(new ValidationProblemDetails(ModelState));
+        TempData["Mensaje"]="Ticket "+await tickets.Eliminar(id,version)+" eliminado.";
+        return RedirectToAction("Index","Bandeja");
+    }
     [HttpPost,AccesoSesion] public Task<IActionResult> Calificar(int id,int valor,string? comentario,byte[] version)=>Ejecutar(id,()=>tickets.Calificar(id,valor,comentario,version));
     [HttpPost,AccesoSesion] public Task<IActionResult> Recibir(int id,byte[] version)=>Ejecutar(id,()=>tickets.Recibir(id,version));
     [HttpPost,AccesoSesion] public Task<IActionResult> Reevaluar(int id,int? tipoSolicitudId,int impacto,int urgencia,bool riesgo,int prioridadId,string motivo,byte[] version)=>Ejecutar(id,()=>tickets.Reevaluar(id,tipoSolicitudId,impacto,urgencia,riesgo,prioridadId,motivo,version));

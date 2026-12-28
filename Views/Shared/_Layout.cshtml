@@ -13,7 +13,7 @@
 <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="sigav-user" content="@User.FindFirstValue(ClaimTypes.NameIdentifier)" />
-    <title>@ViewData["Title"] · SIGAV</title>
+    <title>@ViewData["Title"] · @(ViewData["TituloPestana"]??"SIGAV")</title>
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="~/css/interacciones.css" asp-append-version="true" />
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"&&ViewContext.RouteData.Values["controller"]?.ToString()=="Documentacion"){<link rel="stylesheet" href="~/css/documentacion-sistemas.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<link rel="stylesheet" href="~/css/sistemas-experiencia.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"&&ViewContext.RouteData.Values["controller"]?.ToString()?.StartsWith("Mantenimientos",StringComparison.OrdinalIgnoreCase)==true){<link rel="stylesheet" href="~/css/mantenimientos.css" asp-append-version="true" />}
     <link rel="stylesheet" href="~/css/experiencia-institucional.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/interfaz-profesional.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/paletas.css" asp-append-version="true" />
@@ -41,6 +42,10 @@
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="Nomina"){<link rel="stylesheet" href="~/css/nomina.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="Contabilidad"){<link rel="stylesheet" href="~/css/inventario.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/contabilidad.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="Inventario"){<link rel="stylesheet" href="~/css/inventario.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/inventario-existencias.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="TalentoHumano"&&ViewContext.RouteData.Values["controller"]?.ToString() is "Turnos" or "Portal"){<link rel="stylesheet" href="~/css/th-turnos.css" asp-append-version="true" />}
+    <link rel="stylesheet" href="~/css/modo-claro.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/modo-oscuro.css" asp-append-version="true" />
+    @if(ViewData["PantallaLogin"] is true){<link rel="stylesheet" href="~/css/login-institucional.css" asp-append-version="true" />}
 </head>
 <body class="@(autenticado ? "admin-app" : "auth-app") @(ViewData["SelectorModulos"] is true?"portal-app":"") @(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"?"af-compact-layout":"")" style="--brand:@Color(entorno.Institucion.ColorPrimario,"#176b87");--sidebar-bg:@Color(entorno.Institucion.ColorSidebar,"#102c46")">
 <a class="skip-link" href="#mainContent">Saltar al contenido</a>

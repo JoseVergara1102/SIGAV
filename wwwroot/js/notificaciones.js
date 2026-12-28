@@ -2,7 +2,7 @@
  'use strict';
  let busy=false;
  const VISIBLES=matchMedia('(max-width:640px)').matches?1:3,bandeja=document.querySelector('[data-avisos-atrasados]');
- // El recordatorio sale en cada inicio de sesión, parpadea durante un minuto y se retira hasta el siguiente ingreso.
+ // El recordatorio sale en cada inicio de sesión, permanece un minuto y se retira hasta el siguiente ingreso.
  // El minuto se cuenta desde la primera vez que se ve y continúa aunque se cambie de página.
  const DURACION=60000,CLAVE_INGRESO='sigav.avisos.ingreso.'+(document.querySelector('meta[name="sigav-user"]')?.content||'');
  const restante=()=>{

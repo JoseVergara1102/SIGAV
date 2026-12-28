@@ -31,10 +31,10 @@ var originales=await db.TkTickets.AsNoTracking().Select(t=>new{t.Id,t.Version}).
 var slaOriginal=JsonSerializer.Serialize(await db.TkSlas.AsNoTracking().OrderBy(s=>s.Id).Select(s=>new{s.Id,s.AreaId,s.PrioridadId,s.RespuestaHoras,s.ResolucionHoras,s.Version}).ToListAsync());
 var permisosOriginales=await db.Permisos.CountAsync();
 void Check(bool ok,string texto){if(!ok)throw new Exception(texto);Console.WriteLine("OK: "+texto);pruebas++;}
-HttpClient Client(Usuario? usuario=null)
+HttpClient Client(Usuario? usuario=null,string? nombreRol=null)
 {
     var c=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,CookieContainer=new CookieContainer()}){BaseAddress=new Uri("http://127.0.0.1:5231")};
-    if(usuario!=null){var o=app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme);var p=new ClaimsPrincipal(new ClaimsIdentity(new[]{new Claim(ClaimTypes.NameIdentifier,usuario.idCliente.ToString()),new Claim(ClaimTypes.Name,usuario.usuario),new Claim(ClaimTypes.Role,roles.Single(r=>r.idRol==usuario.idRol).nombre),new Claim("credencial",Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(usuario.pass))))},CookieAuthenticationDefaults.AuthenticationScheme));var ticket=new AuthenticationTicket(p,new AuthenticationProperties{ExpiresUtc=DateTimeOffset.UtcNow.AddMinutes(30)},CookieAuthenticationDefaults.AuthenticationScheme);c.DefaultRequestHeaders.Add("Cookie",o.Cookie.Name+"="+o.TicketDataFormat.Protect(ticket));}
+    if(usuario!=null){var o=app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme);var p=new ClaimsPrincipal(new ClaimsIdentity(new[]{new Claim(ClaimTypes.NameIdentifier,usuario.idCliente.ToString()),new Claim(ClaimTypes.Name,usuario.usuario),new Claim(ClaimTypes.Role,nombreRol??roles.Single(r=>r.idRol==usuario.idRol).nombre),new Claim("credencial",Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(usuario.pass))))},CookieAuthenticationDefaults.AuthenticationScheme));var ticket=new AuthenticationTicket(p,new AuthenticationProperties{ExpiresUtc=DateTimeOffset.UtcNow.AddMinutes(30)},CookieAuthenticationDefaults.AuthenticationScheme);c.DefaultRequestHeaders.Add("Cookie",o.Cookie.Name+"="+o.TicketDataFormat.Protect(ticket));}
     return c;
 }
 static string Input(string html,string nombre)=>WebUtility.HtmlDecode(Regex.Match(html,"name=\""+Regex.Escape(nombre)+"\"[^>]*value=\"([^\"]*)\"").Groups[1].Value);
@@ -209,6 +209,28 @@ try
     await VerificarPanel(cuentas[1],null,true,"administración global explícita conserva todas las áreas");
     politicaGlobal.AdministradorGlobal=false;await db.SaveChangesAsync();
     await VerificarPanel(cuentas[1],[areaA.Id,areaB.Id],true,"retirar administración global restablece el aislamiento");
+    // Eliminación definitiva: cuenta temporal con el rol Administrador; el rol institucional no se agrega a la limpieza.
+    var cuentaAdmin=new Usuario{usuario=tag+"_admin",nombre="Prueba administrador",numeroIdentificacion=tag+"adm",idTipoIdentificacion=cuentas[0].idTipoIdentificacion,idRol=await db.Roles.Where(r=>r.nombre=="Administrador").Select(r=>r.idRol).SingleAsync(),estado=true,fechaRegistro=DateTimeOffset.UtcNow,pass=BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"))};
+    await using var permiso=await ParametroEliminacion.Permitir(db.Database.GetConnectionString()!);
+    cuentas.Add(cuentaAdmin);db.Usuarios.Add(cuentaAdmin);await db.SaveChangesAsync();using var administrador=Client(cuentaAdmin,"Administrador");
+    var carpetaAdjuntos=Path.Combine(root,"App_Data","Tickets","Adjuntos");Directory.CreateDirectory(carpetaAdjuntos);var claveAdjunto=Guid.NewGuid().ToString("N")+".pdf";var rutaAdjunto=Path.Combine(carpetaAdjuntos,claveAdjunto);
+    await File.WriteAllTextAsync(rutaAdjunto,"%PDF-prueba");
+    try
+    {
+        db.TkAdjuntos.Add(new(){TicketId=legado,AutorId=cuentas[0].idCliente,Nombre="prueba.pdf",Clave=claveAdjunto,Tipo="application/pdf",Bytes=11,Sha256=""});await db.SaveChangesAsync();
+        Check(!(await coordinador.GetStringAsync("/Tickets/Casos/Detalle/"+legado)).Contains("Casos/Eliminar/")&&(await administrador.GetStringAsync("/Tickets/Casos/Detalle/"+legado)).Contains("Casos/Eliminar/"),"Solo el Administrador ve la opción de eliminar");
+        foreach(var c in new[]{solicitante,agente,coordinador}){var r=await Post(c,"/Tickets/Casos/Eliminar",await ConVersion(legado,new(){["id"]=legado.ToString()}));Check((r.StatusCode==HttpStatusCode.Forbidden||r.Headers.Location?.ToString().Contains("AccesoDenegado")==true)&&await db.TkTickets.AnyAsync(t=>t.Id==legado),"El servidor impide eliminar a otros roles");}
+        await permiso.Cambiar("N");var bloqueado=await Post(administrador,"/Tickets/Casos/Eliminar",await ConVersion(legado,new(){["id"]=legado.ToString()}));
+        Check(bloqueado.Headers.Location?.ToString().Contains("AccesoDenegado")==true&&await db.TkTickets.AnyAsync(t=>t.Id==legado)&&!(await administrador.GetStringAsync("/Tickets/Casos/Detalle/"+legado)).Contains("Casos/Eliminar/"),"Con el parámetro en N el Administrador no ve ni ejecuta la eliminación de tickets");await permiso.Cambiar("S");
+        Check((await Post(administrador,"/Tickets/Casos/Eliminar",new(){["id"]=legado.ToString(),["version"]=Convert.ToBase64String(new byte[8])})).StatusCode==HttpStatusCode.Conflict&&File.Exists(rutaAdjunto),"Eliminar exige la versión vigente");
+        var borrado=await Post(administrador,"/Tickets/Casos/Eliminar",await ConVersion(legado,new(){["id"]=legado.ToString()}));
+        Check(borrado.StatusCode==HttpStatusCode.Redirect&&borrado.Headers.Location!.ToString().Contains("/Tickets/Bandeja")&&!await db.TkTickets.AnyAsync(t=>t.Id==legado),"Administrador elimina un caso cerrado con historial");
+        Check(!await db.TkMensajes.AnyAsync(m=>m.TicketId==legado)&&!await db.TkEventos.AnyAsync(e=>e.TicketId==legado)&&!await db.TkAdjuntos.AnyAsync(x=>x.TicketId==legado)&&!await db.TkRelacionesTicket.AnyAsync(r=>r.PrincipalId==legado||r.RelacionadoId==legado)&&!File.Exists(rutaAdjunto),"No quedan mensajes, eventos, adjuntos, relaciones ni archivos");
+        Check(await db.TkTickets.AnyAsync(t=>t.Id==privado)&&await db.TkEventos.AnyAsync(e=>e.TicketId==privado&&e.Detalle.Contains("eliminado por administración")),"El caso vinculado se conserva y registra el retiro");
+        Check(await db.Auditoria.AnyAsync(x=>x.Entidad=="TkTicket"&&x.Operacion=="Deleted"&&x.Registro==legado.ToString()&&x.Usuario==cuentaAdmin.usuario),"La auditoría identifica quién eliminó el caso");
+        Check((await administrador.GetAsync("/Tickets/Bandeja")).StatusCode==HttpStatusCode.OK&&(await administrador.GetAsync("/Tickets/Casos/Detalle/"+legado)).StatusCode==HttpStatusCode.NotFound,"La bandeja sigue disponible y el caso ya no existe");
+    }
+    finally{if(File.Exists(rutaAdjunto))File.Delete(rutaAdjunto);}
     Check((await db.TkTickets.AsNoTracking().Where(t=>originales.Keys.Contains(t.Id)).Select(t=>new{t.Id,t.Version}).ToListAsync()).All(t=>originales[t.Id]==Convert.ToHexString(t.Version)),"Ningún caso institucional existente fue modificado");
     var areasIds=areas.Select(a=>a.Id).ToArray();Check(slaOriginal==JsonSerializer.Serialize(await db.TkSlas.AsNoTracking().Where(s=>!areasIds.Contains(s.AreaId)).OrderBy(s=>s.Id).Select(s=>new{s.Id,s.AreaId,s.PrioridadId,s.RespuestaHoras,s.ResolucionHoras,s.Version}).ToListAsync()),"SLA institucionales previos conservados íntegramente");
     Console.WriteLine($"RESULTADO: {pruebas} comprobaciones correctas.");

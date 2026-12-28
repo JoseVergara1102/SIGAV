@@ -62,6 +62,9 @@ public partial class AfEquipo:IRegistroAf
  public CondicionEquipo Condicion{get;set;}=CondicionEquipo.Bueno;public CriticidadEquipo Criticidad{get;set;}=CriticidadEquipo.Media;public PropiedadEquipo Propiedad{get;set;}
  public EstadoEquipo Estado{get;set;}=EstadoEquipo.Disponible;public int UbicacionId{get;set;}public AfUbicacion Ubicacion{get;set;}=null!;
  public int? ResponsableId{get;set;}public ThEmpleado? Responsable{get;set;}
+ [StringLength(80)]public string? ResponsableGenerico{get;set;}
+ [System.ComponentModel.DataAnnotations.Schema.NotMapped]public string? ResponsableNombre=>Responsable?.NombreCompleto??ResponsableGenerico;
+ [System.ComponentModel.DataAnnotations.Schema.NotMapped]public bool TieneResponsable=>ResponsableId!=null||Responsable!=null||ResponsableGenerico!=null;
  public int? ProveedorId{get;set;}public AfProveedor? Proveedor{get;set;}
  public DateOnly? FechaCompra{get;set;}public DateOnly? PuestaServicio{get;set;}public DateOnly? GarantiaHasta{get;set;}
  public decimal Costo{get;set;}public decimal ValorResidual{get;set;}public int VidaUtilMeses{get;set;}=36;

@@ -6,6 +6,8 @@ namespace Sigav.Areas.Nomina.Models;
 public record OpcionNm(string Valor,string Texto);
 public record CampoNm(string Nombre,string Etiqueta,string Tipo="text",List<OpcionNm>? Opciones=null,string? Grupo=null);
 public record FilaNm(int Id,string[] Valores,byte[] Version,string? Estado=null);
+/// <summary>Datos del botón de eliminación definitiva, visible solo para el rol Administrador.</summary>
+public record EliminarNm(string Entidad,int Id,object? Version,string Nombre,string? Volver=null,string? Detalle=null);
 public class ListaNominaVista
 {
     public string Titulo {get;set;}="";

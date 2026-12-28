@@ -39,7 +39,7 @@ public static partial class DocumentacionSistemas
  "Código es la referencia institucional; nombre describe el uso; serie identifica la unidad; hostname permite localizarla por nombre de red. Ubicación, categoría, estado y responsable se combinan: el resultado debe cumplir todos los filtros activos.",
  "Selecciona Imágenes, Computador de escritorio y un responsable para listar únicamente sus computadores en esa ubicación. Si el resultado queda vacío, quita responsable o usa Limpiar filtros para ampliar el alcance.",
  "Revisa el número de equipos encontrados y recorre las páginas. La ficha organiza el detalle técnico, componentes, documentos e historial en pestañas: selecciona una para consultar su contenido. Las flechas del teclado cambian de pestaña; la impresión conserva todas las secciones.",
- "No confundas el número de filas de una página con el total del resultado. Una búsqueda con varios filtros no suma sus resultados: los intersecta. Para cambiar custodia usa un movimiento, no una modificación del nombre del equipo."),
+ "No confundas el número de filas de una página con el total del resultado. Una búsqueda con varios filtros no suma sus resultados: los intersecta. Para cambiar custodia usa el campo Responsable de la ficha, no una modificación del nombre del equipo."),
  "anexos"=>new(
  "Antes de cargar una imagen, revisa su vista previa y nombre; todavía no está guardada hasta enviar el formulario. El selector advierte si el archivo supera 10 MB. Guarda archivos legibles, identifica el equipo correcto y confirma que no contengan información ajena al activo. Fotografías de estado deben permitir reconocer el equipo o el daño que se quiere documentar.",
  "Categoría documental describe la finalidad: fotografía, factura, garantía, mantenimiento, autorización, acta u otro. El contenido PNG o JPG se reconoce como imagen para la miniatura aunque su categoría sea Otra. Un documento PDF o DOCX cuenta entre los otros archivos.",
@@ -48,8 +48,8 @@ public static partial class DocumentacionSistemas
  "No deduzcas el estado operativo únicamente de la miniatura: puede ser una evidencia anterior. Adjuntar una foto no cambia automáticamente la condición física de la ficha. Anular conserva trazabilidad, pero retira el soporte del conteo y del acceso normal."),
  "movimientos"=>new(
  "Confirma el equipo físico, la ubicación de origen y el responsable actual antes de registrar el cambio. Verifica que la persona que recibirá el activo sea la correcta en el buscador.",
- "Asignación incorpora o cambia custodia según el flujo permitido; devolución documenta retorno; traslado cambia ubicación. El motivo debe explicar la causa concreta. La versión del registro impide sobrescribir un cambio reciente de otra sesión.",
- "Un computador pasa de Administración a Imágenes y cambia de custodio: registra los movimientos que correspondan al traslado y reasignación reales, revisa cada resultado y genera el acta disponible para entrega y recepción.",
+ "Al cambiar el responsable en la ficha se registra una asignación; al quitarlo, una devolución. Ambas conservan acta e historial. El traslado cambia la ubicación y su motivo debe explicar la causa concreta. La versión del registro impide sobrescribir un cambio reciente de otra sesión.",
+ "Un computador pasa de Administración a Imágenes y cambia de custodio: registra el traslado, cambia el responsable en la ficha, revisa cada resultado y genera el acta disponible para entrega y recepción.",
  "Consulta el último movimiento y la cabecera de la hoja de vida. El destino y custodio finales deben coincidir con la entrega física. El acta debe identificar correctamente el equipo y el motivo.",
  "No registres una devolución solo para ocultar un responsable inactivo: verifica primero la entrega real. El acta generada no demuestra una firma ni aceptación digital si estas no se han realizado por un mecanismo institucional."),
  "mantenimiento"=>new(
