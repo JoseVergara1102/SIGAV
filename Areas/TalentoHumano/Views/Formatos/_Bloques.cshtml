@@ -1,0 +1,6 @@
+@model List<BloqueProcedimiento>
+@for(var n=0;n<Model.Count;n++){var b=Model[n];
+if(b.t=="h"){<h3>@b.x</h3>}else if(b.t=="p"){<p>@b.x</p>}
+else if(b.t=="li"){if(n==0||Model[n-1].t!="li"){@Html.Raw("<ul>")}<li>@b.x</li>if(n==Model.Count-1||Model[n+1].t!="li"){@Html.Raw("</ul>")}}
+else if(b.f is {Count:>0}){var ancho=b.f.Max(x=>x.Count);<div class="table-responsive report-table-wrap"><table class="table"><thead><tr>@foreach(var c in b.f[0]){<th>@c</th>}@for(var i=b.f[0].Count;i<ancho;i++){<th></th>}</tr></thead><tbody>@foreach(var fila in b.f.Skip(1)){<tr>@foreach(var c in fila){<td class="ti-preline">@c</td>}@for(var i=fila.Count;i<ancho;i++){<td></td>}</tr>}</tbody></table></div>}
+}

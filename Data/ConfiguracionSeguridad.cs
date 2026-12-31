@@ -25,6 +25,8 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.ActivoFijo.ControlSistemasService>();
         services.AddScoped<Sigav.Services.ActivoFijo.HojaVidaService>();
         services.AddScoped<Sigav.Services.ActivoFijo.PlanCoordinadorService>();
+        services.AddScoped<Sigav.Services.ActivoFijo.IndicadoresSistemasService>();
+        services.AddScoped<Sigav.Services.ProcesosSp>();
         services.AddScoped<Sigav.Services.ActivoFijo.GestionInformacionService>();
         services.AddScoped<Sigav.Services.ActivoFijo.AdministracionActivoService>();
         services.AddScoped<Sigav.Services.TalentoHumano.AdministracionThService>();
@@ -72,6 +74,8 @@ public static class ConfiguracionSeguridad
         services.AddDbContext<SigavContabilidadContext>(o => o.UseSqlServer(configuration.GetConnectionString("SigavContabilidadContext")));
         services.AddScoped<Sigav.Services.Inventario.InventarioService>();
         services.AddScoped<Sigav.Services.Contabilidad.ContabilidadService>();
+        services.AddScoped<Sigav.Services.Contabilidad.IBuzonRadian,Sigav.Services.Contabilidad.BuzonImap>();
+        services.AddScoped<Sigav.Services.Contabilidad.RadianService>();
         services.AddScoped<Sigav.Services.Nomina.NominaService>();
         services.AddScoped<Sigav.Services.Nomina.NominaSp>();
         services.AddScoped<Sigav.Services.Nomina.ImportacionOrigenService>();

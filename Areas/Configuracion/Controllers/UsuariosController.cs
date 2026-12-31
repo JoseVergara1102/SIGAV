@@ -89,6 +89,7 @@ public class UsuariosController(SigavSeguridadContext db, ILogger<UsuariosContro
     }
     private async Task ValidarAdministrador(int rolId,bool activo,int excluir=0)
     {
+        if(await RolUnico.Ocupado(db,rolId,excluir) is {} ocupado){ModelState.AddModelError(nameof(UsuarioRegistro.idRol),ocupado);return;}
         if(!await db.Roles.AnyAsync(r=>r.idRol==rolId&&r.nombre=="Administrador"))return;
         if(!User.IsInRole("Administrador")){ModelState.AddModelError(nameof(UsuarioRegistro.idRol),"Solo un administrador puede asignar el rol Administrador.");return;}
         if(activo&&await db.Usuarios.CountAsync(u=>u.idCliente!=excluir&&u.estado&&u.Rol.nombre=="Administrador")>=5)

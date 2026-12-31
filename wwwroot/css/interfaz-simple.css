@@ -2,39 +2,16 @@
    Todo lo que se oculta aquí tiene otro acceso visible. */
 
 /* Barra superior: ubicación, herramientas, búsqueda, avisos y cuenta */
-.topbar{gap:16px}
-.topbar-start{flex:1}
-.topbar .breadcrumb-bar{height:auto;min-height:0;padding:0;min-width:0}
-.topbar .breadcrumb{flex-wrap:nowrap;font-size:14px}
-.topbar .breadcrumb-item{white-space:nowrap;display:flex;align-items:center}
-.topbar .breadcrumb .icon{width:17px;height:17px}
-.topbar .breadcrumb-item.active{font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.topbar-actions{gap:8px}
-.user-menu{margin-left:4px}
-.user-menu .user-copy small{display:none}
-.user-options{min-width:264px}
-.user-options-name{padding:8px 12px 10px}
-.user-options-name strong,.user-options-name small{display:block}
-.user-options-name small{color:var(--muted);font-size:12.5px}
-.user-options .experience-presentation-copy{display:inline;font:inherit}
-[data-bs-theme=dark] .user-options .theme-moon{display:inline}
+
 .palette-inline{display:flex;align-items:center;gap:4px;padding:6px 12px}
 .palette-inline>span{flex:1;font-size:13px}
 .palette-inline button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid transparent;border-radius:50%;background:none}
 .palette-inline button[aria-pressed=true]{border-color:var(--accent)}
 .palette-inline .palette-swatch{width:18px;height:18px}
-.workspace-inner{padding-top:28px;max-width:1500px;width:100%;margin-inline:auto}
+.workspace-inner{padding-top:14px;max-width:1500px;width:100%;margin-inline:auto}
 .app-footer{border:0;margin-top:40px}
 
 /* Menú lateral */
-.module-rail-tools,.sidebar-panel-heading>.panel-toggle,.sidebar-panel-footer,#navPaneFunctions>.sidebar-tree-tools,.sidebar-search kbd{display:none}
-.sidebar-panel{border-right-color:transparent}
-.sidebar-panel-heading{border-bottom:0}
-.sidebar-search{margin-top:4px}
-.sidebar-tabs{border-bottom:0;gap:4px;margin-bottom:4px}
-.sidebar-tabs button{padding:6px 2px;border:0;border-radius:7px}
-.sidebar-tabs button[aria-selected=true]{background:var(--nav-hover)}
-.nav-process-section>.nav-children .nav-entry>.icon{display:block;flex-shrink:0;color:var(--nav-accent)}
 
 /* Rótulos decorativos: solo quedan los que muestran un dato del registro */
 .main-content :is(.eyebrow,.af-eyebrow,.dashboard-overline):not(.con-dato){display:none}
@@ -100,13 +77,11 @@ html .executive-dashboard .dashboard-hero p,.nm-hero p{color:var(--muted);font-s
 .dropdown-item.is-danger,.dropdown-item.is-danger:hover{color:var(--bad)}
 .table .dropdown-menu{z-index:1035}
 
-@media(min-width:992px){.topbar #sidebarToggle{margin-left:-8px}}
-@media(max-width:991.98px){.user-copy{display:none}}
 @media(max-width:640px){
   .workspace-inner{padding-top:18px}
-  .topbar .breadcrumb-item:not(.active){display:none}
-  .topbar .breadcrumb-item.active{max-width:42vw;display:block}
-  .topbar .breadcrumb-item.active:before{display:none}
+  
+  
+  
   .page-tools .btn{font-size:12.5px;padding:.35rem .6rem}
 }
 @media print{.mas-detalle>summary,.row-actions,.page-tools{display:none}}
@@ -122,11 +97,7 @@ html .executive-dashboard .dashboard-hero p,.nm-hero p{color:var(--muted);font-s
 html body .executive-dashboard .dashboard-hero .dashboard-hero-copy p{color:var(--muted)}
 html body .executive-dashboard .dashboard-hero .dashboard-hero-copy .dashboard-hero-link{color:var(--accent)}
 [data-bs-theme=dark] :is(.nm-start strong,.nm-module-link,.nm-module-icon){color:var(--info-ink)}
-@media(max-width:640px){
-  .topbar-start,.topbar .breadcrumb-bar{overflow:hidden}
-  .topbar .breadcrumb-item.active{max-width:100%}
-  .topbar .breadcrumb{overflow:hidden}
-}
+
 [data-bs-theme=dark] :is(.ops-config-link>span,.permissions-stat strong,.main-content [class*=kpi] strong){color:var(--info-ink)}
 [data-bs-theme=dark] .main-content :is(.systems-kpi,.dashboard-kpi) strong{color:var(--ink)}
 @media(max-width:640px){
@@ -135,7 +106,6 @@ html body .executive-dashboard .dashboard-hero .dashboard-hero-copy .dashboard-h
   .th-filter .input-group>:not(.btn){flex:1 1 auto;min-width:0;width:1%}
 }
 [data-bs-theme=dark] .main-content .cal-kpis .cal-warning strong{color:var(--warn)}
-
 
 /* Recordatorio de notificaciones con varios días sin leer */
 .avisos-atrasados{position:fixed;right:24px;bottom:24px;z-index:900;width:min(340px,calc(100vw - 32px));max-height:min(60dvh,460px);overflow-y:auto;padding:14px 16px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--warn,#d9952b);border-radius:12px;box-shadow:0 10px 30px #0003}

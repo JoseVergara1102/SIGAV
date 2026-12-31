@@ -1,0 +1,131 @@
+[
+ {
+  "t": "h",
+  "x": "Objetivo"
+ },
+ {
+  "t": "p",
+  "x": "Definir los pasos para investigar y decidir una posible falta laboral, con garantía de defensa para la persona trabajadora."
+ },
+ {
+  "t": "h",
+  "x": "Alcance"
+ },
+ {
+  "t": "p",
+  "x": "Aplica a las personas con contrato laboral, desde que se conoce el hecho hasta que se comunica la decisión y se resuelve su impugnación."
+ },
+ {
+  "t": "h",
+  "x": "Responsable"
+ },
+ {
+  "t": "p",
+  "x": "Coordinación de Talento Humano, con apoyo jurídico y del jefe inmediato."
+ },
+ {
+  "t": "h",
+  "x": "Garantías que se deben cumplir"
+ },
+ {
+  "t": "li",
+  "x": "Dignidad, presunción de inocencia, proporcionalidad, defensa, contradicción de las pruebas, respeto al buen nombre y no sancionar dos veces por el mismo hecho."
+ },
+ {
+  "t": "li",
+  "x": "Las faltas y las sanciones son las que estén en el reglamento interno de trabajo, la convención o el contrato."
+ },
+ {
+  "t": "li",
+  "x": "La persona puede estar acompañada en la diligencia según lo que reconozcan la ley y el reglamento interno."
+ },
+ {
+  "t": "li",
+  "x": "Si la persona tiene una discapacidad, se hacen los ajustes necesarios para que comprenda y participe."
+ },
+ {
+  "t": "h",
+  "x": "Detalle"
+ },
+ {
+  "t": "t",
+  "x": null,
+  "f": [
+   [
+    "Actividad",
+    "Responsable",
+    "Soporte"
+   ],
+   [
+    "Recibir el reporte de los hechos y reunir las pruebas sin adelantar conclusiones.",
+    "Jefe inmediato y Talento Humano",
+    "Reporte y pruebas"
+   ],
+   [
+    "Comunicar por escrito la apertura del proceso, con los hechos que lo motivan.",
+    "Talento Humano",
+    "Comunicación de apertura con constancia de recibo"
+   ],
+   [
+    "Entregar a la persona todas las pruebas que sustentan los hechos.",
+    "Talento Humano",
+    "Constancia de traslado de pruebas"
+   ],
+   [
+    "Dar un plazo para presentar descargos y pruebas, que no puede ser inferior a cinco días.",
+    "Talento Humano",
+    "Citación con fecha y hora"
+   ],
+   [
+    "Escuchar los descargos. Si son verbales, levantar acta con lo dicho por la persona.",
+    "Talento Humano",
+    "Acta de descargos"
+   ],
+   [
+    "Practicar las pruebas que la persona pida y sean pertinentes.",
+    "Talento Humano",
+    "Pruebas agregadas al expediente"
+   ],
+   [
+    "Decidir de forma motivada: archivar o imponer una sanción proporcional a los hechos.",
+    "Autoridad definida en el reglamento interno",
+    "Decisión escrita"
+   ],
+   [
+    "Comunicar la decisión e informar cómo y ante quién se puede impugnar.",
+    "Talento Humano",
+    "Constancia de comunicación"
+   ],
+   [
+    "Resolver la impugnación, si se presenta.",
+    "Autoridad definida en el reglamento interno",
+    "Respuesta escrita"
+   ],
+   [
+    "Cerrar el expediente y custodiarlo con acceso restringido.",
+    "Talento Humano",
+    "Expediente disciplinario"
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Mecanismos de control"
+ },
+ {
+  "t": "li",
+  "x": "Ninguna sanción se aplica sin comunicación de apertura, traslado de pruebas, oportunidad de descargos y decisión motivada."
+ },
+ {
+  "t": "li",
+  "x": "El expediente solo lo consultan las personas autorizadas en Procesos disciplinarios."
+ },
+ {
+  "t": "h",
+  "x": "Norma de referencia"
+ },
+ {
+  "t": "p",
+  "x": "Ley 2466 de 2025, artículo 7, que modifica el artículo 115 del Código Sustantivo del Trabajo."
+ }
+]

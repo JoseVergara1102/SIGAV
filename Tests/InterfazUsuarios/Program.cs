@@ -60,8 +60,8 @@ try
         var response = await Login(admin, "admin", "incorrecta");
         Check(response.StatusCode == HttpStatusCode.OK && (await Text(response)).Contains("incorrectos"), "Login incorrecto muestra error");
         response = await Login(admin, "admin", "123", "https://example.com");
-        Check(response.StatusCode == HttpStatusCode.Redirect && response.Headers.Location!.ToString() == "/", "Login admin correcto y retorno externo bloqueado");
-        Check((await admin.GetStringAsync("/")).Contains("data-code=\"cfg.usuarios\""), "Administrador ve menu de administracion");
+        Check(response.StatusCode == HttpStatusCode.Redirect && response.Headers.Location!.ToString() == "/Cuenta/SeleccionarModulo", "Login admin correcto y retorno externo bloqueado");
+        Check((await admin.GetStringAsync("/Home/Panel")).Contains("data-code=\"cfg.usuarios\""), "Administrador ve menu de administracion");
         var rol = await db.Roles.AsNoTracking().SingleAsync(r => r.nombre == "Usuario");
         var tipo = await db.TiposIdentificacion.AsNoTracking().SingleAsync(t => t.codigo == "CC");
         Dictionary<string,string> UserFields(string username, string doc, bool active) => new() {
@@ -69,16 +69,16 @@ try
             ["idRol"] = rol.idRol.ToString(), ["idTipoIdentificacion"] = tipo.idTipoIdentificacion.ToString(),
             ["pass"] = "Prueba123!", ["estado"] = active.ToString(), ["idCliente"] = "999999", ["fechaRegistro"] = "2000-01-01" };
         response = await Submit(admin, "/Roles/Registrar", new() { ["nombre"] = roleName, ["estado"] = "true" });
-        Check(response.StatusCode == HttpStatusCode.Redirect && (await admin.GetStringAsync(response.Headers.Location)).Contains("Rol registrado correctamente"), "Registro de rol y mensaje de exito");
+        Check(response.StatusCode == HttpStatusCode.Redirect && (WebUtility.HtmlDecode(await admin.GetStringAsync(response.Headers.Location))).Contains("Rol registrado con los accesos básicos"), "Registro de rol y mensaje de exito");
         response = await Submit(admin, "/Roles/Registrar", new() { ["nombre"] = roleName, ["estado"] = "true" });
         Check((await Text(response)).Contains("Ya existe un rol"), "Rol duplicado rechazado");
         response = await Submit(admin, "/TiposIdentificacion/Registrar", new() { ["codigo"] = typeCode.ToLowerInvariant(), ["nombre"] = "Tipo prueba " + tag, ["estado"] = "true" });
-        Check(response.StatusCode == HttpStatusCode.Redirect && (await admin.GetStringAsync(response.Headers.Location)).Contains("alert-success"), "Registro de tipo y mensaje de exito");
+        Check(response.StatusCode == HttpStatusCode.Redirect && (WebUtility.HtmlDecode(await admin.GetStringAsync(response.Headers.Location))).Contains("alert-success"), "Registro de tipo y mensaje de exito");
         Check(await db.TiposIdentificacion.AnyAsync(t => t.codigo == typeCode.ToUpperInvariant()), "Codigo del tipo normalizado a mayusculas");
         response = await Submit(admin, "/TiposIdentificacion/Registrar", new() { ["codigo"] = typeCode, ["nombre"] = "Tipo prueba " + tag, ["estado"] = "true" });
         Check((await Text(response)).Contains("Ya existe un tipo"), "Tipo duplicado rechazado");
         response = await Submit(admin, "/Usuarios/Registrar", UserFields(login, "UI" + tag, true));
-        Check(response.StatusCode == HttpStatusCode.Redirect && (await admin.GetStringAsync(response.Headers.Location)).Contains("Usuario registrado correctamente"), "Usuario registrado desde formulario y mensaje de exito");
+        Check(response.StatusCode == HttpStatusCode.Redirect && (WebUtility.HtmlDecode(await admin.GetStringAsync(response.Headers.Location))).Contains("Usuario registrado correctamente"), "Usuario registrado desde formulario y mensaje de exito");
         var saved = await db.Usuarios.AsNoTracking().SingleAsync(u => u.usuario == login);
         Check(saved.estado && saved.idCliente != 999999 && saved.fechaRegistro.Year == DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5)).Year && BCrypt.Net.BCrypt.Verify("Prueba123!", saved.pass), "Persistencia, BCrypt y asignacion de ID y fecha en servidor");
         response = await Submit(admin, "/Usuarios/Registrar", UserFields(login, "UI" + tag, true));
@@ -100,7 +100,7 @@ try
         Check(response.StatusCode == HttpStatusCode.OK && (await Text(response)).Contains("cuenta inactiva"), "Cuenta inactiva no puede ingresar");
         response = await Login(normal, login, "Prueba123!");
         Check(response.StatusCode == HttpStatusCode.Redirect, "Rol Usuario puede iniciar sesion");
-        Check(!(await normal.GetStringAsync("/")).Contains("data-code=\"cfg.usuarios\""), "Usuario no ve opciones administrativas");
+        Check(!(await normal.GetStringAsync("/Home/Panel")).Contains("data-code=\"cfg.usuarios\""), "Usuario no ve opciones administrativas");
         foreach (var path in new[] { "/Usuarios", "/Usuarios/Registrar", "/Roles", "/Roles/Registrar", "/TiposIdentificacion", "/TiposIdentificacion/Registrar" })
         {
             response = await normal.GetAsync(path);
@@ -108,12 +108,12 @@ try
         }
         response = await admin.PostAsync("/Usuarios/Registrar", new FormUrlEncodedContent(UserFields(login, "UI" + tag, true)));
         Check(response.StatusCode == HttpStatusCode.BadRequest, "Registro sin token rechazado");
-        var home = await admin.GetStringAsync("/");
+        var home = await admin.GetStringAsync("/Home/Panel");
         var csrf = WebUtility.HtmlDecode(Regex.Match(home, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value);
         response = await admin.PostAsync("/Cuenta/Salir", new FormUrlEncodedContent(new Dictionary<string,string> { ["__RequestVerificationToken"] = csrf }));
         Check(response.StatusCode == HttpStatusCode.Redirect && (await admin.GetAsync("/Usuarios")).Headers.Location!.ToString().Contains("/Cuenta/Login"), "Cerrar sesion bloquea acceso posterior");
         await db.Usuarios.Where(u => u.usuario == login).ExecuteUpdateAsync(s => s.SetProperty(u => u.estado, false));
-        response = await normal.GetAsync("/");
+        response = await normal.GetAsync("/Home/Panel");
         Check(response.StatusCode == HttpStatusCode.Redirect && response.Headers.Location!.ToString().Contains("/Cuenta/Login"), "Desactivar cuenta invalida sesion existente");
         await app.StopAsync();
     }
@@ -133,9 +133,11 @@ try
         await app.StopAsync();
     }
 }
+catch (Exception ex) { Console.WriteLine("FALLA: " + ex.Message + " " + ex.StackTrace?.Split('\n').LastOrDefault()); throw; }
 finally
 {
     await db.Usuarios.Where(u => u.usuario == login || u.usuario == inactive || u.usuario == "bad_" + tag).ExecuteDeleteAsync();
+    await db.Database.ExecuteSqlAsync($"DELETE dbo.TkPoliticaRol WHERE RolId IN(SELECT idRol FROM dbo.Roles WHERE nombre={roleName});DELETE dbo.TkRolArea WHERE RolId IN(SELECT idRol FROM dbo.Roles WHERE nombre={roleName});DELETE dbo.NavPermisos WHERE RolId IN(SELECT idRol FROM dbo.Roles WHERE nombre={roleName});");
     await db.Roles.Where(r => r.nombre == roleName || r.nombre == "Fallo_" + tag).ExecuteDeleteAsync();
     await db.TiposIdentificacion.Where(t => t.codigo == typeCode).ExecuteDeleteAsync();
     Check(!await db.Usuarios.AnyAsync(u => u.usuario == login || u.usuario == inactive), "Datos temporales eliminados");

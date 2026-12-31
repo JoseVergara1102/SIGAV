@@ -21,9 +21,10 @@ SELECT N'nom.panel',N'Inicio de Nómina',Id,N'layout-dashboard',0,1,1,1,N'Nomina
 
 UPDATE dbo.NavModulos SET Orden=CASE Codigo WHEN N'af' THEN 40 WHEN N'th' THEN 50 WHEN N'cal' THEN 60 END
 WHERE Codigo IN(N'af',N'th',N'cal');
-DECLARE @Sistemas int=(SELECT Id FROM dbo.NavModulos WHERE Codigo=N'af.sistemas');
-IF @Sistemas IS NULL THROW 50002, 'Instala Activo Fijo y Sistemas antes de organizar Sigav Nómina.', 1;
-UPDATE dbo.NavModulos SET PadreId=@Sistemas WHERE Codigo=N'cfg';
+DECLARE @ActivoFijo int=(SELECT Id FROM dbo.NavModulos WHERE Codigo=N'af');
+IF @ActivoFijo IS NULL THROW 50002, 'Instala Activo Fijo antes de organizar Sigav Nómina.', 1;
+-- Usuarios, roles y configuración queda al mismo nivel de Sistemas, Mantenimiento y Biomédica.
+UPDATE dbo.NavModulos SET PadreId=@ActivoFijo,Orden=40 WHERE Codigo=N'cfg';
 
 -- Solo el rol Administrador conserva permisos en estos módulos.
 -- El servidor además exige la cuenta concreta admin, incluso para otros administradores.

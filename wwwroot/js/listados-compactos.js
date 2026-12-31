@@ -90,8 +90,10 @@
         const pageLabel = document.createElement('span');
         const next = document.createElement('button'); next.type = 'button'; next.textContent = 'Siguiente'; next.className = 'btn btn-sm btn-outline-secondary';
         nav.append(previous, pageLabel, next); footer.append(status, nav);
-        host.before(bar); host.after(footer);
-        const haystack = rows.map(row => normalizar(Array.from(row.cells).filter(cell => !cell.querySelector('form,button')).map(cell => cell.textContent).join(' ')));
+        const propio = table.id && document.querySelector(`[data-nm-filter="#${table.id}"]`);
+        if (propio) table.addEventListener('listado:filtrar', evento => { input.value = evento.detail; page = 1; pintar(); }); else host.before(bar);
+        host.after(footer);
+        const haystack = rows.map(row => normalizar(Array.from(row.cells).filter(cell => !cell.querySelector('form,button:not([data-ficha])')).map(cell => cell.textContent).join(' ')));
         let page = 1;
         const empty = document.createElement('tr'); empty.className = 'listado-sin-coincidencias';
         const emptyCell = document.createElement('td'); emptyCell.colSpan = Math.max(1, rows[0].cells.length); emptyCell.textContent = 'No hay coincidencias en estos resultados.'; empty.append(emptyCell); empty.hidden = true; body.append(empty);

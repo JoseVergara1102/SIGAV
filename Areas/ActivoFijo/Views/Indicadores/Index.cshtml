@@ -1,0 +1,42 @@
+@model TableroIndicadoresVista
+@{
+ ViewData["Title"]="Tablero de indicadores";const string mod="af.sistemas.indicadores";var editar=await Nav.PuedeAsync(mod,AccionPermiso.Editar);var eliminar=await Nav.PuedeAsync(mod,AccionPermiso.Eliminar);
+ var p=Model.Presentacion(Model.Mes);var faltan=Model.Faltantes(Model.Mes);var sinExplicar=Model.SinExplicar(Model.Mes);var bloqueado=Model.Bloqueado(Model.Mes);var delMes=Model.Indicadores.Select(i=>i.En(Model.Mes)).Where(d=>d!=null).ToList();
+ var hoy=ActivoFijoService.Hoy;var futuro=TableroIndicadoresVista.Futuro(Model.Anio,Model.Mes);
+ // El mes en curso siempre queda a un clic mientras le falten datos.
+ var enCurso=Model.Anio==hoy.Year&&Model.Mes!=hoy.Month&&Model.Faltantes(hoy.Month).Count>0;
+ var acciones=Model.Acciones.Where(a=>a.Ejecutada==null).ToList();var vencidas=acciones.Count(a=>a.Programada<ActivoFijoService.Hoy);
+}
+<header class="ti-cabecera"><div><h1>Tablero de indicadores</h1><p>Gestión de la Información · Sistemas · GC-FOR-13</p></div>
+ <div class="ti-acciones"><form method="get" data-ti-filtros><label class="visually-hidden" for="tiAnio">Año</label><select id="tiAnio" name="anio" class="form-select">@foreach(var a in Model.Anios){<option value="@a" selected="@(a==Model.Anio)">@a</option>}</select></form>
+ <a class="btn btn-outline-secondary" asp-action="Presentacion" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes">Modo presentación</a>
+ @if(await Nav.PuedeAsync(mod,AccionPermiso.Imprimir)){<a class="btn btn-outline-secondary" asp-action="Informe" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes">Imprimir o PDF</a>}
+ @if(await Nav.PuedeAsync(mod,AccionPermiso.Exportar)){<a class="btn btn-outline-secondary" asp-action="Excel" asp-route-anio="@Model.Anio">Excel</a>}
+ @if(editar&&enCurso){<a class="btn btn-primary" asp-action="Mes" asp-route-anio="@hoy.Year" asp-route-mes="@hoy.Month">Registrar @TableroIndicadoresVista.Meses[hoy.Month-1].ToLower()</a>}</div></header>
+<partial name="_Avisos"/>
+<nav class="ti-meses ti-meses-tablero" aria-label="Mes que se presenta">@for(var m=1;m<=12;m++){var e=Model.EstadoMes(m);<a asp-action="Index" asp-route-anio="@Model.Anio" asp-route-mes="@m" class="@(e switch{"Por abrir" or "Sin datos"=>"ti-tenue","Completo" or "Presentado" or "Recibido"=>"ti-listo",_=>"ti-falta"})" aria-current="@(m==Model.Mes?"page":null)">@TableroIndicadoresVista.Corto(m)<small>@e</small></a>}</nav>
+
+<section class="ti-entrega" aria-label="Entrega del mes">
+ <div><h2>@Model.NombreMes de @Model.Anio</h2>
+ @if(futuro){<span>Se podrá registrar desde el 1 de @Model.NombreMes.ToLower() de @Model.Anio.</span>}
+ else if(p==null){<span>@(faltan.Count>0?$"Por registrar: {string.Join(", ",faltan.Select(f=>f.Nombre.ToLower()))}.":sinExplicar.Count==0?"Completo y listo para presentar.":"")</span>}
+ else if(p.Estado=="Presentado"){<span>Presentado por @p.PresentadoPor el @RelojTh.Fecha(p.Presentado). En espera de Dirección de Proyectos.</span>}
+ else if(p.Estado=="Recibido"){<span>✓ Recibido por @p.RevisadoPor@(p.Revisado is {} rv?" el "+RelojTh.Fecha(rv):"").@(string.IsNullOrEmpty(p.Observacion)?"":" "+p.Observacion)</span>}
+ else{<span>Devuelto por @p.RevisadoPor: @p.Observacion</span>}
+ @if(!bloqueado&&sinExplicar.Count>0){<span>Para presentarlo falta el análisis de: @string.Join(", ",sinExplicar.Select(f=>f.Nombre.ToLower())).</span>}
+ @if(p?.Estado=="Presentado"&&!string.IsNullOrEmpty(p.Nota)){<small>Nota de Sistemas: @p.Nota</small>}</div>
+ @if(delMes.Count>0){<p class="ti-marcador"><strong>@delMes.Count(d=>d!.Cumple==true) de @delMes.Count(d=>d!.Cumple!=null)</strong><span>indicadores cumplen la meta</span></p>}
+ @if(editar&&!bloqueado&&!futuro){<a class="btn @(enCurso||faltan.Count==0&&sinExplicar.Count==0?"btn-outline-secondary":"btn-primary")" asp-action="Mes" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes">@(faltan.Count==0?"Corregir":"Registrar") @Model.NombreMes.ToLower()</a>}
+ @if(editar&&!bloqueado&&faltan.Count==0&&sinExplicar.Count==0&&Model.Todos.Any(i=>i.Activo)){<form method="post" asp-action="Presentar"><input type="hidden" name="anio" value="@Model.Anio"/><input type="hidden" name="mes" value="@Model.Mes"/><label class="visually-hidden" for="tiNota">Nota para Dirección de Proyectos</label><input id="tiNota" name="nota" maxlength="600" class="form-control" placeholder="Nota (opcional)"/><button class="btn btn-primary">Presentar a Dirección</button></form>}
+ @if(eliminar&&p!=null){<form method="post" asp-action="EliminarPresentacion" class="ti-quitar" data-confirm="Se eliminará la presentación de @Model.NombreMes.ToLower() de @Model.Anio y el mes volverá a quedar abierto. Los indicadores registrados se conservan."><input type="hidden" name="anio" value="@Model.Anio"/><input type="hidden" name="mes" value="@Model.Mes"/><button class="btn btn-outline-danger">Eliminar presentación</button></form>}
+</section>
+
+<partial name="_ResumenMes.cshtml"/>
+<section class="af-card ti-bloque"><h2>Resultados de @Model.Anio</h2><partial name="_Matriz.cshtml"/></section>
+<section class="ti-bloque"><div class="ti-titulo"><h2>Evolución mensual frente a la meta</h2><partial name="_Leyenda.cshtml"/></div><div class="ti-graficas">
+@foreach(var i in Model.Indicadores){<article class="af-card"><h3><a asp-action="Detalle" asp-route-id="@i.Id" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes">@i.Nombre</a></h3><p class="ti-nota">Meta: @i.TextoMeta().ToLower()</p><partial name="_Grafica.cshtml" model="(i,Model.Mes)"/></article>}
+<article class="af-card ti-plan-corto"><h3>Plan de acción</h3><p class="ti-nota">@(acciones.Count==0?"Sin acciones pendientes.":(acciones.Count==1?"1 acción pendiente":acciones.Count+" acciones pendientes")+(vencidas==0?"":vencidas==1?", 1 vencida":$", {vencidas} vencidas")+".")</p>
+@if(acciones.Count>0){<ul>@foreach(var a in acciones.OrderBy(a=>a.Programada).Take(5)){var ind=Model.Todos.First(i=>i.Id==a.IndicadorId);<li><a asp-action="Detalle" asp-route-id="@a.IndicadorId" asp-route-anio="@Model.Anio" asp-route-mes="@a.Mes" asp-fragment="plan">@a.Que</a><small>@ind.Codigo · @a.Quien · @a.Programada?.ToString("dd/MM/yyyy")@if(a.Programada<hoy){<b class="ti-estado ti-mal"> · Vencida</b>}</small></li>}</ul>}
+else{var sinCumplir=Model.Indicadores.Where(i=>i.En(Model.Mes)?.Cumple==false).ToList();if(sinCumplir.Count>0){<p>En @Model.NombreMes.ToLower() no cumplieron la meta:</p><ul>@foreach(var i in sinCumplir){<li><a asp-action="Detalle" asp-route-id="@i.Id" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes" asp-fragment="plan">@i.Nombre</a><small>@(editar?"Agregar una acción de mejora":"Ver el plan del indicador")</small></li>}</ul>}}</article></div></section>
+@if(Model.Acciones.Count>0){<section class="af-card ti-bloque"><h2>Acciones de @Model.Anio</h2><partial name="_PlanTabla.cshtml" model="(Model.Acciones,Model)"/></section>}
+<script src="~/js/indicadores-sistemas.js" asp-append-version="true"></script>

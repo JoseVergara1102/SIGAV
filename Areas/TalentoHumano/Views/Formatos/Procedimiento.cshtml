@@ -1,0 +1,6 @@
+@model ProcedimientoVista
+@{var p=Model.Ficha;ViewData["Title"]=p.Nombre;var formatos=(List<FormatoInstitucionalTh>)ViewBag.Formatos;}
+<div class="page-heading"><div><h1>@p.Nombre</h1><p>@p.Codigo · @p.Estado</p></div><div class="d-flex flex-wrap gap-2"><a asp-action="Index" class="btn btn-outline-secondary">Formatos y procedimientos</a>@if(await Nav.PuedeAsync(p.Modulo,AccionPermiso.Imprimir)){<a asp-action="ProcedimientoImprimir" asp-route-id="@p.Id" asp-route-pdf="1" asp-route-descargar="1" class="btn btn-outline-secondary">Descargar PDF</a>}@if(await Nav.PuedeAsync(p.Modulo,AccionPermiso.Exportar)){<a asp-action="ProcedimientoOriginal" asp-route-id="@p.Id" class="btn btn-outline-secondary">Archivo original</a>}</div></div>
+@if(p.Observacion.Length>0){<div class="alert alert-warning">@p.Observacion</div>}
+@if(formatos.Count>0){<section class="surface-card my-3"><h2>Formatos que usa</h2><ul class="mb-0">@foreach(var f in formatos){<li>@if(await Nav.PuedeAsync(f.Modulo,AccionPermiso.Crear)){<a asp-controller="GestionIntegral" asp-action="Nueva" asp-route-proceso="@f.Proceso.Codigo">@f.Nombre</a>}else{@f.Nombre} <span class="text-muted">@f.Codigo</span></li>}</ul></section>}
+<article class="surface-card my-3 procedimiento-th"><partial name="_Bloques" model="Model.Bloques"/></article>

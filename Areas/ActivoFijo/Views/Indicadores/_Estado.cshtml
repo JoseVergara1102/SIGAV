@@ -1,0 +1,2 @@
+@model PeriodoIndicador
+@if(Model==null){<span class="ti-estado ti-pendiente">Sin registrar</span>}else{<span class="ti-estado ti-@Model.Clase">@(Model.Cumple switch{true=>"✓",false=>"✕",_=>"–"}) @Model.Estado</span>}

@@ -9,6 +9,12 @@
   const criterios=[...form.querySelectorAll('[data-iv-criterio]')],listos=criterios.every(c=>c.value&&c.validity.valid);
   form.querySelector('[data-iv-puntaje]').textContent=listos?(criterios.reduce((s,c)=>s+Number(c.value),0)*4).toFixed(0)+' / 100':'Completa los cinco criterios';
  }
+ function nota(){
+  const form=document.querySelector('[data-iv-nota]');if(!form)return;let total=0,marcados=0;
+  for(const casilla of form.querySelectorAll('[data-iv-nota-incluir]')){const fila=casilla.closest('tr'),cantidad=fila.querySelector('[data-iv-nota-cantidad]'),valor=fila.querySelector('[data-iv-nota-valor]');cantidad.readOnly=valor.readOnly=!casilla.checked;if(casilla.checked){marcados++;total+=Number(cantidad.value)*Number(valor.value);}}
+  total+=Number(form.querySelector('[name=Impuestos]').value)||0;
+  form.querySelector('[data-iv-nota-total]').textContent=marcados?marcados+' artículo(s) · '+total.toLocaleString('es-CO',{style:'currency',currency:'COP'}):'Marca los artículos';
+ }
  async function cargarRemision(button){
   const form=button.closest('[data-iv-consignacion]'),text=form.querySelector('[data-iv-remision-pegar]'),status=form.querySelector('[data-iv-remision-estado]'),raw=text.value;
   button.disabled=true;status.textContent='Validando todos los códigos de la remisión…';
@@ -31,7 +37,8 @@
   }catch(error){status.textContent=error.message||'No se pudo preparar la remisión.';}finally{button.disabled=false;}
  }
  document.addEventListener('click',e=>{const button=e.target.closest('[data-iv-remision-cargar]');if(button)cargarRemision(button);});
- document.addEventListener('change',e=>{if(e.target.closest('[data-iv-evaluacion]'))evaluacion();});
- document.addEventListener('sigav:content-updated',evaluacion);
- evaluacion();
+ document.addEventListener('change',e=>{if(e.target.closest('[data-iv-evaluacion]'))evaluacion();if(e.target.closest('[data-iv-nota]'))nota();});
+ document.addEventListener('input',e=>{if(e.target.closest('[data-iv-nota]'))nota();});
+ document.addEventListener('sigav:content-updated',()=>{evaluacion();nota();});
+ evaluacion();nota();
 })();

@@ -1,0 +1,12 @@
+@model PagosCn
+@{ViewData["Title"]="Documentos por pagar";var exportar=await Nav.PuedeAsync("con.pagos",AccionPermiso.Exportar);var crear=await Nav.PuedeAsync("con.pagos",AccionPermiso.Crear);}
+<partial name="_Pestanas" model="Model"/>
+<form method="get" class="iv-filters surface-card cn-filtros" data-cn-form><label class="iv-date">Vence desde<input type="date" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control"/></label><label class="iv-date">Hasta<input type="date" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control"/></label>
+<select name="estado" class="form-select" aria-label="Situación"><option value="">Todos</option>@foreach(var e in new[]{"Vencidos","Sin programar"}){<option selected="@(e==Model.Estado)">@e</option>}</select>
+<div class="cn-buscar cn-filtro"><input type="hidden" name="terceroId" value="@Model.TerceroId" data-cn-id/><input type="search" class="form-control" value="@Model.TerceroTexto" autocomplete="off" placeholder="Proveedor…" aria-label="Proveedor" data-cn-buscar="tercero"/><div class="iv-suggestions cn-sugerencias" hidden></div></div>
+<div class="iv-query"><partial name="_Icon" model='@("search")'/><input type="search" name="q" value="@Model.Q" class="form-control" maxlength="100" placeholder="Documento, proveedor o cuenta…" aria-label="Buscar"/></div>
+<button class="btn btn-primary">Consultar</button><a class="btn btn-outline-secondary" asp-action="PorPagar">Limpiar</a>
+@if(exportar){<a class="btn btn-outline-secondary" data-download asp-action="Exportar" asp-route-vista="PorPagar" asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")" asp-route-estado="@Model.Estado" asp-route-terceroId="@Model.TerceroId" asp-route-q="@Model.Q">Exportar CSV</a>}
+@if(crear){<a class="btn btn-primary" asp-action="Registrar">Nueva programación</a>}</form>
+@if(Model.Sumas!=null){<div class="iv-kpis cn-resumen">@foreach(DataColumn c in Model.Sumas.Table.Columns){<div><span>@c.ColumnName</span><strong class="iv-money">@Cn.Dinero(Model.Sumas.D(c.ColumnName))</strong></div>}</div>}
+<section class="surface-card iv-card"><partial name="_TablaCn" model='new TablaCn{Filas=Model.Filas,Enlace=r=>Url.Action("Ver","Reportes",new{id="Auxiliar",CuentaId=r.I("_CuentaId"),TerceroId=r.I("_TerceroId")}),Columna="Cuenta",Totales=Model.Sumas,Vacio="No hay facturas contabilizadas con saldo por pagar para estos filtros."}'/><partial name="_PaginacionCn" model="Model"/></section>

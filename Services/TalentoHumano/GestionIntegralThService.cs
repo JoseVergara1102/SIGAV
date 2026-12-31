@@ -1,10 +1,11 @@
+using System.Data;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Sigav.Areas.TalentoHumano.Models;
 using Sigav.Data;
 using Sigav.Models.Navegacion;
 namespace Sigav.Services.TalentoHumano;
-public class GestionIntegralThService(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,TalentoIntegralService integral,ArchivoThService archivos)
+public class GestionIntegralThService(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,TalentoIntegralService integral,ArchivoThService archivos,ProcesosSp sp)
 {
  public async Task<ProcesoIntegralTh> Exigir(string codigo,AccionPermiso accion=AccionPermiso.Consultar){var p=ProcesosTalentoIntegral.Obtener(codigo);await integral.Exigir(p.Modulo,accion);return p;}
  public async Task<ThGestionIntegral> Obtener(int id)
@@ -17,24 +18,17 @@ public class GestionIntegralThService(SigavSeguridadContext db,NavegacionService
  public async Task<int> Guardar(GestionIntegralEntrada x)
  {
   var p=await Exigir(x.Proceso,x.Id==0?AccionPermiso.Crear:AccionPermiso.Editar);TalentoIntegralService.Validar(x);var datos=ProcesosTalentoIntegral.Validar(p,x.Datos);
-  if(x.Fecha.Year is <1900 or >2100||x.Limite<x.Fecha||x.Limite.Year>2100)throw new ReglaThException("Revisa las fechas y el plazo.");
-  if(p.Individual&&!x.EmpleadoId.HasValue)throw new ReglaThException("Este proceso requiere un colaborador.");
-  if(x.EmpleadoId.HasValue&&!await db.ThEmpleados.AnyAsync(e=>e.Id==x.EmpleadoId))throw new ReglaThException("Selecciona un colaborador registrado.");
-  var g=x.Id==0?new ThGestionIntegral{Proceso=p.Codigo,RegistradoPorId=nav.UsuarioId,Registrado=RelojTh.Ahora}:await db.Set<ThGestionIntegral>().SingleOrDefaultAsync(g=>g.Id==x.Id&&g.Proceso==p.Codigo)??throw new ReglaThException("Registro no encontrado.");
-  if(x.Id>0){th.Version(g,x.Version);if(g.Estado is not (EstadoGestionTh.Programado or EstadoGestionTh.EnCurso))throw new ReglaThException("Solo se editan registros programados o en ejecución.");}
-  g.EmpleadoId=x.EmpleadoId;g.Titulo=x.Titulo.Trim();g.Descripcion=x.Descripcion.Trim();g.Responsable=x.Responsable.Trim();g.Fecha=x.Fecha;g.Limite=x.Limite;g.DatosJson=JsonSerializer.Serialize(datos);g.Actualizado=RelojTh.Ahora;
-  g.Seguimientos.Add(new(){Nota=x.Id==0?"Registro programado.":"Alcance y programación actualizados.",Estado=g.Estado,UsuarioId=nav.UsuarioId,Fecha=RelojTh.Ahora});if(x.Id==0)db.Add(g);await db.SaveChangesAsync();return g.Id;
+  var r=await sp.Guardar("usp_ThGestionIntegral_Guardar",ProcesosSp.P("@Modulo",SqlDbType.NVarChar,p.Modulo,80),ProcesosSp.P("@Individual",SqlDbType.Bit,p.Individual),ProcesosSp.P("@Id",SqlDbType.Int,x.Id),ProcesosSp.P("@Version",SqlDbType.Binary,ProcesosSp.Version(x.Version),8),ProcesosSp.P("@Proceso",SqlDbType.NVarChar,p.Codigo,40),ProcesosSp.P("@EmpleadoId",SqlDbType.Int,x.EmpleadoId),
+   ProcesosSp.P("@Titulo",SqlDbType.NVarChar,x.Titulo,200),ProcesosSp.P("@Descripcion",SqlDbType.NVarChar,x.Descripcion,3000),ProcesosSp.P("@Responsable",SqlDbType.NVarChar,x.Responsable,150),ProcesosSp.P("@Fecha",SqlDbType.Date,x.Fecha),ProcesosSp.P("@Limite",SqlDbType.Date,x.Limite),ProcesosSp.P("@DatosJson",SqlDbType.NVarChar,JsonSerializer.Serialize(datos),-1));
+  return Convert.ToInt32(r.Tables[0].Rows[0]["Id"]);
  }
  public async Task Seguimiento(int id,string? version,EstadoGestionTh estado,string nota)
  {
-  var g=await db.Set<ThGestionIntegral>().Include(g=>g.Evidencias).SingleOrDefaultAsync(g=>g.Id==id)??throw new ReglaThException("Registro no encontrado.");
+  var proceso=await db.Set<ThGestionIntegral>().AsNoTracking().Where(g=>g.Id==id).Select(g=>g.Proceso).SingleOrDefaultAsync()??throw new ReglaThException("Registro no encontrado.");
   var accion=estado==EstadoGestionTh.Anulado?AccionPermiso.Anular:estado is EstadoGestionTh.Aprobado or EstadoGestionTh.Finalizado?AccionPermiso.Aprobar:AccionPermiso.Editar;
-  await Exigir(g.Proceso,accion);th.Version(g,version);
-  if(string.IsNullOrWhiteSpace(nota)||nota.Trim().Length<10||nota.Length>2000)throw new ReglaThException("Describe la actuación entre 10 y 2000 caracteres.");
-  if(estado==g.Estado){if(g.Estado is EstadoGestionTh.Finalizado or EstadoGestionTh.Anulado)throw new ReglaThException("El expediente cerrado se conserva sin nuevas actuaciones.");}
-  else ProcesosTalentoIntegral.ValidarTransicion(g.Estado,estado,g.Evidencias.Count>0,g.RegistradoPorId==nav.UsuarioId,g.Proceso!="retiros"||new[]{"accesos","activos","contratos","documentos"}.All(k=>g.Datos.GetValueOrDefault(k)=="true"));
-  if(estado==EstadoGestionTh.Aprobado&&g.Estado!=EstadoGestionTh.Aprobado)g.AprobadoPorId=nav.UsuarioId;
-  g.Estado=estado;g.Actualizado=RelojTh.Ahora;g.Seguimientos.Add(new(){Nota=nota.Trim(),Estado=estado,UsuarioId=nav.UsuarioId,Fecha=RelojTh.Ahora});await db.SaveChangesAsync();
+  var p=await Exigir(proceso,accion);
+  if(nota is {Length:>2000})throw new ReglaThException("Describe la actuación entre 10 y 2000 caracteres.");
+  await sp.Guardar("usp_ThGestionIntegral_Avanzar",ProcesosSp.P("@Modulo",SqlDbType.NVarChar,p.Modulo,80),ProcesosSp.P("@Id",SqlDbType.Int,id),ProcesosSp.P("@Version",SqlDbType.Binary,ProcesosSp.Version(version),8),ProcesosSp.P("@Estado",SqlDbType.NVarChar,estado.ToString(),30),ProcesosSp.P("@Nota",SqlDbType.NVarChar,nota,2000));
  }
  public async Task Cargar(int id,string? version,IFormFile archivo)
  {

@@ -68,7 +68,9 @@
             if (current !== revision) return;
             const content = doc.getElementById('mainContent');
             const filters = content && [...content.querySelectorAll('form')].find(candidate => candidate.method.toLowerCase() === 'get' && signature(candidate) === key);
-            if (!content || !filters || !doc.body.classList.contains('admin-app')) throw new Error('No se encontraron los resultados de la consulta.');
+            if (!content || !doc.body.classList.contains('admin-app')) throw new Error('No se encontraron los resultados de la consulta.');
+            // La respuesta es válida pero trae otros campos: se abre completa en lugar de descartarla.
+            if (!filters) { if (!unsavedEdits()) location.assign(finalUrl.href); else status(form, 'Guarda los cambios pendientes antes de cambiar la búsqueda.', true); return; }
             if (unsavedEdits()) { status(form, 'Guarda los cambios pendientes antes de cambiar la búsqueda.', true); return; }
             const focused = form.contains(document.activeElement) ? document.activeElement : null;
             const selection = focused instanceof HTMLInputElement && focused.selectionStart !== null ? [focused.selectionStart, focused.selectionEnd, focused.selectionDirection] : null;

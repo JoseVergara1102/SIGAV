@@ -35,13 +35,14 @@ public static class InicializadorBaseNomina
         await PrepararMunicipios(nomina,root);
         await using var tx=await nomina.Database.BeginTransactionAsync();var sql=(Microsoft.Data.SqlClient.SqlTransaction)Microsoft.EntityFrameworkCore.Storage.DbContextTransactionExtensions.GetDbTransaction(tx);
         await nomina.Database.ExecuteSqlRawAsync(Esquema(nomina));
+        await EjecutarLotes(nomina,sql,Path.Combine(root,"Database","NominaProcesos.sql"),"dbo.fn_Nm_NombrePeriodo");
         await EjecutarLotes(nomina,sql,Path.Combine(root,"Database","NominaProcesos.sql"),"dbo.usp_Nm_GuardarRegistro");
         await EjecutarLotes(nomina,sql,Path.Combine(root,"Database","NominaAfiliacionesOrigen.sql"));
         await tx.CommitAsync();
     }
     private static async Task EjecutarLotes(SigavNominaContext nomina,Microsoft.Data.SqlClient.SqlTransaction tx,string ruta,string? soloProcedimiento=null)
     {
-        foreach(var lote in Regex.Split(await File.ReadAllTextAsync(ruta),@"^\s*GO\s*$",RegexOptions.Multiline|RegexOptions.IgnoreCase).Where(l=>!string.IsNullOrWhiteSpace(l)&&(soloProcedimiento==null||Regex.IsMatch(l,@"CREATE OR ALTER PROCEDURE\s+"+Regex.Escape(soloProcedimiento)+@"\b"))))
+        foreach(var lote in Regex.Split(await File.ReadAllTextAsync(ruta),@"^\s*GO\s*$",RegexOptions.Multiline|RegexOptions.IgnoreCase).Where(l=>!string.IsNullOrWhiteSpace(l)&&(soloProcedimiento==null||Regex.IsMatch(l,@"CREATE OR ALTER (?:PROCEDURE|FUNCTION)\s+"+Regex.Escape(soloProcedimiento)+@"\b"))))
         {await using var comando=new Microsoft.Data.SqlClient.SqlCommand(lote,tx.Connection,tx){CommandTimeout=120};await comando.ExecuteNonQueryAsync();}
     }
 
@@ -81,7 +82,7 @@ AND NOT EXISTS(SELECT 1 FROM dbo.NavPermisos p WHERE p.RolId=r.idRol AND p.Modul
         // GO delimita los lotes CREATE OR ALTER; no se envía como una sentencia a SQL Server.
         await using var conexionSp=new Microsoft.Data.SqlClient.SqlConnection(nomina.Database.GetConnectionString());await conexionSp.OpenAsync();
         await using var transaccionSp=await conexionSp.BeginTransactionAsync();
-        foreach(var archivo in new[]{"NominaOrganizacion.sql","NominaProcesos.sql","NominaPrivada2027.sql","NominaSalarioMinimo.sql","NominaLiquidacion.sql","NominaMensual.sql","NominaGestion.sql","NominaTalento.sql","NominaConceptosOrigen.sql","NominaOrigenRemoto.sql","NominaAutomatizacion.sql","NominaAfiliacionesOrigen.sql","NominaDatosPersonales.sql","NominaEliminacion.sql"})
+        foreach(var archivo in new[]{"NominaOrganizacion.sql","NominaProcesos.sql","NominaPrivada2027.sql","NominaSalarioMinimo.sql","NominaLiquidacion.sql","NominaMensual.sql","NominaGestion.sql","NominaTalento.sql","NominaConceptosOrigen.sql","NominaOrigenRemoto.sql","NominaAutomatizacion.sql","NominaValidacion.sql","NominaContratoFechas.sql","NominaAfiliacionesOrigen.sql","NominaDatosPersonales.sql","NominaOperacion.sql","NominaEliminacion.sql"})
         {
             var ruta=Path.Combine(root,"Database",archivo);
             foreach(var lote in Regex.Split(await File.ReadAllTextAsync(ruta),@"^\s*GO\s*$",RegexOptions.Multiline|RegexOptions.IgnoreCase).Where(l=>!string.IsNullOrWhiteSpace(l)))

@@ -76,13 +76,15 @@ GO
 CREATE OR ALTER TRIGGER dbo.tr_CnMovimiento_Inmutable ON dbo.CnMovimiento AFTER UPDATE,DELETE AS
 BEGIN
  SET NOCOUNT ON;IF NOT EXISTS(SELECT 1 FROM deleted) RETURN;
+ -- Única salida del libro: usp_Cn_QuitarHecho, que retira comprobantes de Nómina con el periodo abierto.
+ IF SESSION_CONTEXT(N'Cn.Quitar') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM inserted) AND NOT EXISTS(SELECT 1 FROM deleted x JOIN dbo.CnDocumento d ON d.Id=x.DocumentoId WHERE d.Origen<>N'Nomina') RETURN;
  IF SESSION_CONTEXT(N'Cn.Carga') IS NULL OR EXISTS(SELECT 1 FROM deleted x JOIN dbo.CnDocumento d ON d.Id=x.DocumentoId WHERE d.OrigenId IS NULL AND d.Origen<>N'Importado') THROW 51303,N'El libro contable no se edita ni se borra. Corrige con un documento de reversión.',1;
 END;
 GO
 CREATE OR ALTER TRIGGER dbo.tr_CnDocumento_Inmutable ON dbo.CnDocumento AFTER UPDATE,DELETE AS
 BEGIN
  SET NOCOUNT ON;IF SESSION_CONTEXT(N'Cn.Carga') IS NOT NULL RETURN;
- IF EXISTS(SELECT 1 FROM deleted a LEFT JOIN inserted b ON b.Id=a.Id WHERE a.Estado IN(N'Contabilizado',N'Reversado') AND (b.Id IS NULL OR b.TipoId<>a.TipoId OR b.Numero<>a.Numero OR b.Fecha<>a.Fecha OR b.PeriodoId<>a.PeriodoId OR b.TerceroId<>a.TerceroId OR b.Total<>a.Total OR b.Detalle<>a.Detalle OR b.Estado NOT IN(N'Contabilizado',N'Reversado')))
+ IF EXISTS(SELECT 1 FROM deleted a LEFT JOIN inserted b ON b.Id=a.Id WHERE a.Estado IN(N'Contabilizado',N'Reversado') AND (b.Id IS NULL OR b.TipoId<>a.TipoId OR b.Numero<>a.Numero OR b.Fecha<>a.Fecha OR b.PeriodoId<>a.PeriodoId OR b.TerceroId<>a.TerceroId OR b.Total<>a.Total OR b.Detalle<>a.Detalle OR (b.Estado NOT IN(N'Contabilizado',N'Reversado') AND NOT(b.Estado=N'Descartado' AND a.Origen=N'Nomina' AND SESSION_CONTEXT(N'Cn.Quitar') IS NOT NULL))))
   THROW 51303,N'Un documento contabilizado no se modifica ni se elimina. Usa la reversión.',1;
 END;
 GO

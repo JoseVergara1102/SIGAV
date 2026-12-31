@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 
 // Cada escenario trabaja en una transacción que siempre se revierte. Los importes esperados están calculados a mano.
 var root=Path.GetFullPath(args.FirstOrDefault(Directory.Exists)??Directory.GetCurrentDirectory());
+if(args.Contains("--radian")){Environment.ExitCode=await PruebasRadian.Ejecutar(root);return;}
 if(args.Contains("--interfaz")){await HostInterfaz.Ejecutar(root);return;}
 var cs=new ConfigurationBuilder().SetBasePath(root).AddJsonFile("appsettings.Development.json").Build().GetConnectionString("SigavContabilidadContext")!;
 var destino=new SqlConnectionStringBuilder(cs);if(destino.InitialCatalog!="SigavContabilidad"||!destino.DataSource.EndsWith("DESKTOP-1PSCFFQ"))throw new Exception("Las pruebas requieren SigavContabilidad local.");
@@ -39,14 +40,19 @@ await Prueba("Abono",async c=>
  var b=await c.Guardar(c.Nota,c.Cliente,[new{Cuenta=c.Banco,Debito=100.02m,MedioPago="Efectivo"},new{Cuenta=c.Cobrar,Credito=100.02m,DocRef="ZZ-20",FechaRef="2026-11-02",Vence="2026-12-02"}]);
  Check(await c.Falla(()=>c.Accion(b,"Contabilizar"))=="supera el saldo","Un abono no supera el saldo del documento");
 });
-await Prueba("Inmutable",async c=>Check(await c.Falla(()=>c.Tabla("UPDATE TOP(1) dbo.CnMovimiento SET Valor=Valor+1 WHERE Id=(SELECT MAX(Id) FROM dbo.CnMovimiento)"))=="no se edita","El libro no admite cambios directos"));
+foreach(var (sql,texto) in new[]{("UPDATE dbo.CnMovimiento SET Valor=Valor+1","El libro no admite cambios directos"),("DELETE dbo.CnMovimiento","El libro no admite borrados directos")})await Prueba("Inmutable",async c=>
+{
+ // El rechazo del disparador anula la transacción; por eso cada intento abre la suya.
+ var id=await c.Guardar(c.Nota,c.Empresa,[new{Cuenta=c.Banco,Debito=10m,MedioPago="Efectivo"},new{Cuenta=c.Ingreso,Credito=10m,Centro=c.Centro}]);await c.Accion(id,"Contabilizar");
+ Check(await c.Uno<int>($"SELECT COUNT(*) FROM CnMovimiento WHERE DocumentoId={id}")==2&&await c.Falla(()=>c.Tabla($"{sql} WHERE DocumentoId={id}"))=="no se edita",texto);
+});
 await Prueba("Periodo cerrado",async c=>
 {
  var id=await c.Guardar(c.Nota,c.Empresa,[new{Cuenta=c.Gasto,Debito=10m,Centro=c.Centro},new{Cuenta=c.Banco,Credito=10m,MedioPago="Efectivo"}],"2026-01-15");Check(await c.Falla(()=>c.Accion(id,"Contabilizar"))=="no está abierto","Un mes cerrado no admite registros");
 });
 await Prueba("Importado",async c=>
 {
- var id=await c.Uno<int>("SELECT TOP(1) Id FROM CnDocumento WHERE OrigenId IS NOT NULL AND Estado='Contabilizado' AND ReversaDeId IS NULL AND Fecha>='20261101'");Check(await c.Falla(()=>c.Accion(id,"Reversar","2026-11-30","Prueba"))=="libro oficial","Lo importado no se reversa mientras el libro oficial esté en el origen");
+ await c.Tabla("UPDATE CnParametro SET Valor=N'No' WHERE Clave='LibroOficial'");var id=await c.Importado("Asistencial|FA|ZZ-HIST");Check(await c.Falla(()=>c.Accion(id,"Reversar","2026-11-30","Prueba"))=="libro oficial","Lo importado no se reversa mientras el libro oficial esté en el origen");
 });
 await Prueba("Causación",async c=>
 {
@@ -99,14 +105,15 @@ await Prueba("Hechos",async c=>
  Check(await c.Uno<decimal>("SELECT Total FROM CnDocumento WHERE ClaveHecho='Asistencial|FA|ZZ901'")==250000m,"El asiento conserva el valor de 250.000");
  await c.Sp("usp_Cn_RecibirHechos",("@Paquete",H("RVFA","ZZ-R1",250000m,"ZZ901")));await Pro();
  Check(await c.Uno<decimal>("SELECT SUM(m.Valor) FROM CnMovimiento m JOIN CnCuenta k ON k.Id=m.CuentaId WHERE m.DocRef='ZZ901' AND k.Tipo='PorCobrar'")==0m,"La anulación asistencial reversa la factura y deja saldo cero");
- var real=await c.Tabla("SELECT TOP(1) ClaveHecho FROM CnDocumento WHERE ClaveHecho LIKE 'Asistencial|FA|%' AND Origen='Importado' AND Estado='Contabilizado'");var clave=((string)real.Rows[0][0]).Split('|')[2];
- await c.Sp("usp_Cn_RecibirHechos",("@Paquete",H("FA",clave,1m)));await Pro();Check(await c.Uno<string>($"SELECT Estado FROM CnHecho WHERE Clave='{clave}'")=="Omitido","Un hecho que ya está en el histórico no se duplica");
+ const string clave="ZZ-HIST";await c.Importado("Asistencial|FA|"+clave);
+ await c.Sp("usp_Cn_RecibirHechos",("@Paquete",H("FA",clave,1m)));await Pro();Check(await c.Uno<string>($"SELECT Estado FROM CnHecho WHERE Clave='{clave}'")=="Omitido"&&await c.Uno<int>($"SELECT COUNT(*) FROM CnDocumento WHERE ClaveHecho='Asistencial|FA|{clave}'")==1,"Un hecho que ya está en el histórico no se duplica");
  Check(await c.Falla(()=>c.Sp("usp_Cn_RecibirHechos",("@Paquete",H("FA","ZZ901",1m))))=="con otros datos","Un hecho contabilizado no acepta otros datos con la misma clave");
 });
 await Prueba("Inventario y Nómina",async c=>{await c.Sp("usp_Cn_TraerHechos",("@Origen","Inventario"));await c.Sp("usp_Cn_TraerHechos",("@Origen","Nomina"));Check(true,"La lectura de Inventario y Nómina responde");});
 await Prueba("Cierre anual",async c=>
 {
- var res=await c.Uno<decimal>("SELECT SUM(s.Valor) FROM vw_Cn_Saldo s WITH(NOEXPAND) JOIN CnCuenta k ON k.Id=s.CuentaId WHERE k.Clase IN('4','5','6','7') AND s.PeriodoId BETWEEN 202600 AND 202613");
+ async Task<decimal> Resultado()=>await c.Uno<decimal>("SELECT ISNULL(SUM(s.Valor),0) FROM vw_Cn_Saldo s WITH(NOEXPAND) JOIN CnCuenta k ON k.Id=s.CuentaId WHERE k.Clase IN('4','5','6','7') AND s.PeriodoId BETWEEN 202600 AND 202613");
+ var previo=await Resultado();await c.Historia();var res=await Resultado();Check(res==previo+900m,"El resultado del año suma los gastos de 400 y 500 registrados");
  await c.Tabla("DELETE CnHecho WHERE Estado IN('Pendiente','Error');INSERT CnPeriodo(Id) SELECT v FROM(VALUES(202612))x(v) WHERE NOT EXISTS(SELECT 1 FROM CnPeriodo WHERE Id=v);UPDATE CnPeriodo SET Estado='Cerrado' WHERE Id/100=2026");
  await c.Sp("usp_Cn_Periodo",("@Accion","CerrarAnio"),("@Periodo",2026));
  Check(await c.Uno<decimal>("SELECT ISNULL(SUM(ABS(V)),0) FROM(SELECT SUM(s.Valor) V FROM vw_Cn_Saldo s WITH(NOEXPAND) JOIN CnCuenta k ON k.Id=s.CuentaId WHERE k.Clase IN('4','5','6','7') AND s.PeriodoId BETWEEN 202600 AND 202613 GROUP BY s.CuentaId,s.TerceroId,s.CentroId)x")==0m,"El cierre deja en cero ingresos, gastos y costos");
@@ -115,6 +122,7 @@ await Prueba("Cierre anual",async c=>
 });
 await Prueba("Informes",async c=>
 {
+ await c.Historia();
  foreach(var (r,d,h,extra) in new (string,int,int,string)[]{("Balance",202611,202611,""),("Balance",202501,202513,"tercero"),("Situacion",202611,202611,""),("Resultados",202601,202611,""),("Centros",202601,202611,""),("Patrimonio",202601,202611,""),("Mayor",202601,202611,""),("Diario",202610,202610,""),("Cartera",202611,202611,"PorCobrar"),("Cartera",202611,202611,"PorPagar"),("Retenciones",202601,202611,""),("Exogena",202501,202512,"")})
  {
   var w=System.Diagnostics.Stopwatch.StartNew();var ds=await c.Sp("usp_Cn_Reporte",("@Reporte",r),("@Desde",d),("@Hasta",h),("@Tipo",extra==""?null:extra));var s=w.Elapsed.TotalSeconds;var bien=r=="Exogena"||ds.Tables[0].Rows.Count>0;
@@ -124,6 +132,22 @@ await Prueba("Informes",async c=>
  }
  var ret=await c.Sp("usp_Cn_Reporte",("@Reporte","Retenciones"),("@Desde",202601),("@Hasta",202611),("@Exportar",true));var rr=ret.Tables[2].Rows[0];Check(ret.Tables[0].Rows.Cast<DataRow>().All(r=>(string)r["Identificación"]!="800197268")&&(decimal)rr["Retenido"]-(decimal)rr["Trasladado para declarar"]==-await c.Uno<decimal>("SELECT SUM(m.Valor) FROM CnMovimiento m JOIN CnCuenta k ON k.Id=m.CuentaId WHERE k.Tipo='Retencion' AND k.Clase='2' AND m.Base IS NOT NULL AND m.PeriodoId BETWEEN 202601 AND 202611"),"Las retenciones practicadas se separan de lo trasladado a la DIAN y concilian con el libro");
  var aux=await c.Sp("usp_Cn_Reporte",("@Reporte","Auxiliar"),("@Desde",202611),("@Hasta",202611),("@CuentaId",c.BancoCuentaId));Check((decimal)aux.Tables[2].Rows[0]["Saldo final"]==await c.Uno<decimal>($"SELECT SUM(Valor) FROM CnMovimiento WHERE CuentaId={c.BancoCuentaId} AND PeriodoId<=202611"),"El auxiliar termina en el saldo del libro");
+ // Mismos informes contra importes calculados a mano sobre las cuentas propias de la prueba.
+ async Task<DataRow> Total(string r,int d,int h,int cuenta,string? tipo=null)=>(await c.Sp("usp_Cn_Reporte",("@Reporte",r),("@Desde",d),("@Hasta",h),("@CuentaId",cuenta),("@Tipo",tipo))).Tables[2].Rows[0];
+ var b=await Total("Balance",202611,202611,c.GastoId);Check((decimal)b["Saldo anterior"]==400m&&(decimal)b["Débitos"]==500m&&(decimal)b["Saldo final"]==900m,"Balance de noviembre: el gasto parte de 400, suma 500 y termina en 900");
+ Check((decimal)(await Total("Resultados",202601,202611,c.GastoId))["Resultado"]==-900m&&(decimal)(await Total("Resultados",202501,202512,c.IngresoId))["Resultado"]==1000m,"Resultados separa el ingreso de 1.000 de 2025 y los gastos de 900 de 2026");
+ Check((decimal)(await Total("Cartera",202611,202611,c.CobrarId,"PorCobrar"))["Más de 360"]==1000m&&(decimal)(await Total("Cartera",202611,202611,c.PagarId,"PorPagar"))["Por vencer"]==480m,"Cartera: 1.000 por cobrar con más de 360 días y 480 por pagar sin vencer");
+ var rt=await Total("Retenciones",202601,202611,c.RetencionId);Check((decimal)rt["Retenido"]==20m&&(decimal)rt["Base"]==500m&&(decimal)rt["Trasladado para declarar"]==5m,"Retenciones: 20 sobre una base de 500 y 5 trasladados a la DIAN");
+});
+await Prueba("Nómina",async c=>
+{
+ // Solo consulta: los documentos reales de Nómina no se reciben ni se contabilizan aquí.
+ var rec=await c.Sp("usp_Cn_Nomina",("@Vista","Recepcion"));var res=await c.Sp("usp_Cn_Nomina",("@Vista","Resumen"));var cos=await c.Sp("usp_Cn_Nomina",("@Vista","Costos"),("@Grupo","Concepto"));
+ decimal S(DataSet d,string k)=>Convert.ToDecimal(d.Tables[2].Rows[0][k]);
+ Check(rec.Tables[0].Rows.Cast<DataRow>().Sum(r=>Convert.ToDecimal(r["Valor en Nómina"]))==S(rec,"Recibido de Nómina"),"Nómina: la recepción suma sus documentos");
+ Check(S(res,"Débitos")==S(res,"Créditos"),"Nómina: débitos y créditos iguales");Check(S(cos,"Costo total")==S(cos,"Nómina")+S(cos,"Provisiones")+S(cos,"Parafiscales")+S(cos,"Prestaciones"),"Nómina: el costo es la suma de las partes");
+ var exp=await c.Sp("usp_Cn_Nomina",("@Vista","Movimientos"),("@Exportar",true));Check(exp.Tables[0].Rows.Count==Convert.ToInt32(exp.Tables[1].Rows[0]["Total"]),"Nómina: la exportación trae todas las líneas");
+ Check((await c.Falla(()=>c.Sp("usp_Cn_Nomina",("@Vista","Resumen"),("@Desde",202612),("@Hasta",202601)))).Contains("rango de meses"),"Nómina: rechaza un rango invertido");
 });
 await RevisionContabilidad.Ejecutar(cs,Check);
 Check(antes==await Huella(),"Las pruebas no dejaron cambios en la base");
@@ -153,6 +177,8 @@ sealed class Caso:IAsyncDisposable
  SqlConnection cn=null!;SqlTransaction tx=null!;int actor;
  public string Banco="",Cobrar="",Ingreso="",Gasto="",Centro="",Empresa="",Cliente="ZZ-CLI";public int Nota,BancoId,BancoCuentaId,CobrarId,PagarId,IngresoId,GastoId,RetencionId,DiferidoId,CentroId,ClienteId,ProveedorId;
  public bool Abierta=>tx.Connection!=null;
+ // Un rechazo puede deshacer la transacción; sin ella, la orden siguiente quedaría guardada.
+ private SqlTransaction? Tx=>tx==null||Abierta?tx:throw new InvalidOperationException("La transacción de prueba ya terminó; no se ejecuta nada más.");
  public static async Task<Caso> Abrir(string cs)
  {
   var c=new Caso{cn=new SqlConnection(cs)};await c.cn.OpenAsync();c.actor=await c.Uno<int>("SELECT u.idCliente FROM SigavSeguridad.dbo.Usuarios u WHERE u.usuario='admin'");c.tx=(SqlTransaction)await c.cn.BeginTransactionAsync();
@@ -166,11 +192,29 @@ sealed class Caso:IAsyncDisposable
   await c.Tabla("INSERT CnTercero(TipoIdentificacion,Identificacion,Nombre) VALUES('CC','ZZ-CLI','Cliente de prueba'),('CC','ZZ-PRO','Proveedor de prueba')");c.ClienteId=await c.Uno<int>("SELECT Id FROM CnTercero WHERE Identificacion='ZZ-CLI'");c.ProveedorId=await c.Uno<int>("SELECT Id FROM CnTercero WHERE Identificacion='ZZ-PRO'");return c;
  }
  public async Task<DataSet> Sp(string sp,params (string,object?)[] p)
- {await using var q=new SqlCommand("dbo."+sp,cn,tx){CommandType=CommandType.StoredProcedure,CommandTimeout=120};q.Parameters.AddWithValue("@UsuarioId",actor);foreach(var (k,v) in p)q.Parameters.AddWithValue(k,v??DBNull.Value);var ds=new DataSet();using var a=new SqlDataAdapter(q);try{await Task.Run(()=>a.Fill(ds));}catch(SqlException ex)when(ex.Number==266&&!Abierta&&p.Any(x=>x.Item1=="@Accion"&&Equals(x.Item2,"Simular"))){/* La simulación revierte deliberadamente la transacción externa del escenario. */}return ds;}
- public async Task<DataTable> Tabla(string sql){await using var q=new SqlCommand(sql,cn,tx){CommandTimeout=120};var t=new DataTable();await using var r=await q.ExecuteReaderAsync();t.Load(r);return t;}
- public async Task<T> Uno<T>(string sql){await using var q=new SqlCommand(sql,cn,tx){CommandTimeout=120};return (T)(await q.ExecuteScalarAsync())!;}
+ {await using var q=new SqlCommand("dbo."+sp,cn,Tx){CommandType=CommandType.StoredProcedure,CommandTimeout=120};q.Parameters.AddWithValue("@UsuarioId",actor);foreach(var (k,v) in p)q.Parameters.AddWithValue(k,v??DBNull.Value);var ds=new DataSet();using var a=new SqlDataAdapter(q);try{await Task.Run(()=>a.Fill(ds));}catch(SqlException ex)when(ex.Number==266&&!Abierta&&p.Any(x=>x.Item1=="@Accion"&&Equals(x.Item2,"Simular"))){/* La simulación revierte deliberadamente la transacción externa del escenario. */}return ds;}
+ public async Task<DataTable> Tabla(string sql){await using var q=new SqlCommand(sql,cn,Tx){CommandTimeout=120};var t=new DataTable();await using var r=await q.ExecuteReaderAsync();t.Load(r);return t;}
+ public async Task<T> Uno<T>(string sql){await using var q=new SqlCommand(sql,cn,Tx){CommandTimeout=120};return (T)(await q.ExecuteScalarAsync())!;}
  public async Task<decimal> Saldo(string cuenta)=>await Uno<decimal>($"SELECT ISNULL(SUM(Valor),0) FROM CnMovimiento WHERE CuentaId=(SELECT Id FROM CnCuenta WHERE Codigo='{cuenta}')");
  public async Task<int> Guardar(int tipo,string tercero,object[] lineas,string fecha="2026-11-10"){var t=await Uno<int>($"SELECT Id FROM CnTercero WHERE Identificacion='{tercero}'");return Convert.ToInt32((await Sp("usp_Cn_GuardarDocumento",("@Solicitud",Guid.NewGuid()),("@Datos",JsonSerializer.Serialize(new{TipoId=tipo,Fecha=fecha,TerceroId=t,Detalle="Prueba"})),("@Lineas",JsonSerializer.Serialize(lineas)))).Tables[0].Rows[0]["Id"]);}
+ // Movimientos de 2025 y 2026 para no depender del histórico cargado: ingreso 1.000, gastos 400 y 500, retención 20, traslado 5 y aporte 2.000.
+ public async Task Historia()
+ {
+  await Tabla("INSERT CnPeriodo(Id) SELECT v FROM(VALUES(202503),(202610),(202611))x(v) WHERE NOT EXISTS(SELECT 1 FROM CnPeriodo WHERE Id=v);UPDATE CnPeriodo SET Estado='Abierto' WHERE Id IN(202503,202610,202611)");
+  await Tabla("INSERT CnCuenta(Codigo,Nombre,PadreId,Nivel,Detalle,Naturaleza,Tipo) SELECT '399990001','Patrimonio de prueba',Id,2,1,'C','General' FROM CnCuenta WHERE Codigo='3';INSERT CnTercero(TipoIdentificacion,Identificacion,Nombre) SELECT 'NIT','800197268','DIAN' WHERE NOT EXISTS(SELECT 1 FROM CnTercero WHERE Identificacion='800197268')");
+  async Task Asiento(string fecha,string tercero,params object[] lineas)=>await Accion(await Guardar(Nota,tercero,lineas,fecha),"Contabilizar");
+  await Asiento("2025-03-10",Cliente,new{Cuenta=Cobrar,Debito=1000m,DocRef="ZZ-H1",FechaRef="2025-03-10",Vence="2025-04-10"},new{Cuenta=Ingreso,Credito=1000m,Centro});
+  await Asiento("2026-10-05",Empresa,new{Cuenta=Gasto,Debito=400m,Centro},new{Cuenta=Banco,Credito=400m,MedioPago="Efectivo"});
+  await Asiento("2026-11-10","ZZ-PRO",new{Cuenta=Gasto,Debito=500m,Centro},new{CuentaId=RetencionId,Credito=20m,Base=500m,Tasa=4m},new{CuentaId=PagarId,Credito=480m,DocRef="ZZ-H2",FechaRef="2026-11-10",Vence="2026-12-10"});
+  await Asiento("2026-11-12",Empresa,new{Cuenta=Banco,Debito=2000m,MedioPago="Efectivo"},new{Cuenta="399990001",Credito=2000m});
+  await Asiento("2026-11-20","800197268",new{CuentaId=RetencionId,Debito=5m,Base=125m,Tasa=4m},new{Cuenta=Banco,Credito=5m,MedioPago="Efectivo"});
+ }
+ // Comprobante con la forma que deja la carga histórica.
+ public async Task<int> Importado(string clave)
+ {
+  var id=await Uno<int>($"INSERT CnDocumento(TipoId,Numero,PeriodoId,Fecha,TerceroId,Detalle,Estado,Total,Origen,ClaveHecho,OrigenId,UsuarioId,ContabilizadoPor,Contabilizado) VALUES({Nota},'ZZ-HIST',202611,'20261105',{ClienteId},'Histórico de prueba','Contabilizado',70,'Importado','{clave}',-1,{actor},{actor},SYSDATETIMEOFFSET());SELECT CONVERT(int,SCOPE_IDENTITY())");
+  await Tabla($"INSERT CnMovimiento(DocumentoId,Linea,Fecha,PeriodoId,CuentaId,TerceroId,CentroId,Valor,DocRef) VALUES({id},1,'20261105',202611,{CobrarId},{ClienteId},NULL,70,'ZZ-HIST'),({id},2,'20261105',202611,{IngresoId},{ClienteId},{CentroId},-70,NULL)");return id;
+ }
  public async Task Accion(int id,string accion,string? fecha=null,string? motivo=null)=>await Sp("usp_Cn_ProcesarDocumento",("@Id",id),("@Version",await Uno<byte[]>($"SELECT CONVERT(binary(8),Version) FROM CnDocumento WHERE Id={id}")),("@Accion",accion),("@Fecha",fecha),("@Motivo",motivo));
  public async Task<DataTable> Conciliar(string accion,int id,object datos)=>(await Sp("usp_Cn_Conciliar",("@Accion",accion),("@Id",id),("@Version",id==0?new byte[8]:await Uno<byte[]>($"SELECT CONVERT(binary(8),Version) FROM CnConciliacion WHERE Id={id}")),("@Datos",JsonSerializer.Serialize(datos)))).Tables[0];
  // Devuelve la frase clave encontrada en el mensaje de rechazo, o el mensaje completo.

@@ -21,7 +21,7 @@ public static class InicializadorInventario
   await using var cn=new SqlConnection(config.ConnectionString);await cn.OpenAsync();
   await using(var check=cn.CreateCommand()){check.CommandText="SELECT CONVERT(nvarchar(128),SERVERPROPERTY('MachineName'));";if(!string.Equals(Convert.ToString(await check.ExecuteScalarAsync()),"DESKTOP-1PSCFFQ",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("La instancia no es el destino local autorizado.");}
   await using var tx=(SqlTransaction)await cn.BeginTransactionAsync();
-  foreach(var file in new[]{"Inventario.sql","InventarioPlanificacion.sql","InventarioMaestrosCarga.sql","InventarioConsultas.sql","InventarioConteos.sql","InventarioSeguimiento.sql","InventarioAbastecimiento.sql","InventarioAnalitica.sql","InventarioExistenciasImportadas.sql","InventarioProyeccion.sql"})
+  foreach(var file in new[]{"Inventario.sql","InventarioErrores.sql","InventarioPlanificacion.sql","InventarioMaestrosCarga.sql","InventarioConsultas.sql","InventarioConteos.sql","InventarioSeguimiento.sql","InventarioAbastecimiento.sql","InventarioExistenciasImportadas.sql","InventarioProyeccion.sql","InventarioCompras.sql","InventarioAnalitica.sql"})
   foreach(var batch in Regex.Split(await File.ReadAllTextAsync(Path.Combine(root,"Database",file)),@"^\s*GO\s*$",RegexOptions.IgnoreCase|RegexOptions.Multiline).Where(x=>!string.IsNullOrWhiteSpace(x)))
   {await using var cmd=new SqlCommand(batch,cn,tx){CommandTimeout=120};await cmd.ExecuteNonQueryAsync();}
   await tx.CommitAsync();

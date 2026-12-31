@@ -1,0 +1,191 @@
+[
+ {
+  "t": "h",
+  "x": "Objetivo"
+ },
+ {
+  "t": "p",
+  "x": "Establecer lineamientos a seguir para documentar, analizar e implementar acciones de mejoramiento (Correctivas y Preventivas) eficaces que logren el mejoramiento continuo de las unidades funcionales del sistema de gestión de calidad en la Clínica Cardiovascular del Caribe"
+ },
+ {
+  "t": "h",
+  "x": "Alcance"
+ },
+ {
+  "t": "p",
+  "x": "Este procedimiento aplica en toda la organización y en todas las unidades funcionales donde se requiera tomar acciones para evitar la ocurrencia de un reto de calidad potencial o real, y evitar su ocurrencia o repetición. Así como a todas las unidades funcionales del Sistema de Gestión de Calidad de la Clínica Cardiovascular del Caribe."
+ },
+ {
+  "t": "h",
+  "x": "Definiciones"
+ },
+ {
+  "t": "li",
+  "x": "Corrección: acción tomada para eliminar un reto de calidad."
+ },
+ {
+  "t": "li",
+  "x": "Acción preventiva: acción tomada para eliminar la causa de un reto de calidad potencial u otra situación potencialmente no deseable."
+ },
+ {
+  "t": "li",
+  "x": "Acción correctiva: acción tomada para eliminar la causa de un reto de calidad detectado y prevenir que vuelva a ocurrir."
+ },
+ {
+  "t": "li",
+  "x": "Acción de mejora: acción tomada para mejorar o cambiar el funcionamiento del sistema de gestión de la calidad."
+ },
+ {
+  "t": "h",
+  "x": "Generalidades"
+ },
+ {
+  "t": "li",
+  "x": "Las acciones de mejora se realizan para:"
+ },
+ {
+  "t": "li",
+  "x": "Identificar y eliminar actividades sin valor agregado."
+ },
+ {
+  "t": "li",
+  "x": "Simplificar el proceso."
+ },
+ {
+  "t": "li",
+  "x": "Reducción de tiempos."
+ },
+ {
+  "t": "li",
+  "x": "Eliminación de costos."
+ },
+ {
+  "t": "li",
+  "x": "Comparar los datos del proceso en curso con los requerimientos del cliente. (identificar deficiencias)."
+ },
+ {
+  "t": "li",
+  "x": "Centrarse en las actividades que tengan mayor potencial de mejoramiento"
+ },
+ {
+  "t": "li",
+  "x": "Las acciones de mejora se realizarán cuando se presente retos de calidad y se evalúen los cumplimientos de metas"
+ },
+ {
+  "t": "li",
+  "x": "Las acciones preventivas se debe realizar de forma permanente para disminuir la generación de retos de calidad."
+ },
+ {
+  "t": "li",
+  "x": "Las Acciones de mejora a diferencia de las acciones correctivas y preventivas que surgen de la identificación de problemas reales o potenciales, son motivadas por la oportunidad y necesidad de incrementar la capacidad de un proceso, y esto puede ser en términos de eficacia y eficiencia. El incremento en la capacidad implica reducir la variación del proceso y esto quiere decir que la diferencia entre un resultado y otro es cada vez menor."
+ },
+ {
+  "t": "li",
+  "x": "El comité de mejoramiento analiza la propuesta y da respuesta oportuna al empleado que la sugirió sobre el resultado de la decisión tomada."
+ },
+ {
+  "t": "h",
+  "x": "Detalle"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Actividades desarrolladas",
+    "Responsable",
+    "Documentos soportes"
+   ],
+   [
+    "Cualquier tipo de análisis y mejora: acción preventiva, acción correctiva y acción de mejora continua la podrá sugerir cualquier empleado de la empresa, para lo cual informará al líder de la unidad funcional, quien a su vez diligencia la primera parte del formato “GC-F-09 Reto de Calidad” informa al coordinador de calidad encargado del sistema de gestión de calidad",
+    "Equipo directivo o de unidad funcional",
+    ""
+   ],
+   [
+    "Acción preventiva:\nLíder de la unidad funcional realiza análisis y evaluación de las siguientes fuentes de información para las acciones preventivas:\nResultados de los indicadores que presenten tendencias al menos de 2 incumplimientos consecutivos en la frecuencia de medición.\nObservaciones resultado de Auditoría interna o externa.\nLa revisión de necesidades y expectativas del cliente, los resultados de las encuestas a clientes y análisis del mercado.\nResultados de los análisis de datos.\nResultados de los procesos que proporcionen advertencias anticipadas de la aproximación a condiciones de operación fuera de control.\nMatriz de riesgo de la unidad funcional.\nY se diligencia las acciones preventivas en el formato “GC-F-09 Reto de Calidad",
+    "Líder de la unidad funcional y equipo de la unidad",
+    "Tablero de indicadores, retos de calidad, quejas y reclamos\n“GC-F-09 Reto de Calidad"
+   ],
+   [
+    "Acción correctiva:\nLíder de la unidad funcional realiza análisis y evaluación de las siguientes fuentes de información para las acciones correctivas:\nResultados de los indicadores de gestión cuando se presente 2 incumplimientos consecutivos en la frecuencia de medición.\nResultados de Auditoria interna o externa\nNo conformidades de los equipos ya reparados o devueltos por el cliente.\nSolicitudes de mejora del personal interno o externo de la empresa\nQuejas y reclamos del cliente.\nResultados de las encuestas a clientes\nResultados del análisis de datos\nIncumplimientos recurrentes en los resultados de los procesos (registros del sistema de calidad)\nEncuesta de satisfacción del cliente\nRetos de calidad\nReclamación a proveedores.\nY se diligencia las acciones correctivas en el formato “GC-F-09 Reto de Calidad",
+    "Líder de la unidad funcional y equipo de la unidad",
+    "“GC-F-09 Reto de Calidad"
+   ],
+   [
+    "Acción de mejora continua:\nPara adelantar análisis de mejora continua se contemplará disponer de la siguiente información.\nRevisión por la gerencia\nTendencia Indicadores de la Unidad Funcional\nBuzón de sugerencias\nRetos de calidad de la U funcional.\nNormatividad.\nInformes de auditorías internas y externas\nBenchmarking.\nMatriz de riesgo de la unidad funcional.\nY se diligencia las oportunidades de mejora en el formato “GC-F-09 Reto de Calidad",
+    "Líder de la unidad funcional y equipo de trabajo",
+    "“GC-F-09 Reto de Calidad"
+   ],
+   [
+    "Líder de la unidad funcional y equipo de trabajo registrarán acciones identificadas (preventivas, correctivas o mejora) en la formato de plan de acción de la unidad funcional e informará al coordinador de calidad para su seguimiento",
+    "Líder de la unidad funcional y equipo de trabajo",
+    ""
+   ],
+   [
+    "El líder de la unidad funcional una vez concluido el análisis, implementación y seguimiento al plan de acción del reto de calidad hace entrega al Coordinador de Calidad de los registros correspondientes (reto de calidad) para su archivo.",
+    "Líder de la unidad funcional",
+    ""
+   ],
+   [
+    "Es responsabilidad del Coordinador de Calidad hacer seguimiento a las propuestas de mejora aprobadas y aplicadas, incluyendo en los procedimientos, las mejoras que han traído beneficios a la Clínica Cardiovascular del Caribe",
+    "Coordinador de Calidad",
+    "No aplica"
+   ],
+   [
+    "De forma conjunta coordinador de calidad y equipo de la unidad funcional medirán el impacto de la acción implementada y su posterior cierre del reto de calidad.",
+    "Coordinador de calidad y equipo de la unidad",
+    "Seguimiento a retos"
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Mecanismos de control"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Control",
+    "Frecuencia",
+    "Cargo responsable"
+   ],
+   [
+    "Diligenciamiento de retos de calidad",
+    "Según ocurrencia",
+    "Cualquier empleado de la clínica"
+   ],
+   [
+    "Seguimiento al Reto de Calidad",
+    "Según ocurrencia",
+    "Cualquier empleado de la clínica"
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Control de registros"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Nombre",
+    "Código",
+    "Almacenamiento",
+    "Activo",
+    "Inactivo",
+    "Responsable",
+    "Disposición"
+   ],
+   [
+    "Reto de Calidad",
+    "GC-F-09",
+    "Oficina del Coor de calidad – Fólder con nombre del formato",
+    "1 año",
+    "2 año",
+    "Coor de calidad",
+    "Eliminar"
+   ]
+  ]
+ }
+]

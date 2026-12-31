@@ -1,88 +1,79 @@
 using System.Globalization;
 namespace Sigav.Services.TalentoHumano;
 
+/// <summary>Formato institucional. <c>Submodulos</c> son las pantallas, además de la propia, donde también se ofrece.</summary>
 public record FormatoInstitucionalTh(string Id,string Codigo,string Nombre,string Grupo,string Modulo,bool Individual,CampoIntegralTh[] Campos,string Observacion="")
 {
- public string Version=>"Digital 1";
- public string Controlador=>Modulo switch{"th.candidatos"=>"Candidatos","th.empleados"=>"Empleados","th.induccion"=>"Induccion","th.evaluaciones"=>"Evaluaciones","th.vacaciones"=>"Vacaciones","th.novedades"=>"Novedades","th.turnos"=>"Turnos",_=>"GestionIntegral"};
- public string? ProcesoOperativo=>Modulo switch{"th.formacion"=>"formacion","th.nomina"=>"nomina","th.sst"=>"sst","th.retiros"=>"retiros",_=>null};
- public ProcesoIntegralTh Proceso=>new("fmt-"+Id,Nombre,Modulo,"Diligenciar y conservar "+Nombre.ToLowerInvariant()+" con sus soportes y revisión institucional.",
-  ["Completar los datos y relacionar el colaborador o aspirante.","Adjuntar el documento firmado y las evidencias.","Enviar a revisión y registrar la decisión de otro responsable.","Conservar el expediente y su historial."],Campos,Modulo=="th.sst",Individual);
+ public string[] Submodulos{get;init;}=[];
+ /// <summary>Imagen que el formato necesita para diligenciarse, dentro de wwwroot.</summary>
+ public string? Imagen{get;init;}
+ public bool Reservado{get;init;}=Modulo is "th.sst" or "th.disciplinarios";
+ /// <summary>Datos con los que se abre el formato nuevo.</summary>
+ public Dictionary<string,string> Iniciales{get;init;}=[];
+ /// <summary>Pantalla de Sistemas que maneja el mismo dato.</summary>
+ public (string Controlador,string Accion)? Pantalla{get;init;}
+ public string Version=>"Digital 2";
+ public bool DeSistemas=>Modulo.StartsWith("af.",StringComparison.Ordinal);
+ public string Area=>DeSistemas?"ActivoFijo":"TalentoHumano";
+ public (string Controlador,string Accion)? Operativo=>Pantalla??Modulo switch{
+  "th.candidatos"=>("Candidatos","Index"),"th.empleados"=>("Empleados","Index"),"th.induccion"=>("Induccion","Index"),"th.evaluaciones"=>("Evaluaciones","Index"),
+  "th.vacaciones"=>("Vacaciones","Index"),"th.novedades"=>("Novedades","Index"),"th.turnos"=>("Turnos","Index"),"th.contratos"=>("Contratos","Index"),
+  "th.prestamos"=>("Prestamos","Index"),"th.ausentismo"=>("Ausentismo","Index"),"th.cargos"=>("Catalogos","Cargos"),
+  "th.formacion"=>("GestionIntegral","Formacion"),"th.nomina"=>("GestionIntegral","Nomina"),"th.sst"=>("GestionIntegral","Sst"),"th.retiros"=>("GestionIntegral","Retiros"),
+  "th.disciplinarios"=>("GestionIntegral","Disciplinarios"),"th.integral"=>("GestionIntegral","Index"),_=>null};
+ public bool En(string modulo)=>Modulo==modulo||Submodulos.Contains(modulo);
+ public ProcesoIntegralTh Proceso=>new("fmt-"+Id,Nombre,Modulo,"Diligenciar y conservar el formato con sus soportes y la revisión de otro responsable.",
+  ["Completar los datos y relacionar el colaborador o aspirante.","Adjuntar el documento firmado y las evidencias.","Enviar a revisión y registrar la decisión de otro responsable.","Conservar el expediente y su historial."],Campos,Reservado,Individual);
 }
-public static class FormatosInstitucionalesTh
+public static partial class FormatosInstitucionalesTh
 {
+ // T: párrafo. L: una línea. D: fecha. H: fecha y hora. N: número. S: lista. C: casilla. G: cuadrícula de filas y columnas.
  private static CampoIntegralTh T(string id,string nombre,string ayuda="",bool requerido=true)=>new(id,nombre,ayuda,Obligatorio:requerido);
- private static CampoIntegralTh D(string id,string nombre)=>new(id,nombre,"Fecha del soporte institucional.","date");
- private static CampoIntegralTh N(string id,string nombre)=>new(id,nombre,"Valor informado en el soporte.","number");
- private static CampoIntegralTh S(string id,string nombre,string opciones)=>new(id,nombre,"Selecciona el resultado documentado.","select:"+opciones);
- private static CampoIntegralTh[] Persona=>[T("persona","Nombre e identificación del aspirante / titular"),T("cargo","Cargo y área / servicio")];
- private static CampoIntegralTh[] Evaluacion=>[T("periodo","Período evaluado"),T("evaluador","Nombre y cargo del evaluador"),T("evidencias","Evidencias y observaciones"),T("conclusion","Conclusión y plan de mejoramiento"),T("comentarios","Comentarios del evaluado",requerido:false)];
- private static CampoIntegralTh[] Areas=>[T("motivo","Motivo y fecha del retiro"),T("areas","Verificación por dependencia","Por cada área: nombre, resultado (pendiente / conforme / no aplica justificado), responsable, fecha y referencia del soporte. Incluir Calidad, jefe inmediato, Sistemas, Facturación, Farmacia, Auditoría, Compras y Talento Humano."),T("pendientes","Pendientes y compromisos","Indicar ninguno cuando se haya comprobado."),T("accesos","Verificación de accesos","Referencia de revocación o transferencia autorizada. No registrar contraseñas."),T("entrega","Activos, documentos y entrega de cargo","Referencias de actas y soportes."),T("examen","Gestión del examen de egreso","Referencia administrativa de la remisión; sin datos clínicos."),T("encuesta","Encuesta de retiro","Motivos y dificultades; aspectos positivos; recursos recibidos; volvería a trabajar y por qué.",false)];
- public static readonly FormatoInstitucionalTh[] Todos=[
-  new("requisicion","GH-F-01 · Requisición","Requisición de personal","Selección","th.candidatos",false,
-   [T("cargo","Cargo, área y solicitante"),T("perfil","Misión, formación y experiencia requerida"),T("contrato","Tipo de contrato, dedicación y horario"),D("inicio","Inicio previsto"),D("fin","Fin previsto"),T("motivo","Tipo y motivo de la vacante / reemplazo"),T("funciones","Funciones principales"),T("candidatos","Posibles candidatos",requerido:false),T("recursos","Recursos y documentos requeridos"),T("resultado","Resultado de selección y referencia de la vacante",requerido:false)],"El código GH-F-01 también identifica una evaluación. Se distinguen por título e identificador digital."),
-  new("hojas-vida","GH-F-02","Verificación de hojas de vida","Selección","th.candidatos",false,
-   [..Persona,T("documentos","Lista documental y resultado por requisito","Contrato, identificación, hoja de vida, estudios, experiencia, títulos, tarjeta profesional, afiliaciones, cuenta bancaria, inducción, inventario y póliza. Registrar cumple / pendiente / no aplica justificado y referencia de cada soporte."),T("verificador","Verificado por y cargo"),T("faltantes","Faltantes y acciones",requerido:false)]),
-  new("entrevista","GH-F-03","Entrevista de selección","Selección","th.candidatos",false,
-   [..Persona,T("vacante","Referencia de vacante y candidato"),T("formacion","Profesión y experiencia"),T("personal","Motivación, expectativas y objetivos profesionales"),T("trabajo","Trabajo en equipo, presión, instrucciones y mejora"),T("anteriores","Experiencia laboral anterior y aspiración salarial"),T("laboral","Valoración laboral","Experiencia, nivel académico, responsabilidad, servicio e instrucciones. Puntaje 1 a 4 por aspecto y comentario."),T("competencias","Valoración de competencias personales","Comunicación, resultados, calidad y sistemas. Puntaje y evidencia por aspecto."),T("concepto","Concepto sustentado del entrevistador"),T("entrevistador","Entrevistador y cargo")],"La escala original superpone Opcionado y Descartado en 6. El concepto se registra por el responsable, sin clasificación automática."),
-  new("referencias","GH-F-04","Verificación de referencias","Selección","th.candidatos",false,
-   [..Persona,T("contacto","Verificación de dirección y teléfono"),T("estudios","Estudios e instituciones verificadas"),T("laborales","Referencias laborales","Por empresa: duración, informante, cargo, referencia y motivo de salida."),T("personales","Referencias personales","Por referencia: informante, relación y concepto."),T("verificador","Verificado por y cargo")]),
-  new("seleccion","GH-F-05","Informe de selección de personal","Selección","th.candidatos",false,
-   [..Persona,T("vacante","Referencia de vacante y candidato"),T("psicologia","Referencia del informe de psicología y responsable","Referencia del soporte bajo custodia autorizada; sin resultados clínicos."),T("entrevista","Informe de entrevista y evaluadores"),T("prueba","Informe de conocimientos y evaluadores"),S("concepto","Concepto","Apto|Aplazado|Rechazado"),T("fundamento","Fundamento de la decisión")],"El original contiene encabezados de GH-F-04. La versión digital identifica este informe como GH-F-05."),
-  new("titulos","GH-F-06","Verificación de títulos","Selección","th.candidatos",false,
-   [..Persona,T("institucion","Institución destinataria y contacto"),T("titulo","Título, acta, fecha y programa"),D("solicitud","Fecha de solicitud"),S("resultado","Resultado","Solicitado|En verificación|Confirmado|No confirmado"),T("respuesta","Referencia de respuesta y responsable",requerido:false)],"El original incluye datos de contacto y referencias históricas. Completar los datos vigentes y adjuntar respuesta; no se certifica una consulta externa automática."),
-  new("ocupacional","GH-F-07","Remisión a valoración ocupacional","SST","th.sst",true,
-   [T("prestador","Prestador y destinatario"),S("tipo","Tipo de valoración","Ingreso|Egreso|Periódica|Otra"),T("cargo","Cargo y funciones"),T("examen","Examen solicitado y referencia administrativa"),D("cita","Fecha prevista"),T("remitente","Responsable de remisión")],"Se registra la remisión administrativa; la información clínica permanece bajo custodia del prestador."),
-  new("nomina","GH-F-08","Reporte de novedades de nómina","Gestión laboral","th.nomina",true,
-   [S("tipo","Tipo de novedad","Ingreso|Egreso|Vacaciones|Reintegro|Incapacidad|Permiso|Licencia|Préstamo|Descuento|Devolución|Otra"),T("periodo","Período y tipo de contrato"),D("inicio","Fecha de inicio"),D("fin","Fecha final"),N("dias","Días / cantidad"),N("valor","Valor informado"),T("detalle","Detalle de novedad y soporte","Incluir cuota y valor a descontar/devolver si corresponde; afiliaciones para ingresos." )]),
-  new("base-personal","GH-F-09","Base de datos de personal","Gestión laboral","th.empleados",true,
-   [T("identificacion","Identificación, nombres y datos de contacto"),T("vinculacion","Cargo, área, profesión y vinculación"),T("afiliaciones","EPS, AFP, ARL y caja de compensación"),T("formacion","Formación y experiencia"),T("referencia","Referencia de ficha integral / lote de importación")],"El original contiene datos de personal diligenciados y no es una plantilla vacía. No se importan automáticamente. La ficha integral y la importación de colaboradores mantienen el registro maestro; este formato conserva su revisión documental."),
-  new("induccion","GH-F-10","Inducción y entrenamiento","Inducción","th.induccion",true,
-   [T("jefe","Jefe inmediato y cargo"),D("inicio","Fecha de inicio"),T("institucional","Inducción institucional","Historia, misión, visión, valores, estructura y servicios; responsable, fecha y evidencia."),T("humana","Gestión humana y reglamento"),T("calidad","Calidad y procesos"),T("sst","Seguridad, salud y emergencias"),T("sistemas","Software y accesos","Capacitación, cuentas y referencia de entrega; sin contraseñas."),T("archivo","Archivo y registros"),T("cargo","Entrenamiento del cargo y horario"),T("adicional","Capacitación adicional y observaciones",requerido:false)],"El original mezcla GH-F-01 y GH-F-10. Se identifica por GH-F-10 y se conserva el original."),
-  new("evaluacion-induccion","GH-F-11","Evaluación de desempeño en inducción","Evaluaciones","th.evaluaciones",true,
-   [..Evaluacion,..PuntajesInduccion()],"Escala del original: 1 Regular, 3 Bueno y 5 Excelente. La conclusión requiere revisión del evaluador."),
-  new("desempeno","GH-F-01 · Desempeño","Evaluación de desempeño","Evaluaciones","th.evaluaciones",true,
-   [..Evaluacion,..new[]{"Conocimiento del trabajo","Organización","Relaciones humanas","Iniciativa","Actitud hacia el trabajo y la entidad","Responsabilidad","Efectividad personal"}.Select((n,i)=>T("factor-"+i,n,"Seleccionar el comportamiento observado de la plantilla, su valoración (inferior / medio / superior) y evidencia."))],"Comparte GH-F-01 con Requisición. Se conserva una identidad digital diferente y la valoración documentada por el evaluador."),
-  new("inventario","GH-F-12","Entrega de inventario y EPP","Entregas","th.empleados",true,
-   [T("area","Área o servicio"),T("elementos","Relación de elementos","Por fila: código / placa, descripción, categoría (muebles, tecnología o EPP), cantidad, estado y fecha."),T("entrega","Entrega: nombre y cargo"),T("recibe","Recibe: nombre e identificación"),T("acta","Referencia del acta de Activo Fijo / EPP"),T("observaciones","Observaciones y compromiso de custodia",requerido:false)]),
-  new("dotacion","GH-F-13","Entrega de dotación","Entregas","th.empleados",true,
-   [T("periodo","Período de entrega"),T("elementos","Dotación entregada","Por fila: pantalón, camisa, zapatos u otro; cantidad, talla y estado."),T("entrega","Responsable de entrega"),T("recibe","Recibido conforme por"),T("observaciones","Observaciones",requerido:false)],"Se reemplazan las fechas fijas de 2014 por el período registrado."),
-  new("permisos","GH-F-14","Solicitud de permisos","Gestión laboral","th.novedades",true,
-   [new("inicio","Salida","Fecha y hora local.","datetime-local"),new("fin","Retorno","Fecha y hora local.","datetime-local"),S("motivo","Motivo","Personal|Calamidad doméstica|Salud|Cita programada|Otro"),T("concepto","Concepto de la solicitud"),S("remuneracion","Remuneración propuesta","Por definir|Remunerado|No remunerado"),T("jefe","Jefe inmediato"),T("soporte","Referencia del soporte y solicitud de novedad")],"Registrar la autorización en el flujo de revisión y en Novedades; el formato documental no cambia el ausentismo por sí solo."),
-  new("plan-capacitacion","GH-F-15","Matriz anual de capacitaciones","Formación","th.formacion",false,
-   [T("anio","Año del plan"),T("necesidades","Necesidades y competencias"),T("actividades","Programación de capacitaciones","Por fila: tema, objetivo, población, instructor, modalidad, mes/fecha, duración, recursos y responsable."),T("ejecucion","Seguimiento de ejecución e indicadores",requerido:false),T("evidencias","Referencias de asistencia y evaluaciones",requerido:false)],"El original incluye una programación histórica de 2017 y nombres de instructores. No se traslada como programación vigente; registrar el año y las actividades actuales."),
-  new("asistencia-capacitacion","GH-F-16","Asistencia a capacitaciones","Formación","th.formacion",false,
-   [T("tema","Tema y objetivo"),T("instructor","Instructor / facilitador"),T("lugar","Lugar y modalidad"),new("inicio","Inicio","Fecha y hora local.","datetime-local"),new("fin","Fin","Fecha y hora local.","datetime-local"),T("participantes","Listado de asistentes","Por fila: nombre, identificación, cargo, área y referencia de firma."),T("evaluacion","Evaluación y observaciones",requerido:false)]),
-  new("entrega-cargo","GH-F-17","Acta de entrega de cargo","Retiro","th.retiros",true,
-   [T("jefe","Jefe inmediato, dependencia y sede"),T("asuntos","Asuntos y trámites pendientes","Asunto, estado, responsable receptor y plazo."),T("elementos","Elementos de oficina entregados y actas"),N("caja","Dinero de caja menor entregado"),T("cuentas","Cuentas y accesos entregados / revocados","Solo cuenta, sistema, responsable y referencia de actuación; sin contraseñas."),T("carne","Entrega de carné y paz y salvo administrativo"),T("recibe","Recibido por jefe y Talento Humano")],"Se elimina la solicitud de claves del original. Las cuentas se transfieren o revocan con evidencia de Sistemas."),
-  new("paz-salvo-retiro","GH-FOR-18","Paz y salvo de desvinculación","Retiro","th.retiros",true,Areas),
-  new("vacaciones","GT-FOR-19 / GH-FOR-19","Solicitud de vacaciones","Gestión laboral","th.vacaciones",true,
-   [D("causado-inicio","Período causado desde"),D("causado-fin","Período causado hasta"),D("inicio","Disfrute desde"),D("fin","Disfrute hasta"),D("regreso","Regreso a la empresa"),T("jefe","Jefe inmediato"),T("observacion","Observación y referencia de solicitud de vacaciones")],"El archivo es una imagen y muestra GT-FOR-19; su nombre indica GH-FOR-19. Se transcribieron los campos visibles. El saldo y la aprobación operativa se gestionan en Vacaciones."),
-  new("periodo-prueba","GH-FOR-20","Evaluación del período de prueba","Evaluaciones","th.evaluaciones",true,
-   [D("ingreso","Fecha de ingreso"),..Evaluacion,..new[]{"Asistencia y puntualidad","Normas disciplinarias","Relación con superiores","Relación con compañeros","Conocimiento del trabajo","Responsabilidad","Iniciativa","Motivación","Eficiencia","Servicio al usuario"}.Select((n,i)=>S("factor-"+i,n,"Excelente|Buena|Regular|Mala"))]),
-  new("competencia","Sin código · Competencias","Evaluación de competencias ponderadas","Evaluaciones","th.evaluaciones",true,
-   [..Evaluacion,T("funcionales","Competencias funcionales · 40%","Puntaje 1 a 4 y evidencia por ítem: técnicas, equipos, procesos, servicios, impacto y calidad."),T("organizacionales","Competencias organizacionales · 50%","Puntaje 1 a 4 por ítem: servicio, equipo, adaptación, desarrollo, liderazgo, fiabilidad, asistencia y presencia."),T("seguridad","Seguridad en el trabajo · 10%","Puntaje 1 a 4 por ítem: custodia de equipos, seguridad ocupacional y prevención de pérdidas."),T("resultado","Resultado ponderado verificado por el evaluador")],"El archivo .doc contiene un DOCX. Se conserva como DOCX. La plantilla declara divisor 29 en competencias organizacionales; el evaluador debe verificar los ítems aplicables y el cálculo."),
-  new("competencias-lista","Sin código · Lista","Evaluación de competencias por comportamientos","Evaluaciones","th.evaluaciones",true,
-   [..Evaluacion,..new[]{"Lealtad y pertenencia","Orientación al servicio","Responsabilidad","Disposición al cambio","Actitud positiva","Relaciones interpersonales","Puntualidad y cumplimiento","Trabajo en equipo","Comunicación","Proactividad","Liderazgo"}.Select((n,i)=>T("competencia-"+i,n,"Registrar Sí/No por cada uno de los cuatro comportamientos del original y calificación Alto/Medio/Bajo. Justificar si no hay comportamientos cumplidos."))],"El original no define el resultado para cero comportamientos cumplidos; se exige conclusión sustentada del evaluador."),
-  new("convenio-induccion","Sin código · Convenio","Convenio de inducción","Inducción","th.induccion",true,
-   [T("representante","Representante institucional e identificación"),T("cargo","Cargo y objeto de la inducción"),D("inicio","Inicio"),D("fin","Terminación"),T("obligaciones","Obligaciones acordadas"),T("afiliacion","Referencia de afiliación EPS / ARL"),T("condiciones","Condiciones revisadas y referencia del convenio autorizado")],"El original contiene nombres y condiciones contractuales fijas. La versión digital requiere el texto revisado y autorizado por la institución; no reproduce esas cláusulas automáticamente."),
-  new("usuario-sistemas","Sin código · Accesos","Entrega de usuario en Sistemas","Entregas","th.empleados",true,
-   [T("profesional","Registro / tarjeta profesional y especialidad",requerido:false),T("contratacion","Tipo de contratación"),T("contacto","Correo y contacto"),T("sistemas","Sistemas, cuentas y perfiles autorizados"),S("firma","Asignación de firma electrónica","Sí|No|No aplica"),T("codigo","Código asignado por el sistema"),T("aprobacion","Elaboró, aprobó y referencia del soporte"),T("observaciones","Observaciones",requerido:false)],"Documenta la entrega autorizada; no crea cuentas ni firmas automáticamente. No registrar contraseñas."),
-  new("paz-salvo","Sin código · Paz y salvo","Paz y salvo administrativo","Retiro","th.retiros",true,Areas,"Se reemplazan nombres fijos de responsables por los registrados. El control de accesos no requiere recopilar contraseñas."),
-  new("acta","GC-F-01A","Acta de reunión de Talento Humano","Actas","th.integral",false,
-   [T("numero","Número del acta"),T("lugar","Lugar"),new("inicio","Hora de inicio","Fecha y hora local.","datetime-local"),new("fin","Hora de terminación","Fecha y hora local.","datetime-local"),T("tema","Tema y tipo de reunión"),T("asistentes","Asistentes, proceso y referencia de firma"),T("desarrollo","Desarrollo de la reunión"),T("compromisos","Control de tareas","Por tarea: compromiso, responsable y fecha de entrega."),T("proxima","Próxima reunión: fecha, hora y lugar",requerido:false)]),
-  new("servicio","Sin código · Servicio","Solicitud de orden de servicio","Gestión laboral","th.turnos",true,
-   [T("orden","Número de orden y solicitante"),T("servicio","Servicio solicitado"),S("turno","Tipo de turno","Diurno|Nocturno|Mixto"),D("inicio","Fecha de inicio"),D("fin","Fecha de entrega"),N("diurnos","Total turnos diurnos"),N("nocturnos","Total turnos nocturnos"),N("tiempo","Tiempo total en horas"),T("autoriza","Jefe de servicio y aprobación administrativa"),T("referencia","Referencia de programación y observaciones")])
- ];
- private static CampoIntegralTh[] PuntajesInduccion()=>new[]{"Asistencia, puntualidad y cumplimiento","Uso de recursos","Funciones del cargo","Autoevaluación","Actualización de conocimientos","Crecimiento profesional","Relación con superiores","Relación con profesionales","Relación con subalternos","Relación con pacientes","Relación con familiares","Relación con público","Cooperación interdisciplinaria","Cooperación con equipo","Cooperación con otros equipos","Participación institucional","Solución de problemas","Ideas nuevas","Dirección y orientación","Motivación del equipo","Información oral y escrita","Confidencialidad","Canales de comunicación","Objetividad","Planeación y control","Cuidado directo","Priorización","Reuniones técnicas"}.Select((n,i)=>S("item-"+i,n,"1|3|5")).ToArray();
+ private static CampoIntegralTh L(string id,string nombre,string ayuda="",bool requerido=true)=>new(id,nombre,ayuda,"linea",requerido);
+ private static CampoIntegralTh D(string id,string nombre,string ayuda="",bool requerido=true)=>new(id,nombre,ayuda,"date",requerido);
+ private static CampoIntegralTh H(string id,string nombre,string ayuda="",bool requerido=true)=>new(id,nombre,ayuda,"datetime-local",requerido);
+ private static CampoIntegralTh N(string id,string nombre,string ayuda="",bool requerido=true)=>new(id,nombre,ayuda,"number",requerido);
+ private static CampoIntegralTh S(string id,string nombre,string opciones,string ayuda="",bool requerido=true)=>new(id,nombre,ayuda,"select:"+opciones,requerido);
+ private static CampoIntegralTh C(string id,string nombre,string ayuda="")=>new(id,nombre,ayuda,"checkbox",false);
+ private static CampoIntegralTh G(string id,string nombre,string columnas,string ayuda="",bool requerido=true)=>new(id,nombre,ayuda,"tabla:"+columnas,requerido);
+ private static CampoIntegralTh[] Seccion(string titulo,params CampoIntegralTh[] campos)=>campos.Select(c=>c with{Seccion=titulo}).ToArray();
+ private static CampoIntegralTh[] Lista(string prefijo,string opciones,params string[] nombres)=>nombres.Select((n,i)=>S(prefijo+"-"+i,n,opciones)).ToArray();
+ private static CampoIntegralTh[] Preguntas(string prefijo,params string[] nombres)=>nombres.Select((n,i)=>T(prefijo+"-"+i,n,requerido:false)).ToArray();
+ private static CampoIntegralTh[] Casillas(string prefijo,params string[] nombres)=>nombres.Select((n,i)=>C(prefijo+"-"+i,n)).ToArray();
+
  public static FormatoInstitucionalTh Obtener(string id)=>Todos.SingleOrDefault(f=>f.Id==id)??throw new ReglaThException("Formato no encontrado.");
+ private static bool Fecha(Dictionary<string,string> d,string clave,out DateTime fecha)=>DateTime.TryParse(d.GetValueOrDefault(clave),CultureInfo.InvariantCulture,out fecha);
  public static void Validar(string codigo,Dictionary<string,string> datos)
  {
   if(!codigo.StartsWith("fmt-"))return;
   var f=Obtener(codigo[4..]);
-  foreach(var par in new[]{("inicio","fin"),("causado-inicio","causado-fin")})
-   if(datos.TryGetValue(par.Item1,out var a)&&datos.TryGetValue(par.Item2,out var b)&&DateTime.TryParse(a,CultureInfo.InvariantCulture,out var desde)&&DateTime.TryParse(b,CultureInfo.InvariantCulture,out var hasta)&&hasta<desde)throw new ReglaThException("La fecha final no puede ser anterior al inicio.");
-  if(f.Campos.Any(c=>c.Clave=="inicio"&&c.Tipo=="datetime-local")&&datos["inicio"]==datos["fin"])throw new ReglaThException("La hora final debe ser posterior a la inicial.");
-  if(f.Id=="vacaciones"&&DateOnly.Parse(datos["regreso"],CultureInfo.InvariantCulture)<=DateOnly.Parse(datos["fin"],CultureInfo.InvariantCulture))throw new ReglaThException("El regreso debe ser posterior al último día de disfrute.");
+  foreach(var (desde,hasta) in new[]{("inicio","fin"),("causado-inicio","causado-fin"),("solicitud","entrega-fecha"),("incidente","respuesta")})
+   if(Fecha(datos,desde,out var a)&&Fecha(datos,hasta,out var b)&&b<a)throw new ReglaThException("La fecha final no puede ser anterior al inicio.");
+  if(f.Campos.Any(c=>c.Clave=="inicio"&&c.Tipo=="datetime-local")&&Fecha(datos,"inicio",out var x)&&Fecha(datos,"fin",out var y)&&x==y)throw new ReglaThException("La hora final debe ser posterior a la inicial.");
+  switch(f.Id)
+  {
+   case "vacaciones" when Fecha(datos,"regreso",out var regreso)&&Fecha(datos,"fin",out var fin)&&regreso<=fin:throw new ReglaThException("El regreso debe ser posterior al último día de disfrute.");
+   case "permisos" or "ausencia-temporal" when datos["decision"]=="Aprobado"&&datos["remuneracion"]=="":throw new ReglaThException("Indica si el permiso aprobado es remunerado o no remunerado.");
+   case "inventario" when datos["muebles"]==""&&datos["tecnologia"]==""&&datos["epp"]=="":throw new ReglaThException("Registra al menos un elemento entregado.");
+   case "solicitud-prestamo" when decimal.Parse(datos["valor"],CultureInfo.InvariantCulture)<=0||decimal.Parse(datos["cuotas"],CultureInfo.InvariantCulture)<1:throw new ReglaThException("El valor solicitado y el número de cuotas deben ser mayores que cero.");
+   case "acta-descargos" when Fecha(datos,"citacion",out var citacion)&&Fecha(datos,"diligencia",out var diligencia)&&diligencia<citacion:throw new ReglaThException("La diligencia no puede ser anterior a la entrega de la citación.");
+  }
+ }
+ /// <summary>Suma lo que el formato en papel pide sumar a mano. Es un apoyo: la conclusión la registra el evaluador.</summary>
+ public static string? Resultado(string proceso,IReadOnlyDictionary<string,string> datos)
+ {
+  var es=CultureInfo.GetCultureInfo("es-CO");
+  decimal[]? Puntos(string prefijo){var campos=Obtener(proceso[4..]).Campos.Where(c=>c.Clave.StartsWith(prefijo)).ToArray();var v=campos.Select(c=>datos.GetValueOrDefault(c.Clave)??"").ToArray();return v.All(s=>s.Length>0&&char.IsDigit(s[0]))?v.Select(s=>(decimal)(s[0]-'0')).ToArray():null;}
+  switch(proceso)
+  {
+   case "fmt-evaluacion-induccion" when Puntos("item-") is {} p:
+    var total=p.Sum();return $"{total:0} puntos: "+(total<=46?"nivel bajo (28 a 46)":total<=84?"nivel medio (47 a 84)":"nivel excelente (85 en adelante)");
+   case "fmt-entrevista" when Puntos("laboral-") is {} l&&Puntos("personal-") is {} q:
+    var r=(l.Sum()+q.Sum())/4;return $"{(l.Sum()+q.Sum()).ToString("0",es)} puntos; dividido entre 4: {r.ToString("0.##",es)}. Escala del formato: recomendado 8 a 10, opcionado 6 y 7, descartado 5 o menos.";
+   case "fmt-competencia" when Puntos("funcional-") is {} a&&Puntos("organizacional-") is {} b&&Puntos("seguridad-") is {} c:
+    var t=Math.Round(a.Average()*.4m+b.Average()*.5m+c.Average()*.1m,2,MidpointRounding.AwayFromZero);
+    return $"{t.ToString("0.00",es)} sobre 4,00: "+(t>=3.53m?"sobresaliente":t>=2.53m?"satisfactorio":t>=1.53m?"necesita mejorar":"no satisfactorio")+$". Funcionales {a.Average().ToString("0.00",es)} (40 %), organizacionales {b.Average().ToString("0.00",es)} (50 %), seguridad {c.Average().ToString("0.00",es)} (10 %).";
+  }
+  return null;
  }
 }

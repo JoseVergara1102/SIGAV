@@ -1,0 +1,12 @@
+@model System.Data.DataSet
+@using System.Data
+@{
+    var n=Model.Tables[0].Rows[0];var lineas=Model.Tables[1].Rows.Cast<DataRow>().ToList();string M(decimal v)=>"$ "+v.ToString("N0");string F(object v)=>((DateTime)v).ToString("dd/MM/yyyy");
+    decimal T(string x)=>lineas.Where(l=>(string)l["Naturaleza"]==x).Sum(l=>(decimal)l["Valor"]);
+}
+<div class="modal-header"><div><h2 class="modal-title fs-5" id="fichaRapidaTitulo">@n["Nombre"]</h2><p class="ficha-subtitulo">Pagado en Sisma · @F(n["Inicio"]) — @F(n["Fin"]) <span class="ficha-estado @((int)n["Cerrada"]==1?"es-vigente":"")">@((int)n["Cerrada"]==1?"Cerrada":"Sin cerrar")</span></p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<div class="modal-body" data-listado="manual">
+<div class="pago-resumen"><div class="pago-neto"><span>Total pagado</span><strong>@M(T("Devengo")-T("Deduccion"))</strong></div><div><span>Devengos</span><strong>@M(T("Devengo"))</strong></div><div><span>Descuentos</span><strong>− @M(T("Deduccion"))</strong></div></div>
+@foreach(var (naturaleza,titulo,total) in new[]{("Devengo","Devengos","Total devengos"),("Deduccion","Descuentos","Total descuentos")}){var grupo=lineas.Where(l=>(string)l["Naturaleza"]==naturaleza).ToList();
+<section class="ficha-grupo"><h3>@titulo</h3>@if(grupo.Count==0){<p class="mb-0 text-muted small">Sin valores en esta quincena.</p>}else{<div class="table-responsive"><table class="table pago-tabla"><thead><tr><th>Concepto</th>@if(naturaleza=="Devengo"){<th class="text-end">Días u horas</th>}<th class="text-end">Valor</th></tr></thead><tbody>@foreach(var l in grupo){<tr><td>@l["Nombre"]</td>@if(naturaleza=="Devengo"){<td class="text-end">@(l["Cantidad"] is decimal c?c.ToString("0.##"):"")</td>}<td class="text-end">@M((decimal)l["Valor"])</td></tr>}</tbody><tfoot><tr><th colspan="@(naturaleza=="Devengo"?2:1)">@total</th><th class="text-end">@M(T(naturaleza))</th></tr></tfoot></table></div>}</section>}
+</div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button></div>

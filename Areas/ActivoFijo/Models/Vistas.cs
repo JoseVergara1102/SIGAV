@@ -71,7 +71,13 @@ public class OrdenCierre
  public GrupoComprobacionesEntrada? Comprobaciones{get;set;}
 }
 public class DetalleInventarioAf { public AfInventario Inventario{get;set;}=null!;public List<AfConteo> Filas{get;set;}=[];public int Total{get;set;}public int Pendientes{get;set;}public int Diferencias{get;set;}public string? Q{get;set;}public int Pagina{get;set;}=1; }
-public class LicenciaDetalleAf { public AfLicencia Licencia{get;set;}=null!;public List<AfInstalacion> Instalaciones{get;set;}=[];public int Ocupados=>Instalaciones.Count(i=>!i.Retirada); }
+public class LicenciaDetalleAf
+{
+ public AfLicencia Licencia{get;set;}=null!;public List<AfInstalacion> Instalaciones{get;set;}=[];public int Ocupados=>Instalaciones.Count(i=>!i.Retirada);
+ public int? Disponibles=>Licencia.Cupos==0?null:Math.Max(0,Licencia.Cupos-Ocupados);
+ public bool Asignable=>Licencia.Activa&&Licencia.Inicio<=Sigav.Services.ActivoFijo.ActivoFijoService.Hoy&&!(Licencia.Vence<Sigav.Services.ActivoFijo.ActivoFijoService.Hoy)&&Disponibles!=0;
+ public string? Q{get;set;}public int Pagina{get;set;}=1;public int TotalEquipos{get;set;}public List<AfEquipo> Equipos{get;set;}=[];
+}
 public record ValorEquipoAf(decimal Depreciacion,decimal ValorLibro,int Meses);
 public class HojaVidaAf:Sigav.Areas.TalentoHumano.Models.ReporteInstitucional {public EquipoDetalle Detalle{get;set;}=null!;}
 public class EtiquetasAf:Sigav.Areas.TalentoHumano.Models.ReporteInstitucional {public List<AfEquipo> Equipos{get;set;}=[];}

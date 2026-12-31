@@ -15,6 +15,7 @@ public class AfBackupNas : IRegistroAf
  public bool EstadoVerificado { get; set; }
  public bool PruebaRealizada { get; set; }
  public bool EnNas { get; set; }
+ public DateOnly? FechaSubidaNas { get; set; }
  public bool EnNube { get; set; }
  public bool EliminadaNas { get; set; }
  public bool EliminadaEquipo { get; set; }
@@ -49,7 +50,24 @@ public class AfOrigenBackup : IRegistroAf
  [StringLength(500)] public string? RutaNube { get; set; }
  [StringLength(500)] public string? RutaEquipo { get; set; }
  [StringLength(500)] public string? RutaServidorLocal { get; set; }
+ /// <summary>Días en que corre la copia: lunes=1, martes=2, miércoles=4 … domingo=64.</summary>
+ public int DiasSemana { get; set; } = 127;
+ public TimeOnly? HoraProgramada { get; set; }
  public bool Activo { get; set; } = true;
  [Timestamp] public byte[] Version { get; set; } = [];
  string IRegistroAf.ReferenciaAuditoria => $"origen-backup:{Id}:{Nombre}";
+}
+
+/// <summary>Una línea del control del día: lo que pasó con una copia programada.</summary>
+public class ControlCopiaDia
+{
+ public const string EnNas="nas",PorSubir="por-subir",Fallida="fallida";
+ public int OrigenId { get; set; }
+ public string? Resultado { get; set; }
+ [Range(0,9999999,ErrorMessage="El tamaño de la copia no es válido.")] public decimal? TamanoGb { get; set; }
+ public DateOnly? FechaSubidaNas { get; set; }
+ [StringLength(150)] public string? Nas { get; set; }
+ [StringLength(500)] public string? Ruta { get; set; }
+ public bool Revisada { get; set; }
+ [StringLength(2000)] public string? Observaciones { get; set; }
 }

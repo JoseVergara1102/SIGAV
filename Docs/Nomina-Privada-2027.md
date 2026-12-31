@@ -10,7 +10,7 @@ Configuración aplicada a la base de trabajo del proyecto. No interviene la inst
 | Salud dependiente | Tarifas por IBC mensual: 4; 4,5; 5,5; 6 y 6,5 %, según artículo 25 |
 | Empleador beneficiario | Artículo 23: umbral mensual de tres mínimos y tarifas sobre el exceso de cada base |
 | Retención | Tabla del artículo 383 ET actualizado; base mensual previamente depurada y revisada |
-| UVT 2027 | Pendiente de verificar resolución definitiva; no se carga el valor del proyecto como oficial |
+| UVT 2027 | $ 55.673, Resolución DIAN 000045 del 23/12/2026 (fuentes secundarias; contrastar con el texto oficial) |
 
 Fuentes: [Decreto 1985](https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201985%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf), [Decreto 1986](https://dapre.presidencia.gov.co/normativa/normativa/DECRETO%20No.%201986%20DEL%2023%20DE%20DICIEMBRE%20DE%202026.pdf), [Ley 2646](https://dapre.presidencia.gov.co/normativa/normativa/LEY%20No.%202646%20DEL%2024%20DICIEMBRE%20DE%202026%201.pdf), [proyecto UVT de la DIAN](https://www.dian.gov.co/normatividad/Proyectosnormas/Proyecto-Resolucion-000000-de-25-11-2026.pdf). Consulta: 25/12/2026.
 

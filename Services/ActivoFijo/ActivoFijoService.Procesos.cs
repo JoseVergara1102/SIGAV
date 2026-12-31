@@ -107,13 +107,36 @@ public partial class ActivoFijoService
   l.Producto=x.Producto.Trim();l.VersionProducto=x.VersionProducto;l.Fabricante=x.Fabricante;l.Referencia=x.Referencia.Trim();l.Tipo=x.Tipo;l.Cupos=x.Cupos;l.Inicio=x.Inicio;l.Vence=x.Vence;l.ProveedorId=x.ProveedorId;l.Observaciones=x.Observaciones;
   if(!editar)db.AfLicencias.Add(l);await db.SaveChangesAsync();await tx.CommitAsync();
  }
- public async Task Instalar(int licenciaId,int equipoId,string? version)
+ public Task Instalar(int licenciaId,int equipoId,string? version)=>Instalar(licenciaId,[equipoId],version);
+ /// <summary>Asigna la licencia a varios equipos: todos o ninguno, sin pasar de los cupos.</summary>
+ public async Task Instalar(int licenciaId,int[] equipos,string? version)
  {
+  equipos=equipos.Distinct().ToArray();if(equipos.Length==0)throw new ReglaThException("Selecciona al menos un equipo.");
   if(version?.Length>100)throw new ReglaThException("La versión admite hasta 100 caracteres.");
-  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);var l=await db.AfLicencias.SingleOrDefaultAsync(l=>l.Id==licenciaId&&l.Activa&&l.Inicio<=Hoy&&(l.Vence==null||l.Vence>=Hoy))??throw new ReglaThException("Selecciona una licencia vigente y activa.");await Equipo(equipoId);
-  if(await db.AfInstalaciones.AnyAsync(i=>i.EquipoId==equipoId&&i.LicenciaId==licenciaId&&!i.Retirada))throw new ReglaThException("La licencia ya está instalada en ese equipo.");
-  if(l.Cupos>0&&await db.AfInstalaciones.CountAsync(i=>i.LicenciaId==licenciaId&&!i.Retirada)>=l.Cupos)throw new ReglaThException("La licencia no tiene cupos disponibles.");
-  db.AfInstalaciones.Add(new(){EquipoId=equipoId,LicenciaId=licenciaId,Fecha=Hoy,VersionInstalada=version});await db.SaveChangesAsync();await tx.CommitAsync();
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);var l=await db.AfLicencias.SingleOrDefaultAsync(l=>l.Id==licenciaId&&l.Activa&&l.Inicio<=Hoy&&(l.Vence==null||l.Vence>=Hoy))??throw new ReglaThException("Selecciona una licencia vigente y activa.");
+  if(l.Cupos>0)
+  {
+   var libres=l.Cupos-await db.AfInstalaciones.IgnoreQueryFilters().CountAsync(i=>i.LicenciaId==licenciaId&&!i.Retirada);
+   if(libres<=0)throw new ReglaThException("La licencia no tiene cupos disponibles.");
+   if(equipos.Length>libres)throw new ReglaThException($"Seleccionaste {equipos.Length} equipos y solo quedan {libres} cupos.");
+  }
+  foreach(var id in equipos)
+  {
+   var e=await Equipo(id);
+   if(await db.AfInstalaciones.AnyAsync(i=>i.EquipoId==id&&i.LicenciaId==licenciaId&&!i.Retirada))throw new ReglaThException($"La licencia ya está instalada en el equipo {e.Codigo}.");
+   db.AfInstalaciones.Add(new(){EquipoId=id,LicenciaId=licenciaId,Fecha=Hoy,VersionInstalada=N(version)});
+  }
+  await db.SaveChangesAsync();await tx.CommitAsync();
+ }
+ /// <summary>Extiende la vigencia y deja constancia en las observaciones; las instalaciones no cambian.</summary>
+ public async Task RenovarLicencia(int id,string? version,DateOnly? vence,string? nota)
+ {
+  var l=await db.AfLicencias.SingleOrDefaultAsync(l=>l.Id==id)??throw new ReglaThException("Licencia no encontrada.");Version(l,version);
+  if(l.Vence==null)throw new ReglaThException("Esta licencia no tiene vencimiento.");
+  if(vence==null||vence<Hoy||vence<=l.Vence||vence.Value.Year>2100)throw new ReglaThException("La nueva fecha debe ser posterior al vencimiento actual y no puede haber pasado.");
+  var constancia=$"Renovada el {Hoy:dd/MM/yyyy}: vence {vence:dd/MM/yyyy}, antes {l.Vence:dd/MM/yyyy}."+(N(nota) is {} n?" "+n:"");
+  var texto=N(l.Observaciones) is {} previo?previo+"\n"+constancia:constancia;if(texto.Length>2000)throw new ReglaThException("Las observaciones superan 2000 caracteres. Usa Editar para resumirlas antes de renovar.");
+  l.Vence=vence;l.Observaciones=texto;await db.SaveChangesAsync();
  }
  public async Task<int> AbrirInventario(AfInventario x)
  {

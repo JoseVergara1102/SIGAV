@@ -7,12 +7,12 @@ IF COL_LENGTH(N'dbo.IvArticulo',N'CodigoReferencia') IS NULL ALTER TABLE dbo.IvA
 IF COL_LENGTH(N'dbo.IvArticulo',N'FechaRegistroSanitario') IS NULL ALTER TABLE dbo.IvArticulo ADD FechaRegistroSanitario date NULL;
 IF COL_LENGTH(N'dbo.IvArticulo',N'TipoArticulo') IS NULL ALTER TABLE dbo.IvArticulo ADD TipoArticulo nvarchar(60) NULL,Clasificacion nvarchar(120) NULL,FormaFarmaceutica nvarchar(250) NULL,Regulado bit NULL,Antibiotico bit NULL,RegistroVerificado bit NULL;
 IF COL_LENGTH(N'dbo.IvProveedor',N'TipoIdentificacion') IS NULL ALTER TABLE dbo.IvProveedor ADD TipoIdentificacion nvarchar(10) NULL;
-IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(N'dbo.IvCatalogo') AND name=N'CK_IvCatalogo_Clase')
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(N'dbo.IvCatalogo') AND name=N'CK_IvCatalogo_Clase' AND definition LIKE N'%MotivoNota%')
 BEGIN
  DECLARE @Quitar nvarchar(max)=N'';
  SELECT @Quitar=@Quitar+N'ALTER TABLE dbo.IvCatalogo DROP CONSTRAINT '+QUOTENAME(name)+N';' FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(N'dbo.IvCatalogo') AND definition LIKE N'%Tipo%';
  IF @Quitar<>N'' EXEC sys.sp_executesql @Quitar;
- ALTER TABLE dbo.IvCatalogo ADD CONSTRAINT CK_IvCatalogo_Clase CHECK(Tipo IN(N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo'));
+ ALTER TABLE dbo.IvCatalogo ADD CONSTRAINT CK_IvCatalogo_Clase CHECK(Tipo IN(N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo',N'MotivoNota'));
 END;
 IF OBJECT_ID(N'dbo.IvImportacionMaestro') IS NULL
  CREATE TABLE dbo.IvImportacionMaestro(Id uniqueidentifier PRIMARY KEY,Origen nvarchar(40) NOT NULL,Huella char(64) NOT NULL,Fecha datetimeoffset NOT NULL,UsuarioId int NOT NULL,Resumen nvarchar(max) NOT NULL);
@@ -170,6 +170,7 @@ BEGIN
  END TRY BEGIN CATCH
   IF XACT_STATE()<>0 AND @TransaccionInicial=0 ROLLBACK;
   ELSE IF XACT_STATE()=1 ROLLBACK TRAN CargaMaestros;
+  IF XACT_STATE()<>-1 EXEC dbo.usp_Iv_RegistrarError @UsuarioId;
   THROW;
  END CATCH;
 END;

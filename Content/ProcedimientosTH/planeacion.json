@@ -1,0 +1,306 @@
+[
+ {
+  "t": "h",
+  "x": "Objetivo general"
+ },
+ {
+  "t": "p",
+  "x": "Implementar, dirigir, ejecutar y controlar las actividades propias del manejo y desarrollo del Talento Humano de la Clínica Cardiovascular del Caribe S.A.S.,"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Unidad funcional",
+    "Procedimientos"
+   ],
+   [
+    "GESTIÓN HUMANA",
+    "Planeación de la Unidad funcional."
+   ],
+   [
+    "",
+    "Selección, Contratación e Inducción de Personal"
+   ],
+   [
+    "",
+    "Capacitación y Formación del personal"
+   ],
+   [
+    "",
+    "Liquidación de Nómina y Seguridad Social"
+   ],
+   [
+    "",
+    "Evaluación de Desempeño"
+   ],
+   [
+    "",
+    "Egreso de Personal"
+   ],
+   [
+    "",
+    "Análisis y Mejora"
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Planeación de la unidad funcional"
+ },
+ {
+  "t": "h",
+  "x": "Objetivo general"
+ },
+ {
+  "t": "p",
+  "x": "Describir las disposiciones para la planeación, ejecución, revisión y seguimiento de la unidad funcional. Con el propósito de asegurar y mantener la eficiencia de su funcionamiento y resultados."
+ },
+ {
+  "t": "h",
+  "x": "Objetivo"
+ },
+ {
+  "t": "p",
+  "x": "Establecer y controlar las actividades y recursos de la unidad funcional."
+ },
+ {
+  "t": "h",
+  "x": "Alcance"
+ },
+ {
+  "t": "p",
+  "x": "Cumplir con la plataforma estratégica de la empresa."
+ },
+ {
+  "t": "h",
+  "x": "Responsable"
+ },
+ {
+  "t": "p",
+  "x": "Gerencia"
+ },
+ {
+  "t": "p",
+  "x": "Líderes de unidad funcional"
+ },
+ {
+  "t": "p",
+  "x": "Miembros del equipo"
+ },
+ {
+  "t": "h",
+  "x": "Definiciones"
+ },
+ {
+  "t": "li",
+  "x": "CICLO PHVA: Es una herramienta de simple aplicación y, cuando se utiliza adecuadamente, puede ayudar mucho en la realización de las actividades de una manera más organizada y eficaz."
+ },
+ {
+  "t": "li",
+  "x": "Indicador: Permite identificar las diferencias existentes entre los resultados planeados y obtenidos como base para la toma de decisiones, fijar el rumbo y alinear los esfuerzos hacia la consecución de las metas establecidas con el fin de lograr el mejoramiento continuo de los servicios"
+ },
+ {
+  "t": "li",
+  "x": "EFICACIA: Grado en que se realizan las actividades planificadas y se alcanzan los resultados planificados"
+ },
+ {
+  "t": "li",
+  "x": "Adecuación: Propiedad de lo que es conveniente, útil o provechoso:"
+ },
+ {
+  "t": "li",
+  "x": "DOFA: Es una herramienta que permite a la entidad trabajar con toda la información para detectar debilidades, oportunidades, fortalezas y amenazas"
+ },
+ {
+  "t": "li",
+  "x": "Estrategia: Las estrategias son pautas generales que orientan la posterior planificación operativa, surgidas dentro de y tendientes a un proceso acorde al marco conceptual del desarrollo, tendientes a acercarnos a la visión, que permitan el máximo grado de cumplimiento de la misión, dentro de un contexto posible"
+ },
+ {
+  "t": "li",
+  "x": "Meta: La meta se puede entender como la expresión de un objetivo en términos cuantitativos y cualitativos. Las metas son como los procesos que se deben seguir y terminar para poder llegar al objetivo."
+ },
+ {
+  "t": "li",
+  "x": "Objetivo: Un objetivo es una meta o finalidad a cumplir para la que se disponen medios determinados."
+ },
+ {
+  "t": "li",
+  "x": "Plan de acción: Los planes de acción son instrumentos gerenciales de programación y control de la ejecución anual de los proyectos y actividades que deben llevar a cabo las dependencias para dar cumplimiento a las estrategias y proyectos establecidos en el Plan Estratégico."
+ },
+ {
+  "t": "li",
+  "x": "Plan estratégico: Es un documento oficial en el que los responsables de una organización (empresarial, institucional, no gubernamental) reflejan cual será la estrategia a seguir por la organización en el mediano plazo. Por ello, un plan estratégico se establece generalmente con una vigencia que oscila entre 1 y 4 años"
+ },
+ {
+  "t": "li",
+  "x": "Planificación estratégica: Se orienta a la eficacia, es decir a maximizar los resultados y el impacto en dirección al cumplimiento de la misión institucional. Se ocupa mayormente del objeto, y de los resultados."
+ },
+ {
+  "t": "h",
+  "x": "Generalidades"
+ },
+ {
+  "t": "li",
+  "x": "Para la planeación de la unidad funcional se aplicará el ciclo PHVA"
+ },
+ {
+  "t": "li",
+  "x": "Se debe monitorear de forma permanente el cumplimiento de los elementos de la plataforma estratégica y objetivos operacionales (Misión, Visión, Políticas, Objetivos estratégicos, objetivos funcionales, valores) y realizar las actualizaciones a que haya lugar."
+ },
+ {
+  "t": "li",
+  "x": "La información para el seguimiento del Plan de Acción por parte de la Subdirección General, debe ser reportada por todas las dependencias de forma trimestral."
+ },
+ {
+  "t": "li",
+  "x": "Las unidades misionales realizan un reporte mes a mes del cumplimiento de las metas (Plan de Desarrollo vigente); las áreas de apoyo entregan trimestralmente el auto-seguimiento al plan de acción definido."
+ },
+ {
+  "t": "h",
+  "x": "Detalle"
+ },
+ {
+  "t": "p",
+  "x": "Se realizan las siguientes etapas básicas:"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Actividades desarrolladas",
+    "Responsable",
+    "Documentos soportes"
+   ],
+   [
+    "Identificación de las necesidades y entradas de la Empresa o unidad funcional:\nNecesidades y expectativas de los clientes.\nRequisitos y aspectos legales.\nHistóricos de indicadores de gestión\nMetas de la organización.\nExpectativas de las partes interesadas (Socios y Accionistas)\nResultados de la planeación estratégica.\nResultados del desempeño.",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    ""
+   ],
+   [
+    "En el desarrollo del contexto estratégico se debe realizar un diagnóstico de la entidad a partir de un análisis DOFA, se realiza taller con líderes o equipo de la UF, revisión de informes y evaluaciones que permitan conocer el estado actual de la entidad y definir o actualizar la plataforma Estratégica.",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "Perfil de Construcción de la DOFA."
+   ],
+   [
+    "Para la creación de la matriz DOFA, se realizan identificando en los perfiles de capacidad interna para las fortalezas y debilidades, y el perfil de capacidad externa, para las oportunidades y amenazas del medio. Todo lo anterior en el formato Perfil de Construcción de la DOFA.",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "Perfil de Construcción de la DOFA."
+   ],
+   [
+    "Clasificación de la información: una vez recolectada la información mediante el Inventario de acciones donde se organiza la información del cliente, los requisitos de ley, las metas de la organización y de las partes interesadas, además de esto se asigna un puntaje de calificación a cada aspecto. De acuerdo al grado de importancia que tiene este, tanto para la organización como para el cliente en el formato.",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "Inventarios de acciones"
+   ],
+   [
+    "Priorización: identificando la información de acuerdo al valor relativo obtenido, se puede identificar los elementos que constituyen las directrices de la política de calidad ocupándose inicialmente en los aspectos más importantes en el formato “Priorización de la información”",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "Formato “Priorización de la información”"
+   ],
+   [
+    "Selección de las estrategias institucionales o de la unidad funcional: se identifican las directrices estratégicas con mayores puntajes encontrados, según la hoja de análisis, en el formato “ Directrices estratégicas”",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "Formato Directrices estratégicas"
+   ],
+   [
+    "Definición de los objetivos estratégicos o de unidad funcional: Los objetivos estratégicos pueden ser fuentes de uno o varios objetivos estratégicos. Los objetivos son un medio de implementación de las políticas institucionales; además enmarcan planes de acción en la clínica.",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "Objetivos estratégicos"
+   ],
+   [
+    "El equipo define para los objetivos estratégicos las metas definidas, en lo posible en términos cuantitativos, aplicables, mesurables, alcanzables, comprensibles.",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "No aplica"
+   ],
+   [
+    "Definición por el equipo de trabajo de indicadores estratégicos u operacionales: Se utilizan para medir el desempeño de los objetivos y las tendencias hacia el mejoramiento de la clínica o las Unidad funcional. El indicador debe incluir: disposiciones de medida, frecuencia de análisis, la formula que genera el indicador, análisis de resultados, responsable de la obtención. “Tablero de indicadores”.",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "Tablero de indicadores, ficha de indicador"
+   ],
+   [
+    "Planes de trabajo para los objetivos estratégicos u operacionales: con el fin de lograr los objetivos de calidad. Incluye el responsable, las actividades, recursos y fechas de compromiso para el logro. Plan operativo de los objetivos estratégicos u operacionales, esta información se analizará trimestralmente y se medirá y se reportará en el plan operativo de los objetivos de calidad semestralmente, observando la eficacia, adecuación y conveniencia del sistema de la unidad funcional",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "Planes de trabajo para los objetivos estratégicos u operacionales"
+   ],
+   [
+    "El equipo realiza la notificación del plan estratégico institucional o plan de trabajo anual a los interesados",
+    "Equipo de gerencia y líderes de unidad funcionales",
+    "Correo de notificación"
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Mecanismos de control"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Control",
+    "Frecuencia",
+    "Cargo responsable"
+   ],
+   [
+    "Construcción de matriz DOFA",
+    "Anual",
+    "Equipo de gerencia y líderes de unidad funcionales"
+   ],
+   [
+    "Elaboración de plan de trabajo",
+    "Anual",
+    "Equipo de gerencia y líderes de unidad funcionales"
+   ],
+   [
+    "Establecimiento Tablero de indicadores",
+    "Anual",
+    "Equipo de gerencia y líderes de unidad funcionales"
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Control de documento y registros"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Nombre",
+    "Código",
+    "Almacenamiento",
+    "Activo",
+    "Inactivo",
+    "Responsable",
+    "Disposición"
+   ],
+   [
+    "Matriz DOFA",
+    "",
+    "Oficina líder de UF – Fólder o Carpeta con nombre del formato",
+    "1 año",
+    "1 año",
+    "Líder de U funcional",
+    "Eliminar"
+   ],
+   [
+    "Plan de trabajo",
+    "",
+    "Oficina líder de UF – Fólder o Carpeta con nombre del formato",
+    "1 año",
+    "1 año",
+    "Líder de U funcional",
+    "Eliminar"
+   ],
+   [
+    "Tablero de indicadores",
+    "",
+    "Oficina líder de UF – Fólder o Carpeta con nombre del formato",
+    "1 año",
+    "1 año",
+    "Líder de U funcional",
+    "Eliminar"
+   ]
+  ]
+ }
+]

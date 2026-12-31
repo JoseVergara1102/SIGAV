@@ -5,6 +5,8 @@ public record AccesoNm(string Codigo, string Nombre, string Icono, string Descri
 public static class CatalogoNomina
 {
     public static readonly string[] Periodicidades = ["Mensual", "Quincenal", "Semanal"];
+    /// <summary>Causas que distinguen el cálculo de la indemnización en usp_Nm_SimularRetiro.</summary>
+    public static readonly List<OpcionNm> CausasRetiro=[new("Voluntario","Renuncia o mutuo acuerdo"),new("JustaCausa","Despido con justa causa"),new("SinJustaCausa","Despido sin justa causa"),new("Vencimiento","Vencimiento del contrato")];
     public static readonly string[] Identificaciones = ["CC", "CE", "TI", "PA", "PEP", "PPT", "OTRO"];
     /// <summary>Catálogos de entidades externas, con código oficial y NIT.</summary>
     public static readonly string[] Entidades = ["eps","pensiones","cesantias","arl","cajas"];
@@ -45,6 +47,7 @@ public static class CatalogoNomina
         new("periodos","Periodos de nómina","clock","Fechas, grupos y apertura de la captura de novedades.","Periodos","Operación"),
         new("ausencias","Ausencias e incapacidades","calendar-days","Incapacidades, licencias y suspensiones que ajustan los días y valores del periodo.","Ausencias","Operación"),
         new("novedades","Novedades","pencil","Registra valores soportados por contrato, concepto y periodo.","Novedades","Operación"),
+        new("horas-extras","Pago de horas extras","clock","Horas extras por colaborador: se pagan en la nómina o se compensan con tiempo libre.","HorasExtras","Operación"),
         new("condiciones","Condiciones de cotización","shield-check","Pensión y riesgo ARL por contrato, y bases que forma cada concepto.","Condiciones","Liquidación"),
         new("reglas","Reglas de cálculo","sliders-horizontal","Métodos, factores, divisores y vigencias de cada concepto.","Reglas","Liquidación"),
         new("bases","Días y bases de liquidación","list-tree","Días salariales y bases explícitas por contrato y periodo.","Bases","Liquidación"),
@@ -53,9 +56,13 @@ public static class CatalogoNomina
         new("saldos","Saldos de prestaciones y vacaciones","list-tree","Movimientos documentados, saldos por fecha y reversos controlados.","Saldos","Obligaciones y saldos"),
         new("vacaciones","Solicitudes de vacaciones","clock","Fechas, días revisados, aprobación y reserva del saldo registrado.","Vacaciones","Obligaciones y saldos"),
         new("retiro","Simulador de retiro","badge-check","Prima, cesantías, intereses, vacaciones e indemnización estimadas a una fecha.","Retiro","Obligaciones y saldos"),
-        new("comprobantes","Comprobantes internos","folder","Resultados por empleado para revisión, impresión y exportación.","Comprobantes","Salidas y conciliación"),
-        new("contabilidad","Preparación contable","building-2","Mapas de cuentas, asientos internos balanceados y reversos vinculados.","Contabilidad","Salidas y conciliación"),
+        new("prestaciones","Prestaciones y retiros","badge-check","Prima, cesantías, intereses y liquidación definitiva con aprobación y soporte.","Prestaciones","Obligaciones y saldos"),
+        new("comprobantes","Comprobantes de nómina","folder","Resultados por empleado para revisión, impresión y exportación.","Comprobantes","Salidas y conciliación"),
+        new("pagos","Pagos de nómina","folder","Relación de pago por persona, archivo para el banco y confirmación.","Pagos","Salidas y conciliación"),
+        new("contabilidad","Preparación contable","building-2","Mapas de cuentas, asientos balanceados y reversos vinculados.","Contabilidad","Salidas y conciliación"),
+        new("aportes","Aportes y seguridad social","shield-check","Resumen mensual por entidad y persona para conciliar la planilla.","Aportes","Salidas y conciliación"),
         new("reportes","Consultas y reportes","chart-no-axes-combined","Consulta y exporta la información base registrada.","Reportes","Control"),
+        new("comparativos","Comparativos y acumulados","chart-no-axes-combined","Diferencias contra el mes anterior y acumulado anual por colaborador.","Comparativos","Control"),
         new("historial","Historial y control de diferencias","clock","Quincenas anteriores y comparación de aportes contra las tarifas legales.","Historial","Control"),
         new("origen-importado","Información importada del origen de nómina","folder","Contratos, parámetros, préstamos, vacaciones y resultados históricos del origen.","OrigenImportado","Control"),
         new("produccion","Preparación para producción","shield-check","Estado de los datos, alcance funcional y pendientes para operar una nómina real.","Produccion","Control"),
@@ -73,6 +80,16 @@ public class InicioNominaVista
     public int Novedades { get; set; }
     public bool Instalada { get; set; } = true;
     public List<NmPeriodo> Periodos { get; set; } = [];
+}
+
+public class AbrirPeriodoVista
+{
+    public DateOnly Mes { get; set; }
+    public int EmpresaId { get; set; }
+    public int Parte { get; set; }
+    public List<NmEmpresa> Empresas { get; set; } = [];
+    public System.Data.DataTable? Plan { get; set; }
+    public string? Aviso { get; set; }
 }
 
 public class ListadoNm<T>

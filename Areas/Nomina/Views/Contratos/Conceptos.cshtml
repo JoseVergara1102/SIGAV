@@ -1,0 +1,28 @@
+@model System.Data.DataSet
+@using System.Data
+@using System.Globalization
+@using Sigav.Models.Navegacion
+@inject Sigav.Services.NavegacionService Nav
+@{
+    ViewData["Title"]="Conceptos del contrato";
+    var c=Model.Tables[0].Rows[0];var filas=Model.Tables[1].Rows.Cast<DataRow>().ToList();var disponibles=Model.Tables[2].Rows.Cast<DataRow>().ToList();
+    var editar=(bool)c["Activo"]&&await Nav.PuedeAsync("nom.contratos",AccionPermiso.Editar);var integral=(string)c["TipoSalario"]=="Integral";
+    var momentos=new[]{("Todos","En cada periodo"),("Primero","Primera quincena"),("Ultimo","Segunda quincena")};
+    string V(object v)=>v is byte[] b?Convert.ToBase64String(b):"";
+}
+<header class="page-heading nm-page-heading"><div><h1>Conceptos del contrato @c["Numero"]</h1><p>@c["Colaborador"] · salario $ @(((decimal)c["Salario"]).ToString("N0")) · @c["Periodicidad"].ToString()!.ToLowerInvariant()</p></div><div class="th-actions"><a class="btn btn-outline-primary" asp-controller="Condiciones" asp-action="Index">Condiciones de cotización</a><a class="btn btn-outline-secondary" asp-action="Index">Volver a contratos</a></div></header>
+<partial name="_Mensajes"/>
+@foreach(var (naturaleza,titulo,ayuda) in new[]{("Devengo","Devengos","Horas, recargos y ausencias se registran como novedades de cada periodo"),("Deduccion","Descuentos","Los préstamos y las libranzas se registran en Obligaciones")}){
+var grupo=filas.Where(r=>(string)r["Naturaleza"]==naturaleza).ToList();
+<section class="surface-card nm-data-card mb-4"><div class="nm-card-heading"><div><h2>@titulo</h2><span>@ayuda</span></div></div><div class="table-responsive"><table class="table align-middle nm-table"><thead><tr><th>Concepto</th><th>Cómo se calcula</th><th>Cuándo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+@foreach(var r in grupo){var activo=(bool)r["Activo"];var fijo=!(bool)r["Automatico"];var momento=(string)r["Aplica"];
+<tr><td><strong class="nm-cell-title">@r["Nombre"]</strong><small class="nm-cell-subtitle">@r["Codigo"]</small></td>
+<td>@if(fijo){<strong>$ @(((decimal)r["Valor"]).ToString("N0"))</strong><small class="nm-cell-subtitle">Valor fijo</small>}else{@r["Detalle"]}</td>
+<td>@momentos.First(m=>m.Item1==momento).Item2</td><td><span class="nm-status @(activo?"is-success":"is-muted")">@(activo?"Se aplica":"No se aplica")</span></td>
+<td><div class="nm-row-actions">
+@if(editar&&fijo){<details><summary class="btn btn-sm btn-outline-primary">Cambiar</summary><form asp-action="GuardarConcepto" asp-route-id="@c["Id"]" method="post" class="mt-3"><input type="hidden" name="conceptoId" value="@r["ConceptoId"]"/><input type="hidden" name="version" value="@V(r["Version"])"/><input type="hidden" name="activo" value="@(activo?"true":"false")"/><label class="form-label">Valor<input class="form-control nm-number" type="number" name="valor" min="1" step="1" required value="@(((decimal)r["Valor"]).ToString("0.##",CultureInfo.InvariantCulture))"/></label><label class="form-label">Cuándo<select class="form-select" name="aplica">@foreach(var m in momentos){<option value="@m.Item1" selected="@(m.Item1==momento)">@m.Item2</option>}</select></label><button class="btn btn-sm btn-primary">Guardar</button></form></details>}
+@if(editar&&(fijo||(string)r["Codigo"]=="DX01"||((string)r["Codigo"]=="DV03"&&!integral))){<form asp-action="GuardarConcepto" asp-route-id="@c["Id"]" method="post"><input type="hidden" name="conceptoId" value="@r["ConceptoId"]"/><input type="hidden" name="version" value="@V(r["Version"])"/><input type="hidden" name="valor" value="@(r["Valor"] is decimal v?v.ToString("0.##",CultureInfo.InvariantCulture):"")"/><input type="hidden" name="aplica" value="@momento"/><input type="hidden" name="activo" value="@(activo?"false":"true")"/><button class="btn btn-sm btn-outline-secondary">@(activo?"Dejar de aplicar":"Volver a aplicar")</button></form>}
+@if(fijo){<partial name="_Eliminar" model='@(new EliminarNm("NmContratoConcepto",(int)r["Id"],r["Version"],(string)r["Nombre"],Context.Request.Path,"Las nóminas ya calculadas no cambian."))'/>}
+</div></td></tr>}
+</tbody></table></div></section>}
+@if(editar){<form asp-action="GuardarConcepto" asp-route-id="@c["Id"]" method="post" class="surface-card nm-form"><h2 class="h5">Agregar un valor fijo</h2><input type="hidden" name="activo" value="true"/><div class="row g-3 mt-1"><div class="col-md-5"><label class="form-label" for="concepto">Concepto</label><select class="form-select" id="concepto" name="conceptoId" required><option value="">Seleccionar…</option>@foreach(var g in disponibles.GroupBy(r=>(string)r["Naturaleza"])){<optgroup label="@(g.Key=="Devengo"?"Devengos":"Descuentos")">@foreach(var r in g){<option value="@r["Id"]">@r["Nombre"] (@r["Codigo"])</option>}</optgroup>}</select></div><div class="col-md-3"><label class="form-label" for="valor">Valor en pesos</label><input class="form-control" id="valor" name="valor" type="number" min="1" step="1" required/></div><div class="col-md-4"><label class="form-label" for="aplica">Cuándo</label><select class="form-select" id="aplica" name="aplica">@foreach(var m in momentos){<option value="@m.Item1">@m.Item2</option>}</select></div></div><div class="nm-save-bar"><span>Si registras una novedad del mismo concepto en un periodo, esa novedad reemplaza el valor fijo.</span><button class="btn btn-primary">Agregar concepto</button></div></form>}

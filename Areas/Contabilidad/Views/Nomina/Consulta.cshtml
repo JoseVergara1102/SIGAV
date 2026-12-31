@@ -1,0 +1,16 @@
+@model NominaCn
+@{ViewData["Title"]=NominaCn.Vistas.First(x=>x.Vista==Model.Vista).Titulo+" de nómina";var f=Model.Filtro;var grupo=f.Grupo??(Model.Vista=="Costos"?"Centro":"Cuenta");var url=Url;
+// Desde un grupo se llega a sus movimientos con los mismos filtros.
+string Baja(DataRow r)=>url.Action("Movimientos",new{Desde=grupo=="Mes"?int.Parse(r.S("Código").Replace("-","")):Model.PDesde,Hasta=grupo=="Mes"?int.Parse(r.S("Código").Replace("-","")):Model.PHasta,f.Parte,f.Estado,Quincena=grupo=="Quincena"&&r.S("Código")!=""?r.S("Código"):f.Quincena,CuentaId=grupo=="Cuenta"&&r.I("_Ref")>0?r.I("_Ref"):f.CuentaId,f.TerceroId,CentroId=grupo=="Centro"&&r.I("_Ref")>0?r.I("_Ref"):f.CentroId,Q=grupo is "Concepto" or "Tercero"?r.S("Código"):f.Q,f.HechoId,f.DocumentoId})!;
+Func<DataRow,string?> enlace=r=>Model.Vista switch{
+ "Movimientos"=>r.I("_DocumentoId")>0?url.Action("Detalle","Comprobantes",new{id=r.I("_DocumentoId")}):null,
+ "Resumen" or "Costos"=>r.S("Código")==""?null:Baja(r),
+ "Saldos"=>url.Action("Ver","Reportes",new{id="Auxiliar",Desde=Model.PDesde,Hasta=Model.PHasta,CuentaId=r.I("_CuentaId"),TerceroId=r.I("_TerceroId")>0?r.I("_TerceroId"):f.TerceroId}),
+ _=>r.I("_HechoId")>0?url.Action("Detalle","Integracion",new{id=r.I("_HechoId")}):null};
+var columna=Model.Vista switch{"Movimientos"=>"Comprobante","Saldos"=>"Cuenta","Revision"=>"Revisión",_=>grupo=="Concepto"||grupo=="Mes"||grupo=="Quincena"?"Código":"Código"};
+var vacio=Model.Vista switch{"Revision"=>"No hay nada que impida contabilizar ni diferencias por revisar.","Saldos"=>"El libro todavía no tiene movimientos en los pasivos de nómina para este rango.",_=>"No hay movimientos de nómina con estos filtros."};}
+<partial name="_Filtros" model="Model"/>
+@if(Model.Vista=="Revision"&&Model.Sumas!=null){var doc=Model.Sumas.I("Documentos");var imp=Model.Sumas.I("Impedidos");<div class="alert @(imp>0?"alert-warning":"alert-success")" role="status">@(doc==0?"No hay documentos por contabilizar en este rango.":imp>0?imp+" de "+doc+" documento(s) por contabilizar tienen algo que lo impide.":"Los "+doc+" documento(s) por contabilizar pasan estas revisiones. Las cuentas asignadas a cada concepto las confirma el contador.")</div>}
+<section class="surface-card iv-card"><partial name="_TablaCn" model='new TablaCn{Filas=Model.Filas,Enlace=enlace,Columna=columna,Vacio=vacio,Totales=Model.Vista=="Revision"?null:Model.Sumas}'/><partial name="_PaginacionCn" model="Model"/></section>
+@if(Model.Vista is "Movimientos" or "Resumen" or "Costos"&&Model.Total>0){<p class="iv-muted">Incluye lo contabilizado y lo que está por contabilizar. Filtra por estado para ver solo lo que ya está en el libro. Los comprobantes reversados no se suman.</p>}
+@if(Model.Paginas>1&&Model.Vista!="Revision"){<p class="iv-muted">Los totales corresponden a toda la consulta, no solo a esta página.</p>}

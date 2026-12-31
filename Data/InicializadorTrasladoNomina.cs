@@ -9,8 +9,8 @@ public static class InicializadorTrasladoNomina
 {
     // Primero las vistas y la persistencia de Talento Humano; los procesos de Nómina las consultan.
     private static readonly string[] Archivos=["TrasladarNominaSeguridad.sql","MaestrosPersonal-Unificar.sql","MaestrosPersonal-Persistencia.sql","MaestrosPersonal-Integridad.sql","NominaMunicipios.sql",
-        "NominaOrganizacion.sql","NominaProcesos.sql","NominaPrivada2027.sql","NominaSalarioMinimo.sql","NominaLiquidacion.sql","NominaMensual.sql","NominaGestion.sql","NominaTalento.sql","NominaConceptosOrigen.sql","NominaOrigenRemoto.sql","NominaAutomatizacion.sql","NominaAfiliacionesOrigen.sql","NominaDatosPersonales.sql","NominaEliminacion.sql","NominaTurnos.sql"];
-    private static readonly string[] ArchivosContabilidad=["ContabilidadCentros.sql","ContabilidadIntegracion.sql","ContabilidadValidacion.sql"];
+        "NominaOrganizacion.sql","NominaProcesos.sql","NominaPrivada2027.sql","NominaSalarioMinimo.sql","NominaLiquidacion.sql","NominaMensual.sql","NominaGestion.sql","NominaTalento.sql","NominaConceptosOrigen.sql","NominaOrigenRemoto.sql","NominaAutomatizacion.sql","NominaValidacion.sql","NominaContratoFechas.sql","NominaAfiliacionesOrigen.sql","NominaDatosPersonales.sql","NominaOperacion.sql","NominaEliminacion.sql","NominaTurnos.sql"];
+    private static readonly string[] ArchivosContabilidad=["ContabilidadCentros.sql","ContabilidadIntegracion.sql","ContabilidadValidacion.sql","ContabilidadNomina.sql"];
 
     public static async Task Ejecutar(SigavSeguridadContext seguridad,SigavContabilidadContext contabilidad,string root)
     {

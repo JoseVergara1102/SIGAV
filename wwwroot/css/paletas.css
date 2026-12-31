@@ -26,9 +26,7 @@ body{
 
 /* Colores que estaban fijos en azul petróleo y ahora siguen la paleta. */
 body{--nav-rail-text:#ffffffc4;--nav-rail-active:#fff;--bs-primary:var(--brand);--bs-link-color:var(--accent);--bs-link-hover-color:var(--accent)}
-.rail-link{color:var(--nav-rail-text)}
-.rail-link.is-selected:before{background:color-mix(in srgb,var(--brand) 40%,#fff)}
-.rail-badge{background:#fff;color:var(--sidebar-bg)}
+
 .systems-dashboard,[data-bs-theme=dark] .systems-dashboard{--sys-teal:var(--accent);--sys-soft:color-mix(in srgb,var(--brand) 8%,transparent)}
 .operational-card:not(.risk){border-left-color:var(--accent)}
 .operational-card:not(.risk):hover{border-color:var(--accent)}
@@ -122,4 +120,4 @@ html:not([data-bs-theme=dark]) .experience-step{color:var(--info-ink)}
 
 [data-paleta=turquesa] body{--nav-rail-text:#fffffff0}
 [data-bs-theme=dark] .main-content .dashboard-absence-value{color:var(--info-ink)}
-.nav-count{background:var(--accent-soft);color:var(--info-ink)}
+

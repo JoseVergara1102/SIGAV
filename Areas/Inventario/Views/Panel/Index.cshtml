@@ -1,6 +1,6 @@
 @model DataSet
 @{ViewData["Title"]="Inventario";var r=Model.Tables[0].Rows[0];}
-<section class="iv-hero"><div><span class="iv-eyebrow">SIGAV · INVENTARIO</span><h1>Todo en su lugar.</h1><p>Controla lo que ingresa, lo que se consume y lo que necesita tu institución.</p><div class="iv-hero-actions"><a asp-controller="Movimientos" asp-action="Registrar" class="btn btn-light">Registrar movimiento</a><a asp-controller="Existencias" asp-action="Index" class="btn btn-outline-light">Consultar existencias</a></div></div><div class="iv-hero-symbol" aria-hidden="true"><partial name="_Icon" model='@("package")'/></div></section>
+<section class="iv-hero"><div><span class="iv-eyebrow">INVENTARIO</span><h1>Todo en su lugar.</h1><p>Controla lo que ingresa, lo que se consume y lo que necesita tu institución.</p><div class="iv-hero-actions"><a asp-controller="Movimientos" asp-action="Registrar" class="btn btn-light">Registrar movimiento</a><a asp-controller="Existencias" asp-action="Index" class="btn btn-outline-light">Consultar existencias</a></div></div><div class="iv-hero-symbol" aria-hidden="true"><partial name="_Icon" model='@("package")'/></div></section>
 <div class="iv-kpis">
 <a asp-controller="Catalogos" asp-action="Index"><span>Artículos activos</span><strong>@r.I("Articulos")</strong><small>@r.I("Bodegas") bodegas habilitadas</small></a>
 <a asp-controller="Existencias" asp-action="Index"><span>Inventario valorizado</span><strong class="iv-money">@r.Dinero("Valor")</strong><small>Costo promedio por bodega y lote</small></a>

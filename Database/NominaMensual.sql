@@ -1,6 +1,6 @@
 -- Consulta mensual de pagos y preparación por lotes sobre el motor existente.
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS OR CONVERT(nvarchar(128),SERVERPROPERTY('ServerName')) LIKE N'%SRVCCVC%'
+IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS
  THROW 51000,N'Este proceso pertenece exclusivamente a la base de trabajo de Nómina.',1;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Nm_ConsultarMes @UsuarioId int,@EmpresaId int,@Anio int,@Mes int
@@ -12,7 +12,7 @@ BEGIN
  DECLARE @Desde date=DATEFROMPARTS(@Anio,@Mes,1),@Hasta date=DATEADD(month,1,DATEFROMPARTS(@Anio,@Mes,1));
  SELECT Id,Nombre FROM dbo.vw_Nm_Empresa WHERE Activa=1 OR Id=@EmpresaId ORDER BY Nombre;
  SELECT p.*,l.Id LiquidacionId,l.Estado EstadoLiquidacion,l.Neto,l.Devengos,l.Deducciones,l.Aportes,l.Provisiones,l.Secuencia,
- CONVERT(bit,CASE WHEN EXISTS(SELECT 1 FROM dbo.NmReglaCalculo r WHERE r.EmpresaId=p.EmpresaId AND r.Activa=1 AND r.Metodo LIKE N'%2027' AND r.Desde<=p.Inicio AND (r.Hasta IS NULL OR r.Hasta>=p.Fin)) THEN 1 ELSE 0 END) RequiereLegal,
+ CONVERT(bit,CASE WHEN EXISTS(SELECT 1 FROM dbo.NmReglaCalculo r WHERE r.EmpresaId=p.EmpresaId AND r.Activa=1 AND r.Metodo LIKE N'%202[67]' AND r.Desde<=p.Inicio AND (r.Hasta IS NULL OR r.Hasta>=p.Fin)) THEN 1 ELSE 0 END) RequiereLegal,
  CONVERT(bit,CASE WHEN EXISTS(SELECT 1 FROM dbo.NmPerfilLegalEmpresa q WHERE q.EmpresaId=p.EmpresaId AND q.Exonerado1141 IS NOT NULL) AND EXISTS(SELECT 1 FROM dbo.NmParametroAnual a WHERE a.Anio=YEAR(p.Inicio) AND a.Uvt>0) THEN 1 ELSE 0 END) ConfigLegal,
  (SELECT COUNT(*) FROM dbo.NmDatoLegalPeriodo d JOIN dbo.NmBasePeriodo b ON b.PeriodoId=d.PeriodoId AND b.ContratoId=d.ContratoId AND b.Version=d.BaseVersion WHERE d.PeriodoId=p.Id) RevisionesLegales,
  (SELECT COUNT(*) FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=p.EmpresaId AND c.Periodicidad=p.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0) AND c.Activo=1 AND e.Activo=1 AND c.Inicio<=p.Fin AND (c.Fin IS NULL OR c.Fin>=p.Inicio)) Contratos,
@@ -34,6 +34,8 @@ BEGIN
  SELECT COUNT(*) ContratosActivos,COUNT(DISTINCT c.EmpleadoId) Colaboradores,
  (SELECT COUNT(*) FROM Ventanas v WHERE EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND c.Activo=1 AND e.Activo=1 AND c.Periodicidad=v.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(v.GrupoId,0) AND c.Inicio<=v.Fin AND (c.Fin IS NULL OR c.Fin>=v.Inicio)) AND NOT EXISTS(SELECT 1 FROM #Periodos p WHERE p.Periodicidad=v.Periodicidad AND ISNULL(p.GrupoId,0)=ISNULL(v.GrupoId,0) AND p.Inicio<=v.Inicio AND p.Fin>=v.Fin)) PeriodosSinCrear
  FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND c.Activo=1 AND e.Activo=1 AND c.Inicio<@Hasta AND (c.Fin IS NULL OR c.Fin>=@Desde);
+ -- Provisiones y aportes por persona para las pestañas de la liquidación.
+ SELECT e.Nombre Empleado,e.Contrato,d.Codigo,MAX(d.Nombre) Nombre,d.Naturaleza,SUM(d.Valor) Valor FROM #Periodos p JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=p.LiquidacionId JOIN dbo.NmLiquidacionLinea d ON d.LiquidacionEmpleadoId=e.Id WHERE d.Naturaleza IN(N'Aporte',N'Provision') GROUP BY e.Nombre,e.Contrato,d.Codigo,d.Naturaleza;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Nm_PrepararPeriodo @UsuarioId int,@PeriodoId int
@@ -45,7 +47,7 @@ BEGIN
  SELECT c.Id ContratoId,c.Numero,e.Nombres+N' '+e.Apellidos Nombre,e.Identificacion,COALESCE(s.Salario,c.Salario) Salario,c.HorasMes,
  CONVERT(varchar(18),CONVERT(varbinary(8),c.Version),1) ContratoVersion,ISNULL(b.Id,0) Id,CONVERT(varchar(18),CONVERT(varbinary(8),b.Version),1) BaseVersion,b.Fuente,
  COALESCE(b.DiasSalario,CONVERT(decimal(8,4),d.Dias)) DiasSalario,
- COALESCE(b.IBC,ROUND(COALESCE(s.Salario,c.Salario)/30*d.Dias,4)) IBC,COALESCE(b.BasePrestaciones,ROUND(COALESCE(s.Salario,c.Salario)/30*d.Dias,4)) BasePrestaciones,
+ COALESCE(b.IBC,dbo.fn_Nm_ValorDias(COALESCE(s.Salario,c.Salario),dbo.fn_Nm_DiasPreviosMes(c.Id,p.Id),d.Dias,1,30)) IBC,COALESCE(b.BasePrestaciones,dbo.fn_Nm_ValorDias(COALESCE(s.Salario,c.Salario),dbo.fn_Nm_DiasPreviosMes(c.Id,p.Id),d.Dias,1,30)) BasePrestaciones,
  (SELECT COUNT(*) FROM dbo.NmNovedad n WHERE n.PeriodoId=p.Id AND n.ContratoId=c.Id) Novedades
  FROM dbo.NmPeriodo p JOIN dbo.NmContrato c ON c.EmpresaId=p.EmpresaId AND c.Periodicidad=p.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0)
  JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId LEFT JOIN dbo.NmBasePeriodo b ON b.PeriodoId=p.Id AND b.ContratoId=c.Id
@@ -81,7 +83,7 @@ BEGIN
  END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.usp_Nm_CrearCalendarioMes @UsuarioId int,@EmpresaId int,@Anio int,@Mes int
+CREATE OR ALTER PROCEDURE dbo.usp_Nm_CrearCalendarioMes @UsuarioId int,@EmpresaId int,@Anio int,@Mes int,@Parte tinyint=0,@Abrir bit=0,@Simular bit=0
 AS
 BEGIN
  SET NOCOUNT ON;SET XACT_ABORT ON;EXEC dbo.usp_Nm_ExigirAcceso @UsuarioId,N'nom.periodos',N'Crear';
@@ -93,26 +95,33 @@ BEGIN
  SELECT DISTINCT c.Periodicidad,c.GrupoId INTO #Grupos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND c.Activo=1 AND e.Activo=1 AND c.Inicio<=@FinMes AND (c.Fin IS NULL OR c.Fin>=@InicioMes);
  IF NOT EXISTS(SELECT 1 FROM #Grupos) THROW 51003,N'No hay contratos activos para este mes.',1;
  IF EXISTS(SELECT 1 FROM #Grupos WHERE Periodicidad NOT IN(N'Mensual',N'Quincenal')) THROW 51003,N'Prepara manualmente el calendario de las periodicidades diferentes de mensual o quincenal.',1;
- DECLARE @Grupo int,@Periodicidad nvarchar(20),@Inicio date,@Fin date,@Codigo nvarchar(30),@Datos nvarchar(max),@Creados int=0;
- DECLARE @NuevoId int;
- DECLARE calendario CURSOR LOCAL FAST_FORWARD FOR SELECT g.GrupoId,g.Periodicidad,v.Inicio,v.Fin FROM #Grupos g CROSS JOIN(VALUES(1),(2))s(n)
+ IF ISNULL(@Parte,9) NOT IN(0,1,2) THROW 51003,N'Selecciona el mes completo o una de sus quincenas.',1;
+ -- Parte 1 o 2 limita a esa quincena; los contratos mensuales solo entran con el mes completo.
+ SELECT ROW_NUMBER() OVER(ORDER BY v.Inicio,g.Periodicidad,g.GrupoId) Orden,g.GrupoId,g.Periodicidad,v.Inicio,v.Fin,x.Contratos INTO #Plan FROM #Grupos g CROSS JOIN(VALUES(1),(2))s(n)
  CROSS APPLY(SELECT CASE WHEN s.n=2 THEN DATEADD(day,15,@InicioMes) ELSE @InicioMes END Inicio,CASE WHEN g.Periodicidad=N'Quincenal' AND s.n=1 THEN DATEADD(day,14,@InicioMes) ELSE @FinMes END Fin)v
- WHERE (g.Periodicidad=N'Quincenal' OR s.n=1) AND EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND c.Activo=1 AND e.Activo=1 AND c.Periodicidad=g.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(g.GrupoId,0) AND c.Inicio<=v.Fin AND (c.Fin IS NULL OR c.Fin>=v.Inicio));
- OPEN calendario;FETCH NEXT FROM calendario INTO @Grupo,@Periodicidad,@Inicio,@Fin;
- WHILE @@FETCH_STATUS=0
+ CROSS APPLY(SELECT COUNT(*) Contratos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND c.Activo=1 AND e.Activo=1 AND c.Periodicidad=g.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(g.GrupoId,0) AND c.Inicio<=v.Fin AND (c.Fin IS NULL OR c.Fin>=v.Inicio))x
+ WHERE (g.Periodicidad=N'Quincenal' OR s.n=1) AND (@Parte=0 OR (g.Periodicidad=N'Quincenal' AND s.n=@Parte)) AND x.Contratos>0;
+ IF NOT EXISTS(SELECT 1 FROM #Plan) THROW 51003,N'No hay contratos quincenales para esa parte del mes.',1;
+ IF @Simular=1
  BEGIN
-  IF NOT EXISTS(SELECT 1 FROM dbo.NmPeriodo WHERE EmpresaId=@EmpresaId AND ISNULL(GrupoId,0)=ISNULL(@Grupo,0) AND Periodicidad=@Periodicidad AND Inicio=@Inicio AND Fin=@Fin)
-  BEGIN
-   SET @Codigo=CONVERT(char(6),@Inicio,112)+CASE WHEN @Periodicidad=N'Mensual' THEN N'M' WHEN DAY(@Inicio)=1 THEN N'Q1' ELSE N'Q2' END+N'E'+CONVERT(nvarchar(10),@EmpresaId)+CASE WHEN @Grupo IS NOT NULL THEN N'G'+CONVERT(nvarchar(10),@Grupo) ELSE N'' END;
-   SELECT @Datos=(SELECT @EmpresaId EmpresaId,@Codigo Codigo,N'Nómina '+CONVERT(nvarchar(10),@Inicio,103)+N' a '+CONVERT(nvarchar(10),@Fin,103) Nombre,@Periodicidad Periodicidad,@Grupo GrupoId,@Inicio Inicio,@Fin Fin,@Fin Pago,N'Borrador' Estado FOR JSON PATH,WITHOUT_ARRAY_WRAPPER);
-   SET @NuevoId=0;
-   EXEC dbo.usp_Nm_GuardarRegistro @UsuarioId,N'NmPeriodo',@Datos,@NuevoId OUTPUT,NULL,1;
-   SET @Creados+=1;
-  END;
-  FETCH NEXT FROM calendario INTO @Grupo,@Periodicidad,@Inicio,@Fin;
+  SELECT ISNULL(p.Codigo,n.Codigo) Codigo,ISNULL(p.Nombre,n.Nombre) Nombre,q.Periodicidad,q.Inicio,q.Fin,ISNULL(p.Pago,q.Fin) Pago,q.Contratos,p.Id,ISNULL(p.Estado,N'Nuevo') Estado,CONVERT(bit,CASE WHEN EXISTS(SELECT 1 FROM dbo.NmParametroAnual WHERE Anio=@Anio) THEN 1 ELSE 0 END) ConParametros,CONVERT(bit,CASE WHEN EXISTS(SELECT 1 FROM dbo.NmReglaCalculo r WHERE r.EmpresaId=@EmpresaId AND r.Activa=1 AND r.Metodo=N'Salario' AND r.Desde<=q.Inicio AND (r.Hasta IS NULL OR r.Hasta>=q.Fin)) THEN 1 ELSE 0 END) ConReglas
+  FROM #Plan q CROSS APPLY dbo.fn_Nm_NombrePeriodo(q.Inicio,q.Periodicidad,q.GrupoId)n LEFT JOIN dbo.NmPeriodo p ON p.EmpresaId=@EmpresaId AND ISNULL(p.GrupoId,0)=ISNULL(q.GrupoId,0) AND p.Periodicidad=q.Periodicidad AND p.Inicio=q.Inicio AND p.Fin=q.Fin ORDER BY q.Orden;
+  COMMIT;RETURN;
  END;
- CLOSE calendario;DEALLOCATE calendario;
- COMMIT;SELECT @Creados Creados;
+ DECLARE @Orden int=0,@Datos nvarchar(max),@Creados int=0,@Abiertos int=0,@NuevoId int,@Estado nvarchar(20),@Version binary(8);
+ WHILE 1=1
+ BEGIN
+  SELECT @Orden=MIN(Orden) FROM #Plan WHERE Orden>@Orden;IF @Orden IS NULL BREAK;
+  SET @NuevoId=0;SELECT @NuevoId=p.Id FROM #Plan q JOIN dbo.NmPeriodo p ON p.EmpresaId=@EmpresaId AND ISNULL(p.GrupoId,0)=ISNULL(q.GrupoId,0) AND p.Periodicidad=q.Periodicidad AND p.Inicio=q.Inicio AND p.Fin=q.Fin WHERE q.Orden=@Orden;
+  IF @NuevoId=0
+  BEGIN
+   SELECT @Datos=(SELECT @EmpresaId EmpresaId,N'' Codigo,N'' Nombre,q.Periodicidad,q.GrupoId,q.Inicio,q.Fin,q.Fin Pago,N'Borrador' Estado FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) FROM #Plan q WHERE q.Orden=@Orden;
+   EXEC dbo.usp_Nm_GuardarRegistro @UsuarioId,N'NmPeriodo',@Datos,@NuevoId OUTPUT,NULL,1;SET @Creados+=1;
+  END;
+  SELECT @Estado=Estado,@Version=Version FROM dbo.NmPeriodo WHERE Id=@NuevoId;
+  IF @Abrir=1 AND @Estado=N'Borrador' BEGIN EXEC dbo.usp_Nm_CambiarPeriodo @UsuarioId,@NuevoId,@Version,N'abrir';SET @Abiertos+=1;END;
+ END;
+ COMMIT;SELECT @Creados Creados,@Abiertos Abiertos;
  END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
 END;
 GO

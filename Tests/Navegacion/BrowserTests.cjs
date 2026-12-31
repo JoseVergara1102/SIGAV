@@ -60,7 +60,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(300); await screenshot('escritorio');
   check(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Escritorio sin desplazamiento horizontal');
   await evaluate('document.getElementById("sidebarToggle").click();true'); await sleep(280);
-  check(await evaluate('Math.round(document.querySelector(".sidebar").getBoundingClientRect().width)===80'), 'Sidebar contraído muestra columna de iconos');
+  check(await evaluate('Math.round(document.querySelector(".sidebar").getBoundingClientRect().width)===76'), 'Sidebar contraído muestra columna de iconos');
   await go('/Configuracion/Usuarios');
   check(await evaluate('document.documentElement.dataset.sidebar === "collapsed"'), 'Estado contraído se conserva al navegar');
   await evaluate('document.getElementById("sidebarToggle").click();true'); await sleep(280);

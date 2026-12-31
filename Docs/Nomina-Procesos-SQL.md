@@ -85,3 +85,31 @@ El rol de base `NmEjecutorProcesos` concede ejecución de los procedimientos esp
 ## Verificación
 
 `dotnet run --project Tests/BaseNomina` prueba formularios y SP, duplicados, relaciones, concurrencia, fórmulas con cantidades artificiales, repetición idempotente, transiciones, cierre, reverso y bloqueo de captura. Los datos temporales se eliminan. `Tests/InicioNomina` verifica la exclusividad de admin y el ingreso a Tickets por permisos.
+
+## Valores en pesos enteros
+
+La nómina no maneja centavos. Cada concepto, base, novedad, saldo y asiento generado por Nómina se redondea al peso, y los totales suman esos valores enteros. Las fórmulas multiplican antes de dividir para que los medios pesos suban siempre. Los días, las horas, las tarifas y los factores conservan sus decimales. Las quincenas de un salario impar pueden sumar un peso más que el valor mensual.
+
+El redondeo se hace sobre el acumulado del mes: cada quincena es el acumulado menos lo anterior (`fn_Nm_ValorDias`, `fn_Nm_DiasPreviosMes`), así las dos suman exactamente el salario, el auxilio y los aportes mensuales.
+
+## Descuentos por quincena
+
+`NmParametroAnual.DescuentaAmbosPeriodos`: con N, `usp_Nm_Liquidar` calcula las deducciones de la primera quincena, las guarda en `NmLiquidacionLinea.Diferido` con valor 0 y marca `NmLiquidacionEmpleado.Diferida`. La última del mes las suma y deja `Diferido` en negativo. Las cuotas de préstamos aplazadas se abonan al aprobar la quincena que las descuenta. Quien termina contrato en la primera quincena no se aplaza.
+
+## Comprobante unificado del mes
+
+`usp_Nm_Comprobante` con `@DelMes=1` devuelve los resultados vigentes de todos los periodos del mes; `ComprobantePago.Nomina(d,true)` los suma en una hoja por contrato. Sin `@DelMes`, la quincena que descuenta lo aplazado muestra la base y la cantidad del mes completo.
+
+## Retención en la fuente
+
+`usp_Nm_PropuestaPeriodo` crea la novedad `AUTO-RETENCION` (DX01) en la última nómina del mes. `NmRetencionMes` guarda la base y la renta exenta usada; los meses anteriores a SIGAV salen del registro importado, con el último cálculo de cada mes. El tope del 25 % es anual (790 UVT). La prima legal no entra en esta base.
+
+## Talento Humano, recálculo y simulación
+
+- `fn_Nm_Ausencias(@Desde,@Hasta)` es la única fuente de ausencias y vacaciones: une `NmAusencia`, `NmSolicitudVacacion`, `ThAusencia` y `ThVacacion`. Solo aplica lo aprobado; lo registrado en Nómina tiene prioridad si las fechas se cruzan.
+- `NmMotivoAusencia` define cómo entra cada motivo de Talento Humano. Un motivo sin definir genera un aviso y no se aplica.
+- `NmAusenciaPeriodo` guarda lo que tomó cada periodo. `usp_Nm_ConsultarAlineacion` lo compara con lo que hay hoy.
+- `usp_Nm_RecalcularPeriodo` reversa, reabre, prepara y calcula en una sola transacción, con las quincenas posteriores del mismo mes. Con `@SoloReabrir=1` deja abierta la captura. El resultado siempre queda Calculada.
+- `usp_Nm_SimularMes` ejecuta el cálculo real para una persona y siempre deshace la transacción. Los identificadores consumidos no se reutilizan.
+- Una ausencia puede registrarse sobre un periodo calculado; después se recalcula. Solo se bloquea si la liquidación está Cerrada.
+- La liquidación se muestra en tres pestañas: Nómina, Provisiones y Parafiscales (seguridad social y parafiscales a cargo de la empresa).

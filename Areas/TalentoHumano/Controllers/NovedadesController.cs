@@ -21,7 +21,7 @@ public class NovedadesController(SigavSeguridadContext db,NavegacionService nav,
   if(ModelState.IsValid)try{await Th.GuardarAusencia(x);TempData["Mensaje"]="Novedad registrada, pendiente de aprobación.";return RedirectToAction(nameof(Index));}catch(Exception ex)when(Controlado(ex)){Error(ex);}
   await Opciones();ViewBag.Novedades=true;return View("~/Areas/TalentoHumano/Views/Ausentismo/Registrar.cshtml",x);
  }
- [HttpPost,Permiso(AccionPermiso.Aprobar)]public Task<IActionResult> Aprobar(int id,string version)=>Ejecutar(()=>Th.EstadoAusencia(id,version,true),"Novedad aprobada.");
+ [HttpPost,Permiso(AccionPermiso.Aprobar)]public Task<IActionResult> Aprobar(int id,string version)=>Ejecutar(()=>Th.EstadoAusencia(id,version,true),"Novedad aprobada. Si la nómina de esas fechas ya está calculada, recalcúlala en Liquidación de nómina.");
  [HttpPost,Permiso(AccionPermiso.Anular)]public Task<IActionResult> Anular(int id,string version)=>Ejecutar(()=>Th.EstadoAusencia(id,version,false),"Novedad anulada; se conserva el historial.");
  [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult> Reporte(int? empleadoId)
  {

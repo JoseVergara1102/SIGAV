@@ -6,10 +6,10 @@ public static class MenuSistemas
  private static readonly Seccion[] Secciones=
  [
   new("activos","Inventario y activos","package","Equipos, accesorios y movimientos",["inventario","movimientos","salidas","conteos","etiquetas","bajas"]),
-  new("soporte","Soporte técnico","settings","Atención y mantenimiento",["incidencias","mantenimientos","delegacion","controles","repuestos","contratos","capacitaciones"]),
+  new("soporte","Soporte técnico","wrench","Atención y mantenimiento",["incidencias","mantenimientos","delegacion","controles","repuestos","contratos","capacitaciones"]),
   new("seguridad","Seguridad y continuidad","shield-check","Software y protección de la información",["licencias","backups","tecnovigilancia","verificacion"]),
   new("planeacion","Planeación y control","calendar-days","Planes, tareas y seguimiento",["plan","gestion","control","revision","cierres","renovacion"]),
-  new("informacion","Reportes y documentación","chart-no-axes-combined","Indicadores, archivos y guías",["reportes","documentos","documentacion"]),
+  new("informacion","Reportes y documentación","chart-no-axes-combined","Indicadores, archivos y guías",["indicadores","formatos","reportes","documentos","documentacion"]),
   new("administracion","Administración","sliders-horizontal","Catálogos y carga de información",["catalogos","importacion","administracion"])
  ];
  private static readonly Dictionary<string,string> Nombres=new()
@@ -19,7 +19,7 @@ public static class MenuSistemas
   ["incidencias"]="Incidencias y soporte",["mantenimientos"]="Mantenimientos",["delegacion"]="Asignación de tareas",
   ["licencias"]="Software y licencias",["backups"]="Copias de seguridad",["plan"]="Plan de trabajo",
   ["gestion"]="Gestión de la información",["control"]="Control y seguimiento",["revision"]="Revisión del trabajo técnico",
-  ["reportes"]="Reportes e indicadores",["documentos"]="Documentos de equipos",["documentacion"]="Guía del módulo",
+  ["indicadores"]="Tablero de indicadores",["formatos"]="Formatos de Sistemas",["reportes"]="Reportes e indicadores",["documentos"]="Documentos de equipos",["documentacion"]="Guía del módulo",
   ["catalogos"]="Catálogos de Sistemas",["importacion"]="Importar inventario",["administracion"]="Administración de registros"
  };
 
@@ -31,8 +31,6 @@ public static class MenuSistemas
 
  private static List<NodoMenu> Agrupar(List<NodoMenu> nodos)
  {
-  var configuracion=nodos.Where(n=>n.Modulo.Codigo=="cfg").ToList();
-  nodos=nodos.Except(configuracion).ToList();
   var funciones=nodos.SelectMany(n=>n.Descendientes).Where(n=>n.PuedeAbrir||n.Hijos.Count==0).ToList();
   var pendientes=new HashSet<NodoMenu>(funciones);
   var resultado=new List<NodoMenu>();
@@ -44,7 +42,6 @@ public static class MenuSistemas
    resultado.Add(Grupo(seccion,hijos));
   }
   if(pendientes.Count>0)resultado.Add(Grupo(new("otros","Otras funciones","folder","Más herramientas de Sistemas",[]),funciones.Where(pendientes.Contains).ToList()));
-  foreach(var nodo in MenuModulos.Organizar(configuracion)){nodo.NombrePresentacion="Usuarios, roles y configuración";resultado.Insert(0,nodo);}
   return resultado;
  }
  private static NodoMenu Grupo(Seccion seccion,List<NodoMenu> hijos)=>new()

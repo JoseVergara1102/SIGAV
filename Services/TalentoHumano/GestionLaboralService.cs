@@ -45,12 +45,12 @@ public class GestionLaboralService(SigavSeguridadContext db,TalentoHumanoService
  {
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
   await th.ExigirEmpleado(x.EmpleadoId);Fecha(x.InicioDescuento);
-  if(!Enum.IsDefined(x.Tipo)||x.MontoTotal<=0||x.ValorCuota<=0||x.ValorCuota>x.MontoTotal||x.Cuotas<1||x.Cuotas>600||decimal.Round(x.ValorCuota,2)!=x.ValorCuota||decimal.Round(x.MontoTotal,2)!=x.MontoTotal)throw new ReglaThException("Revisa el valor total, las cuotas y el valor acordado por cuota (máximo dos decimales).");
+  if(!Enum.IsDefined(x.Tipo)||x.MontoTotal<=0||x.ValorCuota<=0||x.ValorCuota>x.MontoTotal||x.Cuotas<1||x.Cuotas>600||decimal.Round(x.ValorCuota,0)!=x.ValorCuota||decimal.Round(x.MontoTotal,0)!=x.MontoTotal||!Enum.IsDefined(x.Frecuencia))throw new ReglaThException("Revisa el valor total, las cuotas y el valor acordado por cuota. Se registran en pesos, sin centavos.");
   if(x.ValorCuota*x.Cuotas<x.MontoTotal||x.ValorCuota*(x.Cuotas-1)>=x.MontoTotal)throw new ReglaThException("Las cuotas deben cubrir el total; únicamente la última cuota puede ser menor al valor habitual.");
   var entidad=x.Entidad.Trim();var referencia=x.Referencia.Trim();
   if(entidad.Length==0||referencia.Length==0)throw new ReglaThException("Registra la entidad y la referencia de la autorización.");
   if(await db.ThPrestamos.AnyAsync(p=>p.EmpleadoId==x.EmpleadoId&&p.Entidad==entidad&&p.Referencia==referencia))throw new ReglaThException("Esta autorización ya fue registrada para el colaborador.");
-  db.ThPrestamos.Add(new(){EmpleadoId=x.EmpleadoId,Tipo=x.Tipo,Entidad=entidad,Referencia=referencia,MontoTotal=x.MontoTotal,Cuotas=x.Cuotas,ValorCuota=x.ValorCuota,InicioDescuento=x.InicioDescuento,Observaciones=x.Observaciones,RegistradoPorId=nav.UsuarioId,Fecha=RelojTh.Ahora});
+  db.ThPrestamos.Add(new(){EmpleadoId=x.EmpleadoId,Tipo=x.Tipo,Entidad=entidad,Referencia=referencia,MontoTotal=x.MontoTotal,Cuotas=x.Cuotas,ValorCuota=x.ValorCuota,InicioDescuento=x.InicioDescuento,Frecuencia=x.Frecuencia,ConceptoId=x.ConceptoId,Observaciones=x.Observaciones,RegistradoPorId=nav.UsuarioId,Fecha=RelojTh.Ahora});
   await db.SaveChangesAsync();await tx.CommitAsync();
  }
  public async Task EstadoPrestamo(int id,string version,bool aprobar)
@@ -59,17 +59,24 @@ public class GestionLaboralService(SigavSeguridadContext db,TalentoHumanoService
   var p=await db.ThPrestamos.Include(p=>p.Abonos).SingleOrDefaultAsync(p=>p.Id==id)??throw new ReglaThException("Obligación no encontrada.");th.Version(p,version);
   if(aprobar){if(p.Estado!=EstadoNovedad.Pendiente)throw new ReglaThException("La obligación ya fue procesada.");await th.ExigirEmpleado(p.EmpleadoId);p.Estado=EstadoNovedad.Aprobada;}
   else{if(p.Abonos.Any(a=>!a.Anulado))throw new ReglaThException("Anula primero los abonos registrados para anular la obligación.");p.Estado=EstadoNovedad.Anulada;}
-  await db.SaveChangesAsync();await tx.CommitAsync();
+  await db.SaveChangesAsync();await PrestamosNomina.Sincronizar(db,p.EmpleadoId,nav.UsuarioId);await tx.CommitAsync();
  }
  public async Task Abonar(int id,ThAbonoPrestamo x)
  {
   await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
   var p=await db.ThPrestamos.Include(p=>p.Abonos).SingleOrDefaultAsync(p=>p.Id==id&&p.Estado==EstadoNovedad.Aprobada)??throw new ReglaThException("Selecciona una obligación aprobada.");
   Fecha(x.FechaPago);
-  if(x.FechaPago>RelojTh.Hoy||x.FechaPago<p.InicioDescuento||x.Valor<=0||decimal.Round(x.Valor,2)!=x.Valor||x.Valor>p.Saldo||string.IsNullOrWhiteSpace(x.Referencia))throw new ReglaThException("Revisa la fecha, la referencia y el valor del abono. No puede superar el saldo ni registrarse en una fecha futura.");
+  if(x.FechaPago>RelojTh.Hoy||x.FechaPago<p.InicioDescuento||x.Valor<=0||decimal.Round(x.Valor,0)!=x.Valor||x.Valor>p.Saldo||string.IsNullOrWhiteSpace(x.Referencia))throw new ReglaThException("Revisa la fecha, la referencia y el valor del abono. No puede superar el saldo, tener centavos ni registrarse en una fecha futura.");
   if(p.Abonos.Any(a=>!a.Anulado&&a.Referencia==x.Referencia.Trim()))throw new ReglaThException("Ya existe un abono con esta referencia.");
   db.ThAbonosPrestamo.Add(new(){PrestamoId=id,FechaPago=x.FechaPago,Valor=x.Valor,Referencia=x.Referencia.Trim(),Observacion=x.Observacion,RegistradoPorId=nav.UsuarioId});
-  await db.SaveChangesAsync();await tx.CommitAsync();
+  await db.SaveChangesAsync();await PrestamosNomina.Sincronizar(db,p.EmpleadoId,nav.UsuarioId);await tx.CommitAsync();
+ }
+ public async Task AnularAbono(int id,string version)
+ {
+  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+  var a=await db.ThAbonosPrestamo.Include(a=>a.Prestamo).SingleOrDefaultAsync(a=>a.Id==id&&!a.Anulado)??throw new ReglaThException("Abono no encontrado.");th.Version(a,version);
+  if(a.DeNomina)throw new ReglaThException("Este abono viene de Nómina. Para retirarlo, reversa allá la liquidación que lo descontó.");
+  a.Anulado=true;await db.SaveChangesAsync();await PrestamosNomina.Sincronizar(db,a.Prestamo.EmpleadoId,nav.UsuarioId);await tx.CommitAsync();
  }
  public async Task<CertificadoEntrada> Borrador(int empleadoId,string tipo,int? solicitudId=null)
  {

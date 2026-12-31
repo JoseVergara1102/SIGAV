@@ -54,6 +54,46 @@ public partial class EscenarioAf
   Check(Ids(p1).Length==15&&Ids(p2).Length==6&&Ids(p1).Intersect(Ids(p2)).Count()==0,"Control diario pagina en servidor de 15 sin duplicar ni perder registros");
   var origenes=await Get("/ActivoFijo/BackupsNas/Origenes?q="+Prefix);Check(Regex.Matches(origenes,@"Editar / cambiar estado").Count==15,"Configuración de orígenes también presenta páginas de 15");
   var filtrado=await Get("/ActivoFijo/BackupsNas?historial=true&q="+Prefix+"&estado=sin-copia");Check(Ids(filtrado).Length==1,"Historial filtra controles sin copia de otras fechas");
+  await CopiasProgramadas(hoy);
   Db.AfOrigenesBackup.Add(new(){Nombre=Prefix+" Servidor para interfaz",Nas="NAS de pruebas",RutaNas="/nas/interfaz",RutaNube="nube/interfaz",RutaEquipo="equipo/interfaz",RutaServidorLocal="servidor/interfaz"});await Db.SaveChangesAsync();
+ }
+ private async Task<HttpResponseMessage> PostLista(string path,List<KeyValuePair<string,string>> datos){datos.Add(new("__RequestVerificationToken",Input(await A.GetStringAsync("/ActivoFijo/Sistemas"),"__RequestVerificationToken")));return await A.PostAsync(path,new FormUrlEncodedContent(datos));}
+ /// <summary>Procedimiento real: copias programadas, control del día en un solo guardado y subida posterior al NAS.</summary>
+ private async Task CopiasProgramadas(DateOnly hoy)
+ {
+  var ayer=hoy.AddDays(-1);var bitAyer=PresentacionBackup.Bit(ayer);
+  async Task<AfOrigenBackup> Copia(string nombre,int dias,string? hora=null)
+  {
+   var f=new List<KeyValuePair<string,string>>{new("Nombre",Prefix+" "+nombre),new("Nas","NAS"),new("RutaNas","/copias/"+nombre),new("Activo","true"),new("HoraProgramada",hora??""),new("dias","0")};
+   foreach(var d in PresentacionBackup.Dias.Where(d=>(dias&d.Bit)!=0))f.Add(new("dias",d.Bit.ToString()));
+   await PostLista("/ActivoFijo/BackupsNas/GuardarOrigen",f);return (await Db.AfOrigenesBackup.AsNoTracking().SingleOrDefaultAsync(o=>o.Nombre==Prefix+" "+nombre))!;
+  }
+  Check(await Copia("PG sin días",0)==null,"Una copia programada exige al menos un día");
+  var a=await Copia("PG A",bitAyer,"00:00");var b=await Copia("PG B",127,"02:30");var c=await Copia("PG C",127);var otroDia=await Copia("PG otro día",127&~bitAyer);
+  Check(a.DiasSemana==bitAyer&&a.HoraProgramada==new TimeOnly(0,0)&&b.HoraProgramada==new TimeOnly(2,30)&&c.HoraProgramada==null,"Guarda días y hora de la copia programada");
+  // Los demás orígenes de la prueba se apartan: la página del día muestra quince.
+  var visibles=new[]{a.Id,b.Id,c.Id,otroDia.Id};await Db.AfOrigenesBackup.Where(o=>o.Nombre.StartsWith(Prefix)&&!visibles.Contains(o.Id)).ExecuteUpdateAsync(s=>s.SetProperty(o=>o.Activo,false));
+  var ids=await Db.AfOrigenesBackup.AsNoTracking().Where(PresentacionBackup.DebioCorrer(ayer)).Select(o=>o.Id).ToListAsync();
+  Check(ids.Contains(a.Id)&&ids.Contains(b.Id)&&ids.Contains(c.Id)&&!ids.Contains(otroDia.Id),"Solo pide las copias programadas para ese día de la semana");
+  Check(!await Db.AfOrigenesBackup.Where(PresentacionBackup.DebioCorrer(hoy.AddDays(1))).AnyAsync(),"No pide copias de días que no han llegado");
+  Dictionary<string,string> Dia(string notaC)=>new(){["fecha"]=ayer.ToString("yyyy-MM-dd"),
+   ["filas[0].OrigenId"]=a.Id.ToString(),["filas[0].Resultado"]="nas",["filas[0].FechaSubidaNas"]=hoy.ToString("yyyy-MM-dd"),["filas[0].Nas"]="NAS",["filas[0].Ruta"]="/copias/a.bak",["filas[0].TamanoGb"]="12.5",["filas[0].Revisada"]="true",
+   ["filas[1].OrigenId"]=b.Id.ToString(),["filas[1].Resultado"]="por-subir",["filas[1].FechaSubidaNas"]=hoy.ToString("yyyy-MM-dd"),
+   ["filas[2].OrigenId"]=c.Id.ToString(),["filas[2].Resultado"]="fallida",["filas[2].Observaciones"]=notaC,
+   ["filas[3].OrigenId"]=otroDia.Id.ToString(),["filas[3].Resultado"]=""};
+  Task<List<AfBackupNas>> Guardadas()=>Db.AfBackupsNas.AsNoTracking().Where(x=>visibles.Contains(x.OrigenId!.Value)&&x.FechaCopia==ayer).ToListAsync();
+  var rechazo=await Post("/ActivoFijo/BackupsNas/RegistrarDia",Dia(""));var html=WebUtility.HtmlDecode(await rechazo.Content.ReadAsStringAsync());
+  Check(rechazo.StatusCode==HttpStatusCode.OK&&html.Contains("PG C: Indica por qué no se realizó"),"El error del control diario nombra la copia que lo causó");
+  Check(html.Contains("/copias/a.bak"),"Tras un error conserva lo que se había escrito");
+  Check((await Guardadas()).Count==0,"Si una copia falla la validación no se guarda ninguna");
+  await Redirect(await Post("/ActivoFijo/BackupsNas/RegistrarDia",Dia("Servidor apagado")),"Guarda varias copias del día a la vez");
+  var g=await Guardadas();var ga=g.Single(x=>x.OrigenId==a.Id);var gb=g.Single(x=>x.OrigenId==b.Id);var gc=g.Single(x=>x.OrigenId==c.Id);
+  Check(g.Count==3&&ga.EnNas&&ga.FechaSubidaNas==hoy&&ga.TamanoGb==12.5m&&ga.EstadoVerificado,"Copia en el NAS conserva fecha de subida, tamaño y revisión");
+  Check(gb.Realizada==true&&!gb.EnNas&&gb.FechaSubidaNas==null&&gc.Realizada==false&&gc.ExisteCopia==false,"Distingue la copia sin subir de la que no se generó");
+  var pendientes=await Get("/ActivoFijo/BackupsNas?historial=true&estado=por-subir&q="+Prefix+" PG");Check(pendientes.Contains(Prefix+" PG B</strong>")&&!pendientes.Contains(Prefix+" PG A</strong>")&&!pendientes.Contains(Prefix+" PG C</strong>"),"Lista solo las copias que faltan por subir");
+  var subir=new Dictionary<string,string>{["id"]=gb.Id.ToString(),["versionEntrada"]=V(gb.Version),["historial"]="true"};
+  await Post("/ActivoFijo/BackupsNas/MarcarSubida",subir);await Post("/ActivoFijo/BackupsNas/MarcarSubida",subir);
+  gb=(await Guardadas()).Single(x=>x.OrigenId==b.Id);Check(gb.EnNas&&gb.FechaSubidaNas==hoy&&gb.Ruta=="/copias/PG B"&&await Db.Auditoria.CountAsync(x=>x.Entidad=="AfBackupNas"&&x.Registro==gb.Id.ToString())==2,"Marcar subida al NAS usa la ruta configurada y se audita una sola vez");
+  var panel=await Get("/ActivoFijo/BackupsNas?fecha="+ayer.ToString("yyyy-MM-dd"));Check(panel.Contains("Últimos 7 días")||WebUtility.HtmlDecode(panel).Contains("Últimos 7 días"),"El control diario resume los últimos siete días");
  }
 }

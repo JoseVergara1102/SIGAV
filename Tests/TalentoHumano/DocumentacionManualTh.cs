@@ -19,7 +19,7 @@ public static class DocumentacionManualTh
  {
   void Check(bool ok,string text){if(!ok)throw new Exception(text);Console.WriteLine("OK: "+text);}
   var temas=DocumentacionTalentoHumano.Temas();
-  Check(temas.Count==41&&temas.Select(t=>t.Id).Distinct().Count()==41,"41 temas sin identificadores duplicados");
+  Check(temas.Count==43&&temas.Select(t=>t.Id).Distinct().Count()==43,"43 temas sin identificadores duplicados");
   Check(temas.Select(t=>t.Grupo).Distinct().Count()==7&&temas.SequenceEqual(temas.OrderBy(t=>t.Grupo,StringComparer.Ordinal)),"Siete grupos ordenados");
   foreach(var t in temas)
    Check(new[]{t.Objetivo,t.Responsables,t.Preparacion,t.Datos,t.Estados,t.Evidencias,t.Verificacion,t.Errores,t.Ejemplo,t.Alcance}.All(s=>!string.IsNullOrWhiteSpace(s))&&t.Funciones.Length>0&&t.Pasos.Length>0,"Contenido completo: "+t.Id);

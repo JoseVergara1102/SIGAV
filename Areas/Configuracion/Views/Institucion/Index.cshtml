@@ -7,13 +7,13 @@
 <input asp-for="Version" type="hidden" /><div asp-validation-summary="All" class="text-danger" role="alert"></div><fieldset disabled="@(!puede)"><div class="row g-4">
 <div class="col-md-8"><label asp-for="Nombre" class="form-label">Nombre o razón social</label><input asp-for="Nombre" class="form-control" /><span asp-validation-for="Nombre" class="text-danger"></span></div>
 <div class="col-md-4"><label asp-for="Sigla" class="form-label">Sigla / nombre corto</label><input asp-for="Sigla" class="form-control" /></div>
+<div class="col-12"><label asp-for="Lema" class="form-label">Lema de la empresa</label><input asp-for="Lema" class="form-control" placeholder="Ejemplo: Profesionales con Corazón" /><div class="form-text">Se muestra bajo el nombre en el menú, el inicio de sesión, la selección de módulos y los reportes. Déjalo vacío para no mostrarlo.</div><span asp-validation-for="Lema" class="text-danger"></span></div>
 <div class="col-md-6"><label asp-for="CodigoPrestador" class="form-label">Código del prestador</label><input asp-for="CodigoPrestador" class="form-control" /></div>
 <div class="col-md-6"><label asp-for="Nit" class="form-label">NIT</label><input asp-for="Nit" class="form-control" placeholder="Incluye el dígito de verificación, si corresponde" /></div>
 <div class="col-md-8"><label asp-for="Direccion" class="form-label">Dirección</label><input asp-for="Direccion" class="form-control" /></div>
 <div class="col-md-4"><label asp-for="Telefono" class="form-label">Teléfono</label><input asp-for="Telefono" class="form-control" /></div>
 <div class="col-md-6"><label asp-for="Web" class="form-label">Sitio web</label><input asp-for="Web" class="form-control" placeholder="https://..." /><span asp-validation-for="Web" class="text-danger"></span></div>
 <div class="col-md-6"><label asp-for="Email" class="form-label">Correo institucional</label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger"></span></div>
-<div class="col-12"><label asp-for="Lema" class="form-label"></label><input asp-for="Lema" class="form-control" /></div>
 <div class="col-12"><h2 class="form-section-title">Logo institucional</h2></div>
 @if(!string.IsNullOrEmpty(Model.Logo)){<div class="col-12"><img src="@Model.Logo" alt="Logo institucional actual" class="institution-logo-preview" /></div>}
 <div class="col-md-6"><label asp-for="ArchivoLogo" class="form-label">Cargar logo (PNG o JPG, hasta 2 MB)</label><input asp-for="ArchivoLogo" type="file" class="form-control" accept=".png,.jpg,.jpeg" /><span asp-validation-for="ArchivoLogo" class="text-danger"></span></div>

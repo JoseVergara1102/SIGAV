@@ -49,14 +49,14 @@ BEGIN
  END;
  IF @Vista IN(N'Maestros',N'Maestro')
  BEGIN
-  IF @Tipo NOT IN(N'Articulo',N'Bodega',N'Proveedor',N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo') THROW 51203,N'Catálogo inválido.',1;
+  IF @Tipo NOT IN(N'Articulo',N'Bodega',N'Proveedor',N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo',N'MotivoNota') THROW 51203,N'Catálogo inválido.',1;
   IF @Tipo=N'Articulo'
    SELECT a.*,u.Nombre Unidad,c.Nombre Categoria,ISNULL(s.Cantidad,0) Existencia,ISNULL(s.Valor,0) Valor FROM dbo.IvArticulo a JOIN dbo.IvCatalogo u ON u.Id=a.UnidadId JOIN dbo.IvCatalogo c ON c.Id=a.CategoriaId OUTER APPLY(SELECT SUM(Cantidad) Cantidad,SUM(Valor) Valor FROM dbo.IvSaldo WHERE ArticuloId=a.Id)s WHERE (@Vista=N'Maestros' OR a.Id=@Id) AND (@Q IS NULL OR a.Codigo LIKE N'%'+@Q+N'%' OR a.Nombre LIKE N'%'+@Q+N'%' OR a.CodigoBarras LIKE N'%'+@Q+N'%' OR a.Cum LIKE N'%'+@Q+N'%' OR a.CodigoReferencia LIKE N'%'+@Q+N'%') AND (@Estado IS NULL OR a.Activo=CASE WHEN @Estado=N'activo' THEN 1 ELSE 0 END) ORDER BY a.Nombre OFFSET @Salto ROWS FETCH NEXT @Tam ROWS ONLY;
   IF @Tipo=N'Bodega'
    SELECT b.*,s.Nombre Sede,d.Nombre Dependencia FROM dbo.IvBodega b LEFT JOIN SigavSeguridad.dbo.Sedes s ON s.Id=b.SedeId LEFT JOIN SigavSeguridad.dbo.Dependencias d ON d.Id=b.DependenciaId WHERE (@Vista=N'Maestros' OR b.Id=@Id) AND (@Q IS NULL OR b.Codigo LIKE N'%'+@Q+N'%' OR b.Nombre LIKE N'%'+@Q+N'%') AND (@Estado IS NULL OR b.Activo=CASE WHEN @Estado=N'activo' THEN 1 ELSE 0 END) ORDER BY b.Nombre OFFSET @Salto ROWS FETCH NEXT @Tam ROWS ONLY;
   IF @Tipo=N'Proveedor'
    SELECT p.* FROM dbo.IvProveedor p WHERE (@Vista=N'Maestros' OR p.Id=@Id) AND (@Q IS NULL OR p.Identificacion LIKE N'%'+@Q+N'%' OR p.Nombre LIKE N'%'+@Q+N'%') AND (@Estado IS NULL OR p.Activo=CASE WHEN @Estado=N'activo' THEN 1 ELSE 0 END) ORDER BY p.Nombre OFFSET @Salto ROWS FETCH NEXT @Tam ROWS ONLY;
-  IF @Tipo IN(N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo')
+  IF @Tipo IN(N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo',N'MotivoNota')
    SELECT c.* FROM dbo.IvCatalogo c WHERE c.Tipo=@Tipo AND (@Vista=N'Maestros' OR c.Id=@Id) AND (@Q IS NULL OR c.Codigo LIKE N'%'+@Q+N'%' OR c.Nombre LIKE N'%'+@Q+N'%') AND (@Estado IS NULL OR c.Activo=CASE WHEN @Estado=N'activo' THEN 1 ELSE 0 END) ORDER BY c.Nombre OFFSET @Salto ROWS FETCH NEXT @Tam ROWS ONLY;
   SELECT CASE @Tipo
    WHEN N'Articulo' THEN (SELECT COUNT(*) FROM dbo.IvArticulo a WHERE (@Q IS NULL OR Codigo LIKE N'%'+@Q+N'%' OR Nombre LIKE N'%'+@Q+N'%' OR CodigoBarras LIKE N'%'+@Q+N'%' OR Cum LIKE N'%'+@Q+N'%' OR CodigoReferencia LIKE N'%'+@Q+N'%') AND (@Estado IS NULL OR Activo=CASE WHEN @Estado=N'activo' THEN 1 ELSE 0 END))

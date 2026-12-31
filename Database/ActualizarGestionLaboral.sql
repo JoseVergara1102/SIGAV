@@ -21,11 +21,14 @@ CREATE TABLE dbo.ThPrestamo(
  CONSTRAINT CK_ThPrestamo_Estado CHECK(Estado IN(N'Pendiente',N'Aprobada',N'Anulada')));
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.ThPrestamo') AND name=N'IX_ThPrestamo_EmpleadoId_Entidad_Referencia')
 CREATE UNIQUE INDEX IX_ThPrestamo_EmpleadoId_Entidad_Referencia ON dbo.ThPrestamo(EmpleadoId,Entidad,Referencia);
+IF COL_LENGTH(N'dbo.ThPrestamo',N'Frecuencia') IS NULL
+ ALTER TABLE dbo.ThPrestamo ADD ConceptoId int NULL,Frecuencia nvarchar(20) NOT NULL CONSTRAINT DF_ThPrestamo_Frecuencia DEFAULT N'CadaNomina',CONSTRAINT CK_ThPrestamo_Frecuencia CHECK(Frecuencia IN(N'CadaNomina',N'Mensual'));
 IF OBJECT_ID(N'dbo.ThAbonoPrestamo',N'U') IS NULL
 CREATE TABLE dbo.ThAbonoPrestamo(
  Id int IDENTITY PRIMARY KEY,PrestamoId int NOT NULL REFERENCES dbo.ThPrestamo(Id),FechaPago date NOT NULL,Valor decimal(16,2) NOT NULL,
  Referencia nvarchar(80) NOT NULL,Observacion nvarchar(500) NULL,RegistradoPorId int NOT NULL REFERENCES dbo.Usuarios(idCliente),Anulado bit NOT NULL,Version rowversion NOT NULL,
  CONSTRAINT CK_ThAbonoPrestamo_Valor CHECK(Valor>0));
+IF COL_LENGTH(N'dbo.ThAbonoPrestamo',N'DeNomina') IS NULL ALTER TABLE dbo.ThAbonoPrestamo ADD DeNomina bit NOT NULL CONSTRAINT DF_ThAbonoPrestamo_DeNomina DEFAULT 0;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.ThAbonoPrestamo') AND name=N'IX_ThAbonoPrestamo_PrestamoId_Referencia')
 CREATE UNIQUE INDEX IX_ThAbonoPrestamo_PrestamoId_Referencia ON dbo.ThAbonoPrestamo(PrestamoId,Referencia) WHERE Anulado=0;
 IF OBJECT_ID(N'dbo.ThCertificado',N'U') IS NULL

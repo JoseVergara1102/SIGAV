@@ -4,7 +4,7 @@
 @{
     ViewData["Title"] = "Información de Talento Humano";
     var contratos = await Nav.PuedeAsync("nom.contratos", Sigav.Models.Navegacion.AccionPermiso.Editar);
-    string Texto(object valor) => valor is DBNull ? "—" : valor is DateTime fecha ? fecha.ToString("dd/MM/yyyy") : valor is DateTimeOffset hora ? hora.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm") : valor is decimal numero ? numero.ToString("N2") : valor.ToString() ?? "—";
+    string Texto(object valor) => valor is DBNull ? "—" : valor is DateTime fecha ? fecha.ToString("dd/MM/yyyy") : valor is DateTimeOffset hora ? hora.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm") : valor is decimal numero ? numero.ToString("#,0.##") : valor.ToString() ?? "—";
 }
 <div class="page-heading"><div><div class="eyebrow">NÓMINA / PERSONAS Y CONTRATOS</div><h1>Información de Talento Humano</h1><p>Reutiliza los datos del personal y revisa los soportes para preparar la nómina.</p></div><a class="btn btn-outline-primary" asp-controller="Panel" asp-action="Index">Inicio de Nómina</a></div>
 <partial name="_Mensajes" />

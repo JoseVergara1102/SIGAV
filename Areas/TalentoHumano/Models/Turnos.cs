@@ -102,6 +102,10 @@ public class CuadroVista
  /// <summary>Grupo del servicio filtrado. Vacío: se ofrecen todos los turnos.</summary>
  public int? GrupoServicio=>Area==null?null:Servicios.FirstOrDefault(s=>s.Nombre==Area)?.GrupoId;
  public List<FilaCuadro> Filas{get;set;}=[];
+ /// <summary>Quiénes se muestran: «con» turnos en el periodo, «sin» turnos o «todos». Vacío: la pantalla no ofrece el filtro.</summary>
+ public string? Mostrar{get;set;}
+ /// <summary>Totales con los demás filtros aplicados, sin importar a quiénes se muestra.</summary>
+ public int ConTurnos{get;set;}public int Personas{get;set;}
  public ThTipoTurno Tipo(ThTurno t)
  {
   if(t.TipoTurnoId!=null&&Tipos.FirstOrDefault(x=>x.Id==t.TipoTurnoId) is{ } propio)return propio;
@@ -119,7 +123,7 @@ public class PatronEntrada
 }
 public class CopiaEntrada{public List<int> Empleados{get;set;}=[];public string Vista{get;set;}="mes";public DateOnly Fecha{get;set;}}
 public record ResultadoTurnos(int Creados,int Quitados,List<string> Omitidos);
-public class ContratoHoras{public int ContratoId{get;set;}public decimal Salario{get;set;}public decimal HorasMes{get;set;}public string TipoSalario{get;set;}="";public decimal ValorHora=>HorasMes>0?Salario/HorasMes:0;}
+public class ContratoHoras{public int ContratoId{get;set;}public decimal Salario{get;set;}public decimal HorasMes{get;set;}public string TipoSalario{get;set;}="";public int EmpresaId{get;set;}public int GrupoId{get;set;}public string Periodicidad{get;set;}="";public decimal ValorHora=>HorasMes>0?Salario/HorasMes:0;}
 public class PeriodoHoras{public int Id{get;set;}public string Codigo{get;set;}="";public string Nombre{get;set;}="";public string Estado{get;set;}="";}
 /// <summary>Horas de una persona, con su valor por concepto cuando existe contrato y regla de Nómina.</summary>
 public class LiquidacionHoras
@@ -127,10 +131,23 @@ public class LiquidacionHoras
  public FilaCuadro Fila{get;set;}=null!;public ContratoHoras? Contrato{get;set;}
  public decimal?[] Valores{get;set;}=new decimal?[8];public decimal Total=>Valores.Sum(v=>v??0);
  public string Estado{get;set;}="";public string? Motivo{get;set;}public bool Enviable=>Motivo==null;
+ /// <summary>«Pago», «Compensatorio» o nulo si nadie ha decidido qué hacer con las horas extras del periodo.</summary>
+ public string? Decision{get;set;}
+ /// <summary>Hubo una decisión y se revirtió: la persona vuelve a estar por decidir.</summary>
+ public bool Revertida{get;set;}
+ public int DecisionId{get;set;}public byte[]? DecisionVersion{get;set;}
+ /// <summary>Horas que tenía la persona al decidir, en el orden de los conceptos 4 a 7.</summary>
+ public decimal[]? Decididas{get;set;}
+ public bool PorDecidir=>Enviable&&Fila.Horas.Extras>0&&Decision==null;
+ public bool CambiaronExtras=>Decididas!=null&&Enumerable.Range(4,4).Any(i=>Decididas[i-4]!=Fila.Horas.Horas(i));
+ /// <summary>Horas que deben ir en la nómina: los recargos siempre; las extras, solo si se decidió pagarlas.</summary>
+ public decimal ANomina(int concepto)=>concepto<4||Decision=="Pago"?Fila.Horas.Horas(concepto):0;
 }
 public class HorasVista
 {
  public CuadroVista Cuadro{get;set;}=null!;public List<LiquidacionHoras> Filas{get;set;}=[];public List<PeriodoHoras> Periodos{get;set;}=[];
+ /// <summary>Lo que hoy tiene la nómina por persona y concepto, enviado desde el cuadro.</summary>
+ public Dictionary<(int Empleado,string Codigo),decimal> EnNomina{get;set;}=[];
  public bool ConValores{get;set;}public bool PuedeEnviar{get;set;}public bool SinReglas{get;set;}public string Huella{get;set;}="";
 }
 public class TiposTurnoVista{public List<ThGrupoTurno> Grupos{get;set;}=[];public List<ThTipoTurno> Tipos{get;set;}=[];public ThReglaTurno Regla{get;set;}=new();}

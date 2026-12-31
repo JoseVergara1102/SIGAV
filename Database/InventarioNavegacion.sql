@@ -24,6 +24,8 @@ INSERT @Modulos VALUES
 (N'inv.presupuesto',N'Control del presupuesto',N'Presupuesto',N'sliders-horizontal',22,N'Cupos mensuales por bodega con control de compromisos y ejecución real.'),
 (N'inv.proveedores',N'Evaluación de proveedores',N'EvaluacionProveedores',N'badge-check',25,N'Calificaciones documentadas de calidad, cumplimiento, documentación, servicio y precio.'),
 (N'inv.proyeccion',N'Planeación de abastecimiento',N'Proyeccion',N'chart-no-axes-combined',51,N'Consumo promedio, sugerido de pedido, riesgo de vencimiento, existencias detenidas y valor del inventario.'),
+(N'inv.historico',N'Historial de compras',N'Historico',N'history',18,N'Órdenes, facturas, remisiones y devoluciones anteriores, con su clonación.'),
+(N'inv.notas',N'Notas a proveedor',N'Notas',N'arrow-up-right',24,N'Mercancía devuelta o dañada y ajustes de valor, aunque la factura ya esté pagada.'),
 (N'inv.guia',N'Guía de inventario',N'Guia',N'folder',80,N'Flujos operativos y reglas del módulo.');
 INSERT dbo.NavModulos(Codigo,Nombre,PadreId,Icono,Orden,Implementado,Activo,Visible,Descripcion,Area,Controlador,Accion)
 SELECT m.Codigo,m.Nombre,@Raiz,m.Icono,m.Orden,1,1,1,m.Descripcion,N'Inventario',m.Controlador,N'Index' FROM @Modulos m WHERE NOT EXISTS(SELECT 1 FROM dbo.NavModulos WHERE Codigo=m.Codigo);

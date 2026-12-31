@@ -91,8 +91,8 @@ try
         Check(response.StatusCode == HttpStatusCode.Redirect && (await admin.GetAsync(response.Headers.Location)).StatusCode == HttpStatusCode.OK, "Acceso al módulo existente: " + codigo);
     }
     var cfg = await db.Modulos.SingleAsync(m => m.Codigo == "cfg");
-    var sistemas = await db.Modulos.SingleAsync(m => m.Codigo == "af.sistemas");
-    Check(cfg.PadreId == sistemas.Id, "Configuraciones pertenece a Activo Fijo / Sistemas");
+    var activoFijo = await db.Modulos.SingleAsync(m => m.Codigo == "af");
+    Check(cfg.PadreId == activoFijo.Id, "Configuración está al nivel de Sistemas, Mantenimiento y Biomédica");
     var respuestaConfiguracion = await admin.GetAsync("/Configuracion/Usuarios");
     var configuracion = await respuestaConfiguracion.Content.ReadAsStringAsync();
     Check(respuestaConfiguracion.StatusCode == HttpStatusCode.OK, "Configuraciones responde correctamente: " + (respuestaConfiguracion.StatusCode == HttpStatusCode.OK ? "OK" : configuracion[..Math.Min(2500, configuracion.Length)]));

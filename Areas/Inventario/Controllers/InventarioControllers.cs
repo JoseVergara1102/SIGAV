@@ -21,6 +21,12 @@ public abstract class InventarioController(InventarioService service,ILogger log
   catch(Exception ex)when(ErroresDatos.EsError(ex)){logger.LogError(ex,"No se pudo completar una operación de Inventario.");ModelState.AddModelError("","No fue posible completar la operación. Consulta el documento antes de volver a intentarlo.");}
   return false;
  }
+ protected FileContentResult Csv(DataTable table,string nombre)
+ {
+  static string Celda(string value,bool proteger=true){if(proteger&&(value.TrimStart().StartsWith('=')||value.TrimStart().StartsWith('+')||value.TrimStart().StartsWith('-')||value.TrimStart().StartsWith('@')))value="'"+value;return "\""+value.Replace("\"","\"\"")+"\"";}
+  var text=new StringBuilder();text.AppendLine(string.Join(';',table.Columns.Cast<DataColumn>().Select(c=>Celda(c.ColumnName))));foreach(DataRow r in table.Rows)text.AppendLine(string.Join(';',table.Columns.Cast<DataColumn>().Select(c=>Celda(r.S(c.ColumnName),c.DataType==typeof(string)))));
+  return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(text.ToString())).ToArray(),"text/csv; charset=utf-8",$"Inventario-{nombre}-{DateTime.Now:yyyyMMdd}.csv");
+ }
  protected void Mensaje(string texto)=>TempData["Mensaje"]=texto;
  protected void ErrorAccion()=>TempData["Error"]=string.Join(" ",ModelState.Values.SelectMany(v=>v.Errors).Select(e=>e.ErrorMessage));
  protected async Task<ListaIv> Lista(string vista,string titulo,string descripcion,string? tipo,string? q,string? estado,int pagina,int? bodega=null,int? articulo=null,DateOnly? desde=null,DateOnly? hasta=null)
@@ -41,7 +47,7 @@ public class PanelController(InventarioService s,ILogger<PanelController> l):Inv
 [Modulo("inv.catalogos")]
 public class CatalogosController(InventarioService s,ILogger<CatalogosController> l):InventarioController(s,l)
 {
- [HttpGet]public async Task<IActionResult> Detalle(int id){var ds=await S.Seguimiento("Articulo",id:id);if(ds.Tables[0].Rows.Count==0)return NotFound();var consignado=(await S.Abastecimiento("ConsignacionArticulo",articuloId:id)).Tables[0].Copy();consignado.TableName="Consignacion";ds.Tables.Add(consignado);return View(new DetalleIv{Datos=ds});}
+ [HttpGet]public async Task<IActionResult> Detalle(int id){var ds=await S.Seguimiento("Articulo",id:id);if(ds.Tables[0].Rows.Count==0)return NotFound();var consignado=(await S.Abastecimiento("ConsignacionArticulo",articuloId:id)).Tables[0].Copy();consignado.TableName="Consignacion";ds.Tables.Add(consignado);ViewData["Historico"]=await S.Historico("Articulo",id);return View(new DetalleIv{Datos=ds});}
  [HttpGet]public async Task<IActionResult> Precios(string? q=null,int pagina=1)=>View(await Lista("Precios","Precios de referencia","Referencias conservadas por artículo, fabricante y proveedor. Su fecha de captura no determina vigencia comercial.",null,q,null,pagina));
  [HttpGet]public async Task<IActionResult> Index(string tipo="Articulo",string? q=null,string? estado=null,int pagina=1)
  {if(!Iv.Maestros.ContainsKey(tipo))return NotFound();return View(await Lista("Maestros",Iv.Maestros[tipo],"Datos de referencia para compras, almacenamiento y consumo.",tipo,q,estado,pagina));}
@@ -131,8 +137,7 @@ public partial class ExistenciasController(InventarioService s,ILogger<Existenci
  [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> Exportar(string vista="Existencias",string? q=null,int? bodegaId=null,int? articuloId=null,string? estado=null,DateOnly? desde=null,DateOnly? hasta=null)
  {
   if(vista is not ("Existencias" or "Kardex"))return BadRequest();var ds=await S.Consultar(vista,q:q,estado:estado,bodegaId:bodegaId,articuloId:articuloId,desde:desde,hasta:hasta,exportar:true);if(ds.Tables[1].Rows[0].I("Total")>50000)return BadRequest("Filtra el reporte a un máximo de 50.000 filas.");
-  static string Celda(string value,bool proteger=true){if(proteger&&(value.TrimStart().StartsWith('=')||value.TrimStart().StartsWith('+')||value.TrimStart().StartsWith('-')||value.TrimStart().StartsWith('@')))value="'"+value;return "\""+value.Replace("\"","\"\"")+"\"";}
-  var table=ds.Tables[0];var text=new StringBuilder();text.AppendLine(string.Join(';',table.Columns.Cast<DataColumn>().Select(c=>Celda(c.ColumnName))));foreach(DataRow r in table.Rows)text.AppendLine(string.Join(';',table.Columns.Cast<DataColumn>().Select(c=>Celda(r.S(c.ColumnName),c.DataType==typeof(string)))));return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(text.ToString())).ToArray(),"text/csv; charset=utf-8",$"Inventario-{vista}-{DateTime.Now:yyyyMMdd}.csv");
+  return Csv(ds.Tables[0],vista);
  }
 }
 
@@ -154,7 +159,11 @@ public class ConteosController(InventarioService s,ILogger<ConteosController> l)
  [HttpPost,Permiso(AccionPermiso.Anular)]public async Task<IActionResult> Anular(int id,string? version){if(await Intentar(async()=>{await S.Conteo("Anular",id,version);}))Mensaje("Conteo anulado.");else ErrorAccion();return RedirectToAction(nameof(Detalle),new{id});}
 }
 [Modulo("inv.auditoria")]
-public class AuditoriaController(InventarioService s,ILogger<AuditoriaController> l):InventarioController(s,l){[HttpGet]public async Task<IActionResult> Index(string? q=null,int pagina=1)=>View(await Lista("Auditoria","Auditoría de inventario","Quién registró, aprobó, anuló o revirtió cada operación.",null,q,null,pagina));}
+public class AuditoriaController(InventarioService s,ILogger<AuditoriaController> l):InventarioController(s,l){[HttpGet]public async Task<IActionResult> Index(string? q=null,int pagina=1)=>View(await Lista("Auditoria","Auditoría de inventario","Quién registró, aprobó, anuló o revirtió cada operación.",null,q,null,pagina));
+ [HttpGet]public async Task<IActionResult> Errores(string? q=null,string? tipo=null,string? estado=null,DateOnly? desde=null,DateOnly? hasta=null,int pagina=1)
+ {if(q?.Length>150||desde>hasta||tipo is not(null or "" or "Sistema" or "Validación")||estado is not(null or "" or "pendiente" or "revisado"))return BadRequest();return View(new GestionListadoIv{Vista="Errores",Titulo="Errores de los procesos",Datos=await S.Errores(q,tipo,estado,desde,hasta,pagina),Q=q,Tipo=tipo,Estado=estado,Desde=desde,Hasta=hasta,Pagina=Math.Max(1,pagina)});}
+ [HttpPost,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Revisar(long id,string? solucion){if(await Intentar(async()=>await S.RevisarError(id,solucion)))Mensaje("Error marcado como atendido.");else ErrorAccion();return RedirectToAction(nameof(Errores));}
+}
 [Modulo("inv.movimientos")]
 public class BusquedaController(InventarioService s,ILogger<BusquedaController> l):InventarioController(s,l)
 {

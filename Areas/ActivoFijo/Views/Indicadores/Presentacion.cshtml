@@ -1,0 +1,17 @@
+@model TableroIndicadoresVista
+@{Layout=null;var r=Model.Reporte!;var total=Model.Indicadores.Count+3;var n=1;var delMes=Model.Indicadores.Select(i=>i.En(Model.Mes)).Where(d=>d?.Cumple!=null).ToList();}
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Indicadores de Sistemas · @Model.NombreMes @Model.Anio</title><link rel="stylesheet" href="~/css/indicadores-sistemas.css" asp-append-version="true"/></head>
+<body class="ti-presentacion" data-ti-presentacion>
+<main>
+<section class="ti-diapositiva ti-portada" data-ti-hoja>@if(!string.IsNullOrEmpty(r.Institucion.Logo)){<img src="@Url.Content(r.Institucion.Logo)" alt="Logo de @r.Institucion.Nombre"/>}<p>@r.Institucion.Nombre</p><h1>Indicadores de Sistemas</h1><h2>@Model.NombreMes de @Model.Anio</h2>@if(!string.IsNullOrWhiteSpace(r.Institucion.Lema)){<p class="ti-nota">@r.Institucion.Lema</p>}</section>
+<section class="ti-diapositiva" data-ti-hoja hidden><header><h1>@delMes.Count(d=>d!.Cumple==true) de @delMes.Count indicadores con casos cumplen la meta</h1><p>@(++n) de @total</p></header><div class="ti-tarjetas">@foreach(var i in Model.Indicadores){var d=i.En(Model.Mes);<div class="ti-tarjeta"><span>@i.Nombre</span><strong>@(d==null?"—":i.Valor(d.Resultado))</strong><small>Meta: @i.TextoMeta(d?.Meta).ToLower()</small><partial name="_Estado.cshtml" model="d"/></div>}</div></section>
+@foreach(var i in Model.Indicadores)
+{
+ var d=i.En(Model.Mes);var plan=Model.Acciones.Where(a=>a.IndicadorId==i.Id&&a.Ejecutada==null).Take(3).ToList();
+ <section class="ti-diapositiva" data-ti-hoja hidden><header><h1>@i.Nombre</h1><p>@(++n) de @total</p></header><div class="ti-dos"><div><partial name="_Grafica.cshtml" model="(i,Model.Mes)"/><partial name="_Leyenda.cshtml"/></div><aside><strong class="ti-grande">@(d==null?"—":i.Valor(d.Resultado))</strong><partial name="_Estado.cshtml" model="d"/>@if(d!=null){<p>@d.Numerador.ToString("0.##") @(i.EsPorcentaje?"de":"÷") @d.Denominador.ToString("0.##"). @i.Numerador, sobre @i.Denominador.ToLower().</p>}
+ @if(!string.IsNullOrEmpty(d?.Analisis)){<h2>Análisis</h2><p class="ti-texto">@d.Analisis</p>}@if(plan.Count>0){<h2>Plan de acción</h2><ul>@foreach(var a in plan){<li>@a.Que <small>@a.Quien, @a.Programada?.ToString("dd/MM/yyyy")</small></li>}</ul>}</aside></div></section>
+}
+<section class="ti-diapositiva" data-ti-hoja hidden><header><h1>Resultados de @Model.Anio</h1><p>@(++n) de @total</p></header><partial name="_Matriz.cshtml"/></section>
+</main>
+<nav class="ti-control" aria-label="Control de la presentación"><button type="button" data-ti-ir="-1">Anterior</button><span data-ti-posicion aria-live="polite">1 de @total</span><button type="button" data-ti-ir="1">Siguiente</button><button type="button" data-ti-completa>Pantalla completa</button><a asp-action="Index" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes">Salir</a></nav>
+<script src="~/js/indicadores-sistemas.js" asp-append-version="true"></script></body></html>

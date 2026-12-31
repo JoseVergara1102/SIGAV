@@ -55,6 +55,7 @@ public class RolesController(SigavSeguridadContext db, ILogger<RolesController> 
         entrada.nombre=entrada.nombre?.Trim()??"";
         if(rol.nombre!=nombreOriginal||rol.estado!=estadoOriginal)ModelState.AddModelError("","El rol cambió. Recarga la página.");
         if(rol.nombre=="Administrador"&&(entrada.nombre!=rol.nombre||!entrada.estado))ModelState.AddModelError("","El rol Administrador debe conservar su nombre y permanecer activo para mantener la administración del sistema.");
+        if(rol.nombre==RolUnico.Director&&(entrada.nombre!=rol.nombre||!entrada.estado))ModelState.AddModelError("","El rol Director de Proyecto recibe los indicadores de Sistemas: conserva su nombre y permanece activo.");
         if(await db.Roles.AnyAsync(r=>r.idRol!=entrada.idRol&&r.nombre==entrada.nombre))ModelState.AddModelError("nombre","Ya existe un rol con ese nombre.");
         if(!ModelState.IsValid)return View(entrada);
         try{rol.nombre=entrada.nombre;rol.estado=entrada.estado;await db.SaveChangesAsync();await tx.CommitAsync();TempData["Mensaje"]="Rol actualizado.";return RedirectToAction(nameof(Index));}
@@ -65,7 +66,7 @@ public class RolesController(SigavSeguridadContext db, ILogger<RolesController> 
     {
         var rol=await db.Roles.AsNoTracking().SingleOrDefaultAsync(r=>r.idRol==id);if(rol==null)return NotFound();
         ViewBag.Usuarios=await db.Usuarios.CountAsync(u=>u.idRol==id);
-        ViewBag.Roles=await db.Roles.AsNoTracking().Where(r=>r.idRol!=id&&r.estado&&r.nombre!="Administrador").OrderBy(r=>r.nombre).ToListAsync();return View(rol);
+        ViewBag.Roles=await db.Roles.AsNoTracking().Where(r=>r.idRol!=id&&r.estado&&r.nombre!="Administrador"&&r.nombre!=RolUnico.Director).OrderBy(r=>r.nombre).ToListAsync();return View(rol);
     }
     [HttpPost, ActionName("Eliminar"), Authorize(Roles="Administrador"),Permiso(AccionPermiso.Eliminar)]
     public async Task<IActionResult> EliminarConfirmado(int id,string nombreOriginal,int? reemplazoId)
@@ -73,9 +74,10 @@ public class RolesController(SigavSeguridadContext db, ILogger<RolesController> 
         await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var rol=await db.Roles.SingleOrDefaultAsync(r=>r.idRol==id);if(rol==null)return NotFound();
         if(rol.nombre=="Administrador"){TempData["Error"]="El rol Administrador es necesario para administrar el sistema y no se puede eliminar.";return RedirectToAction(nameof(Index));}
+        if(rol.nombre==RolUnico.Director){TempData["Error"]="El rol Director de Proyecto recibe los indicadores de Sistemas y no se puede eliminar.";return RedirectToAction(nameof(Index));}
         if(rol.nombre!=nombreOriginal){TempData["Error"]="El rol cambió. Revisa el registro antes de eliminarlo.";return RedirectToAction(nameof(Eliminar),new{id});}
         var usuarios=await db.Usuarios.Where(u=>u.idRol==id).ToListAsync();
-        if(usuarios.Count>0){if(!await db.Roles.AnyAsync(r=>r.idRol==reemplazoId&&r.idRol!=id&&r.estado&&r.nombre!="Administrador")){TempData["Error"]="Selecciona el rol activo que recibirán los usuarios antes de eliminar este rol.";return RedirectToAction(nameof(Eliminar),new{id});}foreach(var u in usuarios)u.idRol=reemplazoId!.Value;}
+        if(usuarios.Count>0){if(!await db.Roles.AnyAsync(r=>r.idRol==reemplazoId&&r.idRol!=id&&r.estado&&r.nombre!="Administrador"&&r.nombre!=RolUnico.Director)){TempData["Error"]="Selecciona el rol activo que recibirán los usuarios antes de eliminar este rol.";return RedirectToAction(nameof(Eliminar),new{id});}foreach(var u in usuarios)u.idRol=reemplazoId!.Value;}
         db.Permisos.RemoveRange(await db.Permisos.Where(p=>p.RolId==id).ToListAsync());db.TkRolesAreas.RemoveRange(await db.TkRolesAreas.Where(p=>p.RolId==id).ToListAsync());db.TkPoliticasRol.RemoveRange(await db.TkPoliticasRol.Where(p=>p.RolId==id).ToListAsync());db.Roles.Remove(rol);
         try{await db.SaveChangesAsync();await tx.CommitAsync();TempData["Mensaje"]="Rol eliminado. Los usuarios se conservaron con el rol seleccionado.";}
         catch(Exception ex)when(ErroresDatos.EsError(ex)){logger.LogError(ex,"Eliminar rol");TempData["Error"]="No se pudo eliminar el rol. Revisa sus relaciones.";}

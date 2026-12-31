@@ -27,7 +27,7 @@
   }
   // Controles simples de un contenedor; null si hay algo que no conviene mover.
   function controlsOf(container) {
-    if (container.querySelector('select,textarea,details,.dropdown,input:not([type=hidden])')) return null;
+    if (container.querySelector('[data-sin-menu],select,textarea,details,.dropdown,input:not([type=hidden])')) return null;
     const controls = [...container.querySelectorAll('.btn')].map(button => button.closest('form') && container.contains(button.closest('form')) ? button.closest('form') : button);
     if (new Set(controls).size !== controls.length) return null;
     return controls;
@@ -38,8 +38,19 @@
       const controls = controlsOf(cell);
       if (!controls || controls.length < 3) continue;
       const wrap = document.createElement('div'); wrap.className = 'row-actions';
-      const [first, ...rest] = controls;
-      wrap.append(first, menu(rest, 'Más'));
+      // Las acciones marcadas con data-visible quedan a la vista; sin ellas, la primera.
+      const marked = controls.filter(c => c.matches('[data-visible]')), shown = marked.length ? marked : controls.slice(0, 1);
+      const rest = controls.filter(c => !shown.includes(c));
+      wrap.append(...shown);
+      if (rest.length) {
+        const more = menu(rest, 'Más'), icon = shown.find(c => c.matches('.nm-icono'))?.querySelector('svg');
+        if (icon) {
+          const toggle = more.firstChild, svg = icon.cloneNode(true), use = svg.querySelector('use');
+          use.setAttribute('href', use.getAttribute('href').replace(/#.*$/, '#ellipsis'));
+          toggle.className = 'btn nm-icono'; toggle.setAttribute('aria-label', 'Más acciones'); toggle.dataset.consejo = 'Más acciones'; toggle.replaceChildren(svg);
+        }
+        wrap.append(more);
+      }
       for (const child of [...cell.children]) if (!child.textContent.trim() && !child.querySelector('img,svg,input')) child.remove();
       cell.append(wrap);
     }

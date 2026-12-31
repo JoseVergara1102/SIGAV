@@ -1,0 +1,16 @@
+@model RecalculoVista
+@using System.Data
+@{var p=Model.Datos.Tables[0].Rows[0];var estado=p["EstadoLiquidacion"] as string;var posteriores=p["Posteriores"] as string;var firme=estado is "Aprobada" or "Cerrada";var pagos=(bool)p["ConPagos"];var manuales=(int)p["BasesManuales"];var calculada=estado!=null;}
+<div class="modal-header"><div><h2 class="modal-title fs-5" id="fichaRapidaTitulo">Recalcular @p["Codigo"]</h2><p class="ficha-subtitulo">@(((DateTime)p["Inicio"]).ToString("dd/MM/yyyy")) — @(((DateTime)p["Fin"]).ToString("dd/MM/yyyy")) @if(calculada){<span class="ficha-estado @(firme?"es-vigente":"")">@estado</span>}</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<div class="modal-body">
+@if(pagos){<div class="alert alert-warning">Esta nómina tiene pagos preparados o realizados. Anúlalos primero en Pagos de nómina.</div>}else{
+<p>Vuelve a leer contratos, novedades, ausencias y vacaciones, y calcula de nuevo. La versión actual queda guardada en el historial.</p>
+@if(firme){<div class="alert alert-info">Está @estado!.ToLower(): se reversan su asiento y sus saldos. El nuevo resultado queda <strong>Calculado</strong> y debes revisarlo y aprobarlo otra vez.</div>}
+@if(posteriores!=null){<div class="alert alert-info">También se recalcula @posteriores, porque ajusta el mismo mes.</div>}
+@if(manuales>0){<div class="alert alert-warning">@manuales @(manuales==1?"base ajustada":"bases ajustadas") a mano se reemplazarán por la propuesta automática. Si quieres conservarlas, usa «Solo reabrir».</div>}
+}
+<section class="ficha-grupo"><h3>Ausencias, vacaciones y turnos</h3><partial name="_AlineacionTalento" model="Model"/></section>
+@if(!pagos){<form asp-action="Recalcular" method="post" id="form-recalcular"><input type="hidden" name="periodoId" value="@p["Id"]"/><input type="hidden" name="version" value="@Convert.ToBase64String((byte[])p["Version"])"/><input type="hidden" name="solicitud" value="@Guid.NewGuid()"/>
+@if(Model.Turnos is {Personas:>0} t){<div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="rc-turnos" name="turnos" value="@t.Huella" checked/><label class="form-check-label" for="rc-turnos">Incluir las horas del cuadro de turnos</label><p class="small text-muted mb-0">Recargos nocturnos, dominicales y horas extra de @t.Personas @(t.Personas==1?"colaborador":"colaboradores").</p></div>}
+<label class="form-label" for="rc-motivo">Motivo</label><input class="form-control" id="rc-motivo" name="motivo" maxlength="1000" required placeholder="Ejemplo: faltaba una incapacidad"/></form>}</div>
+<div class="modal-footer">@if(!pagos){if(calculada){<button type="submit" form="form-recalcular" name="soloReabrir" value="true" class="btn btn-outline-primary me-auto">Solo reabrir</button>}<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" form="form-recalcular" class="btn btn-primary">Recalcular</button>}else{<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>}</div>

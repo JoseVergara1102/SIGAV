@@ -15,4 +15,5 @@
 @if(estado=="Aplicado"&&tipo is not ("Reversion" or "Conteo")){
 <details class="iv-reversal"><summary>Revertir documento</summary><form asp-action="Revertir" method="post" data-confirm="¿Revertir este documento mediante movimientos contrarios? Se conservará su historial."><input name="id" value="@id" type="hidden"/><input name="version" value="@h.Version()" type="hidden"/><label for="motivoRevertir">Motivo de reversión</label><textarea id="motivoRevertir" name="motivo" class="form-control" required maxlength="500" rows="3"></textarea><button class="btn btn-outline-danger">Confirmar reversión</button></form></details>
 }
+@if(estado=="Aplicado"&&tipo=="Entrada"){<a asp-controller="Notas" asp-action="Registrar" asp-route-origen="SIGAV" asp-route-compraId="@id" class="btn btn-outline-primary">Registrar nota a proveedor</a>}
 <button type="button" class="btn btn-outline-secondary" data-iv-print>Imprimir documento</button><a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a></aside></div>

@@ -31,7 +31,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     await send('Page.navigate', { url: base + route });
     for (let n = 0; n < 120; n++) {
       await sleep(150);
-      if (await evaluate(`return location.pathname === ${JSON.stringify(route.split('?')[0])} && document.readyState === 'complete' && !!document.querySelector('.nm-workflow');`)) return;
+      if (await evaluate(`return location.pathname === ${JSON.stringify(route.split('?')[0])} && document.readyState === 'complete' && !!document.querySelector('#institutionalMenu');`)) return;
     }
     throw new Error('No cargó ' + route);
   }

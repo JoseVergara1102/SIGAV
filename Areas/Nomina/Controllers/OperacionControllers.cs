@@ -1,4 +1,6 @@
+using System.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using Sigav.Areas.Nomina.Models;
 using Sigav.Data;
@@ -8,13 +10,61 @@ using Sigav.Services.Nomina;
 namespace Sigav.Areas.Nomina.Controllers;
 
 [Modulo("nom.periodos")]
-public class PeriodosController(SigavNominaContext db,NominaService s,ILogger<PeriodosController> l):BaseNominaController<NmPeriodo>(db,s,l)
+public class PeriodosController(SigavNominaContext db,NominaService s,NominaSp sql,ILogger<PeriodosController> l):BaseNominaController<NmPeriodo>(db,s,l)
 {
     protected override string Titulo=>"Periodos de nómina";protected override string Descripcion=>"Prepara el calendario y abre la captura de novedades. Bloquear la captura no equivale a liquidar ni a pagar la nómina.";
     protected override string[] Columnas=>["Código","Periodo","Empresa","Fechas","Pago previsto","Estado"];
     protected override IQueryable<NmPeriodo> Consulta(string? q,string? tipo)=>Db.Periodos.AsNoTracking().Include(x=>x.Empresa).Where(x=>q==null||x.Codigo.Contains(q)||x.Nombre.Contains(q)||x.Empresa.Nombre.Contains(q));
     protected override FilaNm Fila(NmPeriodo x)=>new(x.Id,[x.Codigo,x.Nombre,x.Empresa.Nombre,x.Inicio.ToString("dd/MM/yyyy")+" · "+x.Fin.ToString("dd/MM/yyyy"),x.Pago.ToString("dd/MM/yyyy"),x.Estado],x.Version,x.Estado);
-    protected override async Task<List<CampoNm>> Campos(NmPeriodo x)=>[await Empresas(),Campo("Codigo","Código"),Campo("Nombre","Nombre"),Elegir("Periodicidad","Periodicidad",CatalogoNomina.Periodicidades),await Catalogo("GrupoId","Grupo de nómina","grupos"),Campo("Inicio","Inicio","date"),Campo("Fin","Fin","date"),Campo("Pago","Fecha prevista de pago","date")];
+    protected override async Task<List<CampoNm>> Campos(NmPeriodo x)
+    {
+        const string seccion="Fechas del periodo";
+        var campos=new List<CampoNm>{(await Empresas()) with{Grupo=seccion},Elegir("Periodicidad","Periodicidad",CatalogoNomina.Periodicidades,seccion),Campo("Inicio","Inicio","date",seccion),Campo("Fin","Fin","date",seccion),Campo("Pago","Fecha prevista de pago","date",seccion)};
+        // El grupo solo se pregunta si la institución los usa.
+        var grupos=await Catalogo("GrupoId","Grupo de nómina (vacío: colaboradores sin grupo)","grupos");if(grupos.Opciones?.Count>0)campos.Add(grupos with{Grupo=seccion});
+        return campos;
+    }
+    // El código y el nombre los asigna la base según las fechas; nunca se escriben a mano.
+    public override void OnActionExecuting(ActionExecutingContext contexto)
+    {
+        base.OnActionExecuting(contexto);
+        if(!contexto.ActionArguments.TryGetValue("x",out var dato)||dato is not NmPeriodo periodo)return;
+        periodo.Codigo=periodo.Nombre="";ModelState.Remove(nameof(NmPeriodo.Codigo));ModelState.Remove(nameof(NmPeriodo.Nombre));
+    }
+    private static Microsoft.Data.SqlClient.SqlParameter[] Datos(int empresaId,DateOnly mes,int parte)=>[NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,mes.Year),NominaSp.P("@Mes",SqlDbType.Int,mes.Month),NominaSp.P("@Parte",SqlDbType.TinyInt,parte)];
+    /// <summary>Apertura rápida: con el mes basta; las quincenas, códigos y fechas salen de los contratos.</summary>
+    [HttpGet,Permiso(AccionPermiso.Crear)]
+    public async Task<IActionResult> Abrir(string? mes,int? empresaId,int parte=0)
+    {
+        var empresas=await Db.Empresas.AsNoTracking().Where(e=>e.Activa).OrderBy(e=>e.Nombre).ToListAsync();
+        if(empresas.Count==0)return RedirectToAction("Index","Empresas");
+        var empresa=empresaId??empresas[0].Id;if(!ModelState.IsValid||parte is <0 or >2||empresas.All(e=>e.Id!=empresa))return BadRequest();
+        DateOnly fecha;
+        if(string.IsNullOrWhiteSpace(mes))
+        {
+            // Propone el mes que sigue al último periodo, o el actual si es el primero.
+            var ultimo=await Db.Periodos.Where(p=>p.EmpresaId==empresa).MaxAsync(p=>(DateOnly?)p.Fin);
+            fecha=ultimo?.AddDays(1)??DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5)).DateTime);
+        }
+        else if(!DateOnly.TryParseExact(mes+"-01","yyyy-MM-dd",out fecha)||fecha.Year is <2000 or >2100)return BadRequest();
+        var vista=new AbrirPeriodoVista{Mes=fecha,EmpresaId=empresa,Parte=parte,Empresas=empresas};
+        try{vista.Plan=(await sql.Ejecutar("usp_Nm_CrearCalendarioMes",[..Datos(empresa,fecha,parte),NominaSp.P("@Simular",SqlDbType.Bit,true)])).Tables[0];}
+        catch(ReglaNominaException ex){vista.Aviso=ex.Message;}
+        return View(vista);
+    }
+    [HttpPost,Permiso(AccionPermiso.Crear)]
+    public async Task<IActionResult> Abrir(string mes,int empresaId,int parte,bool abrir)
+    {
+        if(!ModelState.IsValid||parte is <0 or >2||!DateOnly.TryParseExact(mes+"-01","yyyy-MM-dd",out var fecha))return BadRequest();
+        try
+        {
+            var r=(await sql.Ejecutar("usp_Nm_CrearCalendarioMes",[..Datos(empresaId,fecha,parte),NominaSp.P("@Abrir",SqlDbType.Bit,abrir)])).Tables[0].Rows[0];
+            int creados=(int)r["Creados"],abiertos=(int)r["Abiertos"];
+            TempData["Mensaje"]=abiertos>0?abiertos==1?"Periodo abierto. Ya puedes registrar novedades.":$"{abiertos} periodos abiertos. Ya puedes registrar novedades.":creados>0?creados==1?"Periodo creado en borrador.":$"{creados} periodos creados en borrador.":"Los periodos de ese mes ya existían; no se cambió nada.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch(ReglaNominaException ex){TempData["Error"]=ex.Message;return RedirectToAction(nameof(Abrir),new{mes,empresaId,parte});}
+    }
     [HttpPost,Permiso(AccionPermiso.Aprobar)]
     public async Task<IActionResult> Cambiar(int id,string version,string operacion)
     {
@@ -28,10 +78,10 @@ public class PeriodosController(SigavNominaContext db,NominaService s,ILogger<Pe
 [Modulo("nom.novedades")]
 public class NovedadesController(SigavNominaContext db,NominaService s,ILogger<NovedadesController> l):BaseNominaController<NmNovedad>(db,s,l)
 {
-    protected override string Titulo=>"Novedades";protected override string Descripcion=>"Captura cantidades y valores soportados. El cálculo por reglas se ejecuta por separado en Liquidaciones internas.";
+    protected override string Titulo=>"Novedades";protected override string Descripcion=>"Captura cantidades y valores soportados. El cálculo por reglas se ejecuta por separado en Liquidación de nómina.";
     protected override string[] Columnas=>["Periodo","Empleado / contrato","Concepto","Fecha","Cantidad","Valor registrado","Referencia"];
     protected override IQueryable<NmNovedad> Consulta(string? q,string? tipo)=>Db.Novedades.AsNoTracking().Include(x=>x.Periodo).Include(x=>x.Contrato).ThenInclude(c=>c.Empleado).Include(x=>x.Concepto).Where(x=>q==null||x.Referencia.Contains(q)||x.Contrato.Empleado.Identificacion.Contains(q)||x.Contrato.Empleado.Nombres.Contains(q)||x.Contrato.Empleado.Apellidos.Contains(q)||x.Periodo.Codigo.Contains(q));
-    protected override FilaNm Fila(NmNovedad x)=>new(x.Id,[x.Periodo.Codigo,x.Contrato.Empleado.NombreCompleto+" · "+x.Contrato.Numero,x.Concepto.Nombre,x.Fecha.ToString("dd/MM/yyyy"),x.Cantidad.ToString("N4"),x.Valor.ToString("N2"),x.Referencia],x.Version);
+    protected override FilaNm Fila(NmNovedad x)=>new(x.Id,[x.Periodo.Codigo,x.Contrato.Empleado.NombreCompleto+" · "+x.Contrato.Numero,x.Concepto.Nombre,x.Fecha.ToString("dd/MM/yyyy"),x.Cantidad.ToString("0.####"),x.Valor.ToString("N0"),x.Referencia],x.Version);
     protected override async Task<List<CampoNm>> Campos(NmNovedad x)=>[
         new("PeriodoId","Periodo abierto","select",(await Db.Periodos.AsNoTracking().OrderByDescending(p=>p.Inicio).ToListAsync()).Select(p=>new OpcionNm(p.Id.ToString(),p.Codigo+" · "+p.Nombre+" ("+p.Estado+")")).ToList()),
         new("ContratoId","Contrato","select",(await Db.Contratos.AsNoTracking().Include(c=>c.Empleado).OrderBy(c=>c.Numero).ToListAsync()).Select(c=>new OpcionNm(c.Id.ToString(),c.Numero+" · "+c.Empleado.NombreCompleto)).ToList()),

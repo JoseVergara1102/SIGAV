@@ -1,0 +1,13 @@
+@model TableroIndicadoresVista
+@{
+ // Tarjetas y análisis del mes. En Dirección de Proyectos los enlaces bajan a la gráfica de la misma página.
+ string? Enlace(IndicadorSistemas i)=>Model.SoloLectura?"#g-"+i.Codigo:Url.Action("Detalle",new{id=i.Id,anio=Model.Anio,mes=Model.Mes});
+}
+<section class="ti-tarjetas ti-kpi" aria-label="Resultados de @Model.NombreMes">
+@foreach(var i in Model.Indicadores){var d=i.En(Model.Mes);var c=i.Cambio(Model.Mes);var y=i.En(30);<a class="ti-tarjeta" href="@Enlace(i)"><span>@i.Nombre</span><strong>@(d==null?"—":i.Valor(d.Resultado))</strong>@if(d==null||d.Resultado!=null){<partial name="_Estado.cshtml" model="d"/>}<small>Meta: @i.TextoMeta(d?.Meta).ToLower()</small>
+ <span class="ti-pie">@if(c!=null){<span class="ti-cambio ti-@c.Value.Clase">@c.Value.Texto</span>}<span>@Model.Anio: <b>@(y==null?"sin datos":i.Valor(y.Resultado))</b></span></span></a>}
+</section>
+
+@if(Model.Indicadores.Any(i=>i.En(Model.Mes)!=null)){<section class="af-card surface-card ti-caja ti-bloque"><h2>Análisis de @Model.NombreMes.ToLower()</h2><div class="ti-analisis-mes">
+@foreach(var i in Model.Indicadores.Where(i=>i.En(Model.Mes)!=null).OrderBy(i=>i.En(Model.Mes)!.Cumple!=false)){var d=i.En(Model.Mes)!;<article><div><a href="@Enlace(i)">@i.Nombre</a><p>@if(d.Resultado!=null){<b>@i.Valor(d.Resultado)</b>} <partial name="_Estado.cshtml" model="d"/></p></div>
+ @if(string.IsNullOrWhiteSpace(d.Analisis)){<p class="@(d.Cumple==false?"ti-pendiente-texto":"ti-vacio")">@(d.Cumple==false?"Falta explicar por qué no se cumplió la meta.":"Sin análisis registrado.")</p>}else{<p class="ti-texto">@d.Analisis</p>}</article>}</div></section>}

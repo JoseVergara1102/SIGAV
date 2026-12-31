@@ -1,0 +1,15 @@
+@model Sigav.Areas.Nomina.Models.VisorComprobantes
+@using Sigav.Models.Navegacion
+@inject Sigav.Services.NavegacionService Nav
+@{ViewData["Title"]=Model.Titulo;var varias=Model.Hojas.Count>1;var modulo=ViewContext.RouteData.Values["controller"]?.ToString()=="Prestaciones"?"nom.prestaciones":"nom.comprobantes";}
+<link rel="stylesheet" href="~/css/nomina-comprobantes.css" asp-append-version="true"/>
+<header class="page-heading nm-page-heading nm-no-print"><div><span class="eyebrow">NÓMINA · COMPROBANTES</span><h1>@Model.Titulo</h1><p>@Model.Subtitulo</p></div>
+<div class="nm-row-actions"><a class="btn btn-outline-secondary" href="@Model.Volver">Volver</a>@if(Model.Mes!=null){<a class="btn btn-outline-primary" href="@Model.Mes">Unificar el mes</a>}@if(Model.Exportar!=null&&await Nav.PuedeAsync(modulo,AccionPermiso.Exportar)){<a class="btn btn-outline-secondary" href="@Model.Exportar">Exportar CSV</a>}</div></header>
+<div class="cp-visor @(varias?"":"es-unico")" data-cp-visor data-listado="manual">
+@if(varias){<aside class="surface-card cp-lista nm-no-print"><label class="visually-hidden" for="cp-buscar">Buscar colaborador</label><input class="form-control" type="search" id="cp-buscar" placeholder="Buscar nombre o cédula" autocomplete="off" data-cp-buscar data-live-search="off"/>
+<p class="cp-cuenta" data-cp-cuenta aria-live="polite">@Model.Hojas.Count colaboradores</p>
+<div class="cp-personas">@foreach(var (h,i) in Model.Hojas.Select((h,i)=>(h,i))){<button type="button" data-cp-ver="@h.Id" aria-pressed="@(i==0?"true":"false")"><span>@h.Nombre<small>@h.Identificacion</small></span><strong>@ComprobantePago.Dinero(h.Neto)</strong></button>}</div></aside>}
+<section class="cp-lienzo"><div class="surface-card cp-acciones nm-no-print">@if(varias){<div class="cp-paso"><button type="button" class="btn btn-outline-secondary" data-cp-paso="-1" aria-label="Comprobante anterior">‹</button><span data-cp-posicion>1 de @Model.Hojas.Count</span><button type="button" class="btn btn-outline-secondary" data-cp-paso="1" aria-label="Comprobante siguiente">›</button></div>}
+<div class="cp-imprimir">@if(varias){<label class="visually-hidden" for="cp-hojas">Comprobantes por hoja al imprimir todos</label><select class="form-select" id="cp-hojas" data-cp-hojas><option value="1">Uno por hoja</option><option value="2">Dos por hoja</option></select><button type="button" class="btn btn-outline-primary" data-cp-imprimir="todos">Imprimir todos (@Model.Hojas.Count)</button>}<button type="button" class="btn btn-primary" data-cp-imprimir="uno">Imprimir o guardar PDF</button></div></div>
+<div class="cp-hojas">@foreach(var (h,i) in Model.Hojas.Select((h,i)=>(h,i))){<article class="cp-hoja" id="cp-@h.Id" data-cp-nombre="@h.Numero @h.Nombre" aria-label="Comprobante de @h.Nombre" hidden="@(i>0)"><partial name="_ComprobantePago" model="h"/></article>}</div></section></div>
+@section Scripts{<script src="~/js/nomina-comprobantes.js" asp-append-version="true"></script>}

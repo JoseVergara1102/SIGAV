@@ -12,7 +12,7 @@
 <p>@tema.Descripcion</p><h3>Antes de comenzar</h3><p>@tema.Detalle.Preparacion</p><h3>Cómo interpretar los campos y conceptos</h3><p>@tema.Detalle.Datos</p><h3>Cómo realizar el proceso</h3><ol>@foreach(var paso in tema.Pasos){<li>@paso</li>}</ol>
 <div class="doc-example"><h3>Ejemplo práctico</h3><p>@tema.Detalle.Ejemplo</p></div><h3>Cómo comprobar que quedó bien</h3><p>@tema.Detalle.Verificacion</p><h3>Errores frecuentes y cómo evitarlos</h3><p>@tema.Detalle.Errores</p><div class="doc-result"><h3>Resultado esperado</h3><p>@tema.Resultado</p></div>
 <h3>Qué debes tener en cuenta</h3><p>@tema.Nota</p>
-@if(!string.IsNullOrEmpty(tema.Modulo)&&await Nav.PuedeAsync(tema.Modulo)){<a asp-controller="@tema.Controlador" asp-action="Index" class="btn btn-sm btn-outline-primary doc-module-link">Abrir módulo relacionado →</a>}
+@if(!string.IsNullOrEmpty(tema.Modulo)&&await Nav.PuedeAsync(tema.Modulo)){<a href="@(tema.Id=="formatos"?Url.Action("Sistemas","Formatos",new{area="TalentoHumano"}):Url.Action("Index",tema.Controlador))" class="btn btn-sm btn-outline-primary doc-module-link">Abrir módulo relacionado →</a>}
 </div></details>}
 </div></div>
 <footer class="af-card mt-3"><strong>Documentación y actualización</strong><p class="mb-0">Esta guía cubre las funciones implementadas del área de Sistemas. Los permisos determinan qué pantallas y acciones puedes utilizar. La impresión incluye los temas de la búsqueda actual; selecciona Ver toda la guía para imprimir el manual completo. Las nuevas funciones requieren actualizar esta documentación junto con su implementación.</p></footer>

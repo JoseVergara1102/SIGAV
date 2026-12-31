@@ -1,0 +1,38 @@
+@model TableroIndicadoresVista
+@{
+ ViewData["Title"]="Registrar indicadores";var futuroMes=TableroIndicadoresVista.Futuro(Model.Anio,Model.Mes);var previa=ViewData["Entrada"] as MesIndicadoresEntrada;var bloqueado=Model.Bloqueado(Model.Mes)||futuroMes;var p=Model.Presentacion(Model.Mes);var n=0;var hoy=ActivoFijoService.Hoy;
+ var co=System.Globalization.CultureInfo.GetCultureInfo("es-CO");string Num(decimal? v)=>v?.ToString("0.##",co)??"";
+ decimal? Sug(string codigo,string dato,string clase="")=>Model.Sugeridos.TryGetValue((codigo,Model.Mes,dato,clase),out var v)?v:null;
+}
+<header class="ti-cabecera"><div><h1>Registrar @Model.NombreMes.ToLower() de @Model.Anio</h1><p>Escribe las cantidades del mes; el resultado se calcula solo. Puedes guardar por partes.</p></div><a class="btn btn-outline-secondary" asp-action="Index" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes">Volver al tablero</a></header>
+<partial name="_Avisos"/>
+<nav class="ti-meses" aria-label="Mes que se registra">@for(var m=1;m<=12;m++){var futuro=Model.Anio*12+m>hoy.Year*12+hoy.Month;if(futuro){<span class="ti-futuro">@TableroIndicadoresVista.Corto(m)</span>}else{<a asp-action="Mes" asp-route-anio="@Model.Anio" asp-route-mes="@m" aria-current="@(m==Model.Mes?"page":null)">@TableroIndicadoresVista.Corto(m)<small>@Model.EstadoMes(m)</small></a>}}</nav>
+@if(p?.Estado=="Devuelto"){<div class="alert alert-warning">Dirección de Proyectos pidió corregir: @p.Observacion</div>}
+@if(futuroMes){<div class="alert alert-info">Este mes se podrá registrar desde el 1 de @Model.NombreMes.ToLower() de @Model.Anio.</div>}
+else if(bloqueado){<div class="alert alert-info">Este mes ya se presentó y no se puede cambiar. Si hay que corregirlo, Dirección de Proyectos debe devolverlo o se elimina la presentación.</div>}
+<form method="post" asp-action="Mes" data-ti-mes><input type="hidden" name="Anio" value="@Model.Anio"/><input type="hidden" name="Mes" value="@Model.Mes"/><fieldset disabled="@bloqueado">
+@foreach(var i in Model.Todos.Where(i=>i.Activo))
+{
+ var d=i.En(Model.Mes);var e=previa?.Filas.FirstOrDefault(f=>f.IndicadorId==i.Id);var k=n++;var id="ti"+i.Codigo;
+ <section class="af-card ti-captura" data-ti-indicador data-porcentaje="@(i.EsPorcentaje?1:0)" data-menor="@(i.MenorEsMejor?1:0)" data-meta="@((d?.Meta??i.Meta).ToString(System.Globalization.CultureInfo.InvariantCulture))">
+  <input type="hidden" name="Filas[@k].IndicadorId" value="@i.Id"/><input type="hidden" name="Filas[@k].Version" value="@(e?.Version??d?.Version)"/>
+  <div class="ti-titulo"><div><h2>@i.Nombre <small>@i.Codigo</small></h2><p class="ti-nota">@i.Objetivo</p></div><output class="ti-salida" aria-live="polite" data-ti-salida>Meta: @i.TextoMeta(d?.Meta).ToLower()</output></div>
+  @if(i.PorEquipos)
+  {
+   <div class="table-responsive"><table class="ti-tabla ti-equipos"><thead><tr><th scope="col">Equipos</th><th scope="col">Programados</th><th scope="col">Realizados</th><th scope="col">Correctivos</th></tr></thead><tbody>
+   @for(var c=0;c<TableroIndicadoresVista.Clases.Length;c++){var clase=TableroIndicadoresVista.Clases[c];var g=e?.Equipos.FirstOrDefault(x=>x.Clase==clase)??d?.Equipos.FirstOrDefault(x=>x.Clase==clase);if(clase==TableroIndicadoresVista.SinClasificar&&g==null)continue;
+    <tr><th scope="row">@clase<input type="hidden" name="Filas[@k].Equipos[@c].Clase" value="@clase"/></th>@foreach(var dato in new[]{"Programados","Realizados","Correctivos"}){var v=dato=="Programados"?g?.Programados:dato=="Realizados"?g?.Realizados:g?.Correctivos;<td><input type="number" min="0" max="99999" step="1" inputmode="numeric" class="form-control" aria-label="@dato, @clase" name="Filas[@k].Equipos[@c].@dato" value="@v" data-ti="@dato" data-sugerido="@Num(Sug(i.Codigo,dato,clase))"/></td>}</tr>}
+   </tbody></table></div>
+  }
+  else
+  {
+   <div class="ti-cantidades"><div><label class="form-label" for="@(id)N">@i.Numerador</label><input id="@(id)N" class="form-control" inputmode="decimal" autocomplete="off" name="Filas[@k].Numerador" value="@(e!=null?e.Numerador:Num(d?.Numerador))" data-ti="num" data-sugerido="@Num(Sug(i.Codigo,"Numerador"))"/></div>
+   <div><label class="form-label" for="@(id)D">@i.Denominador</label><input id="@(id)D" class="form-control" inputmode="numeric" autocomplete="off" name="Filas[@k].Denominador" value="@(e!=null?e.Denominador:Num(d?.Denominador))" data-ti="den" data-sugerido="@Num(Sug(i.Codigo,"Denominador"))"/></div></div>
+  }
+  @if(!bloqueado&&Model.Sugeridos.Keys.Any(s=>s.Codigo==i.Codigo&&s.Mes==Model.Mes)){<button type="button" class="btn btn-sm btn-outline-secondary" data-ti-usar>Usar los datos registrados en Sistemas</button>}
+  <label class="form-label" for="@(id)A">Análisis del mes</label><textarea id="@(id)A" class="form-control" rows="3" maxlength="3000" name="Filas[@k].Analisis" placeholder="Qué pasó en el mes y por qué. Es obligatorio al presentar si no se cumple la meta.">@(e!=null?e.Analisis:d?.Analisis)</textarea>
+ </section>
+}
+@if(!bloqueado){<div class="ti-guardar"><button class="btn btn-primary">Guardar @Model.NombreMes.ToLower()</button></div>}
+</fieldset></form>
+<script src="~/js/indicadores-sistemas.js" asp-append-version="true"></script>

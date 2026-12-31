@@ -74,10 +74,10 @@ BEGIN
  IF @Tipo=N'Compra' BEGIN DECLARE @BodegaPresupuesto int=(SELECT BodegaId FROM dbo.IvOrden WHERE Id=@Id);EXEC dbo.usp_Iv_ValidarPresupuesto @BodegaPresupuesto;END;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,@Tipo,@Id,@Accion,(SELECT o.*,(SELECT d.* FROM dbo.IvOrdenDetalle d WHERE d.OrdenId=o.Id FOR JSON PATH) Items FROM dbo.IvOrden o WHERE o.Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.usp_Iv_GuardarDocumento @UsuarioId int,@Id int=0,@Version binary(8)=NULL,@Datos nvarchar(max),@Items nvarchar(max),@Solicitud uniqueidentifier
+CREATE OR ALTER PROCEDURE dbo.usp_Iv_GuardarDocumento @UsuarioId int,@Id int=0 OUTPUT,@Version binary(8)=NULL,@Datos nvarchar(max),@Items nvarchar(max),@Solicitud uniqueidentifier,@Interno bit=0
 AS
 BEGIN
  SET NOCOUNT ON;SET XACT_ABORT ON;
@@ -115,8 +115,8 @@ BEGIN
  INSERT dbo.IvDocumentoDetalle(DocumentoId,ArticuloId,Lote,Vence,Cantidad,Costo,OrdenDetalleId,ReferenciaDetalleId,LoteDestino,VenceDestino) SELECT @Id,ArticuloId,Lote,Vence,Cantidad,Costo,OrdenDetalleId,ReferenciaDetalleId,LoteDestino,VenceDestino FROM @Lineas;
  UPDATE dbo.IvDocumentoDetalle SET Valor=CONVERT(decimal(24,6),Cantidad*Costo) WHERE DocumentoId=@Id;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'Documento',@Id,N'Guardar',(SELECT d.*,(SELECT i.* FROM dbo.IvDocumentoDetalle i WHERE i.DocumentoId=d.Id FOR JSON PATH) Items FROM dbo.IvDocumento d WHERE d.Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
- COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ COMMIT;IF @Interno=0 SELECT @Id Id;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 -- Asiento interno de existencias: siempre dentro de la transacción de confirmación.
@@ -151,7 +151,7 @@ BEGIN
  UPDATE dbo.IvOrden SET Estado=CASE WHEN @Pendiente=0 THEN N'Completa' WHEN @Recibido>0 THEN N'Parcial' ELSE N'Aprobada' END WHERE Id=@OrdenId;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.usp_Iv_ProcesarDocumento @UsuarioId int,@Id int,@Version binary(8),@Accion nvarchar(20),@Motivo nvarchar(500)=NULL
+CREATE OR ALTER PROCEDURE dbo.usp_Iv_ProcesarDocumento @UsuarioId int,@Id int,@Version binary(8),@Accion nvarchar(20),@Motivo nvarchar(500)=NULL,@Interno bit=0
 AS
 BEGIN
  SET NOCOUNT ON;SET XACT_ABORT ON;
@@ -164,6 +164,7 @@ BEGIN
  SELECT @Tipo=Tipo,@Estado=Estado,@Bodega=BodegaId,@Destino=DestinoId,@Orden=OrdenId,@Fecha=Fecha,@Ref=ReferenciaId FROM dbo.IvDocumento WHERE Id=@Id AND Version=@Version;
  IF @Tipo IS NULL THROW 51204,N'El documento cambió o no existe. Recarga la página.',1;
  IF @Accion IN(N'Confirmar',N'Revertir') EXEC dbo.usp_Iv_ExigirPeriodo @Fecha;
+ IF @Interno=0 AND EXISTS(SELECT 1 FROM dbo.IvNotaProveedor WHERE MovimientoId=@Id AND Estado=N'Aplicada') THROW 51203,N'Este documento pertenece a una nota a proveedor. Reviértelo desde la nota.',1;
  IF @Accion=N'Anular'
  BEGIN
   IF @Estado<>N'Borrador' THROW 51203,N'Solo puedes anular un borrador. Un documento aplicado requiere reversión.',1;
@@ -182,6 +183,8 @@ BEGIN
   BEGIN
    IF NOT EXISTS(SELECT 1 FROM dbo.IvDocumento WHERE Id=@Ref AND Estado=N'Aplicado') THROW 51203,N'El documento original ya no está aplicado.',1;
    IF EXISTS(SELECT 1 FROM dbo.IvDocumentoDetalle orig JOIN dbo.IvDocumentoDetalle l ON l.ReferenciaDetalleId=orig.Id AND l.DocumentoId=@Id OUTER APPLY(SELECT SUM(x.Cantidad) Cantidad FROM dbo.IvDocumentoDetalle x JOIN dbo.IvDocumento c ON c.Id=x.DocumentoId WHERE x.ReferenciaDetalleId=orig.Id AND (c.Estado=N'Aplicado' OR c.Id=@Id))r WHERE ISNULL(r.Cantidad,0)>orig.Cantidad) THROW 51205,N'La devolución supera la cantidad original pendiente de devolver.',1;
+   -- Lo que ya se acreditó con una nota tampoco puede devolverse otra vez.
+   IF @Interno=0 AND @Tipo=N'DevolucionProveedor' AND EXISTS(SELECT 1 FROM dbo.IvDocumentoDetalle l JOIN dbo.vw_Iv_CompraLinea c ON c.Origen=N'SIGAV' AND c.LineaId=l.ReferenciaDetalleId WHERE l.DocumentoId=@Id AND l.Cantidad>c.Cantidad-c.CantidadUsada) THROW 51205,N'Parte de esa cantidad ya se acreditó con una nota a proveedor.',1;
   END;
   DECLARE @Detalle int,@Articulo int,@Lote nvarchar(60),@Vence date,@Cantidad decimal(18,4),@Costo decimal(18,6),@RefDetalle int,@Valor decimal(24,6),@Saldo decimal(18,4),@SaldoValor decimal(24,6),@Signo int,@LoteDestino nvarchar(60),@VenceDestino date;
   SET @Signo=CASE WHEN @Tipo IN(N'Salida',N'Traslado',N'AjusteSalida',N'DevolucionProveedor',N'PrestamoEntregado',N'DevPrestamoRecibido',N'RectificacionLote') THEN -1 ELSE 1 END;
@@ -218,6 +221,7 @@ BEGIN
   IF @Estado<>N'Aplicado' OR @Tipo IN(N'Reversion',N'Conteo') THROW 51203,N'El documento no admite reversión. Los conteos se corrigen con un nuevo conteo.',1;
   IF NULLIF(LTRIM(RTRIM(@Motivo)),N'') IS NULL THROW 51203,N'Indica el motivo de reversión.',1;
   -- Revertir en orden inverso impide romper consumos, costos y referencias posteriores.
+  IF EXISTS(SELECT 1 FROM dbo.IvNotaProveedor WHERE DocumentoId=@Id AND Estado IN(N'Aplicada',N'Borrador')) THROW 51205,N'La compra tiene notas a proveedor. Revierte o anula esas notas primero.',1;
   IF EXISTS(SELECT 1 FROM dbo.IvDocumento WHERE ReferenciaId=@Id AND Estado IN(N'Aplicado',N'Borrador')) THROW 51205,N'Hay devoluciones asociadas. Revierte o anula esos documentos primero.',1;
   IF EXISTS(SELECT 1 FROM dbo.IvMovimiento m JOIN dbo.IvMovimiento posterior ON posterior.SaldoId=m.SaldoId AND posterior.Id>m.Id JOIN dbo.IvDocumento d ON d.Id=posterior.DocumentoId WHERE m.DocumentoId=@Id AND posterior.DocumentoId<>@Id AND d.Estado=N'Aplicado' AND d.Tipo<>N'Reversion') THROW 51205,N'Existen movimientos posteriores. Reviértelos primero para conservar la trazabilidad del saldo.',1;
   DECLARE @Reversion int;
@@ -237,8 +241,8 @@ BEGIN
  END;
  IF @Tipo IN(N'Entrada',N'DevolucionProveedor') EXEC dbo.usp_Iv_ValidarPresupuesto @Bodega;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'Documento',@Id,@Accion,COALESCE(NULLIF(@Motivo,N''),(SELECT d.* FROM dbo.IvDocumento d WHERE d.Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)));
- COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ COMMIT;IF @Interno=0 SELECT @Id Id;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Iv_Acceso @UsuarioId int,@Modulo nvarchar(80),@Accion nvarchar(20)=N'Consultar'
@@ -265,7 +269,7 @@ BEGIN
  SET NOCOUNT ON;SET XACT_ABORT ON;
  DECLARE @Accion nvarchar(20)=CASE WHEN @Id=0 THEN N'Crear' ELSE N'Editar' END;
  EXEC dbo.usp_Iv_Acceso @UsuarioId,N'inv.catalogos',@Accion;
- IF @Tipo NOT IN(N'Articulo',N'Bodega',N'Proveedor',N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo') OR ISJSON(@Datos)<>1 THROW 51203,N'Tipo o datos inválidos.',1;
+ IF @Tipo NOT IN(N'Articulo',N'Bodega',N'Proveedor',N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo',N'MotivoNota') OR ISJSON(@Datos)<>1 THROW 51203,N'Tipo o datos inválidos.',1;
  DECLARE @Codigo nvarchar(80)=UPPER(LTRIM(RTRIM(JSON_VALUE(@Datos,'$.Codigo')))),@Nombre nvarchar(180)=LTRIM(RTRIM(JSON_VALUE(@Datos,'$.Nombre'))),@Activo bit=TRY_CONVERT(bit,JSON_VALUE(@Datos,'$.Activo')),@Descripcion nvarchar(500)=JSON_VALUE(@Datos,'$.Descripcion');
  IF NULLIF(@Nombre,N'') IS NULL OR @Activo IS NULL THROW 51203,N'Completa el nombre y el estado.',1;
  IF @Tipo<>N'Proveedor' AND NULLIF(@Codigo,N'') IS NULL THROW 51203,N'Completa el código.',1;
@@ -278,7 +282,7 @@ BEGIN
   EXEC sys.sp_executesql @Sql,N'@I int,@V binary(8) OUTPUT,@J nvarchar(max) OUTPUT',@Id,@Actual OUTPUT,@Antes OUTPUT;
   IF @Actual IS NULL OR @Version IS NULL OR @Actual<>@Version THROW 51204,N'El registro cambió. Recarga la página antes de guardar.',1;
  END;
- IF @Tipo IN(N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo')
+ IF @Tipo IN(N'Unidad',N'Categoria',N'Fabricante',N'Clasificacion',N'TipoArticulo',N'Embalaje',N'PrincipioActivo',N'MotivoNota')
  BEGIN
   IF LEN(@Codigo)>80 OR LEN(@Nombre)>120 OR EXISTS(SELECT 1 FROM dbo.IvCatalogo WHERE Tipo=@Tipo AND Codigo=@Codigo AND Id<>@Id) THROW 51203,N'Código repetido o longitud inválida.',1;
   IF @Id>0 AND NOT EXISTS(SELECT 1 FROM dbo.IvCatalogo WHERE Id=@Id AND Tipo=@Tipo) THROW 51203,N'El catálogo no corresponde al tipo seleccionado.',1;
@@ -332,6 +336,6 @@ BEGIN
  EXEC sys.sp_executesql @Sql,N'@I int,@J nvarchar(max) OUTPUT',@Id,@Despues OUTPUT;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,@Tipo,@Id,@Accion,(SELECT JSON_QUERY(@Antes) Antes,JSON_QUERY(@Despues) Despues FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO

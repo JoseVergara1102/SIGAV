@@ -1,0 +1,7 @@
+@model RadianCn
+@{var b=Model.Buzon;var crear=await Nav.PuedeAsync("con.radian",AccionPermiso.Crear);var editar=await Nav.PuedeAsync("con.radian",AccionPermiso.Editar);}
+<partial name="_EncabezadoCn" model="Model"/><partial name="_MensajesCn"/><partial name="_ErroresCn"/>
+<section class="surface-card iv-card cn-buzon"><div>@if(b==null){<strong>El buzón todavía no está configurado</strong><span>Indica la cuenta de correo donde los proveedores envían las facturas.</span>}
+else{<strong>@b.S("Usuario") · @(b.I("Leyendo")==1?"leyendo ahora":b.I("Activo")==1?"lectura automática":"lectura automática apagada")</strong><span>@(b["UltimaLectura"]==DBNull.Value?"Aún no se ha leído.":"Última lectura: "+((DateTimeOffset)b["UltimaLectura"]).ToLocalTime().ToString("dd/MM/yyyy HH:mm")+". "+b.S("UltimoResultado"))</span>@if(b.S("UltimoError")!=""){<span class="text-danger" role="alert">@b.S("UltimoError")</span>}}</div>
+<div class="cn-buzon-acciones">@if(crear&&b!=null){<form asp-action="Leer" method="post"><button class="btn btn-primary">Leer correo ahora</button></form>}@if(editar){<a class="btn @(b==null?"btn-primary":"btn-outline-secondary")" asp-action="Buzon">Configurar buzón</a>}</div></section>
+<div class="iv-tabs"><a asp-action="Index" class="@(Model.Tipo=="Monitor"?"active":"")">Facturas</a><a asp-action="Correos" class="@(Model.Tipo=="Recepciones"?"active":"")">Correos revisados</a></div>

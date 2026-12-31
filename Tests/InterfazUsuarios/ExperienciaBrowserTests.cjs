@@ -46,7 +46,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   check(await evaluate('!!document.querySelector("[data-process-explorer]")'), 'Inicio con explorador de procesos');
   const total = await evaluate('document.querySelectorAll("[data-process-link]").length');
   check(total > 0, 'Procesos reales disponibles para la sesión');
-  check(await evaluate('[...document.querySelectorAll(".module-rail-scroll .rail-link")].every(link=>{const label=link.querySelector(".rail-module-label");return label&&label.getBoundingClientRect().height>0&&getComputedStyle(label).display!=="none";})'), 'Áreas identificadas con nombres visibles en la navegación');
+  check(await evaluate('[...document.querySelectorAll(".module-switch-list .module-option")].every(link=>link.querySelector("span").textContent.trim().length>0)'), 'Áreas identificadas con nombres visibles en la navegación');
   check(await evaluate('const allowed=[...document.getElementById("navDirectory").content.querySelectorAll("a")].map(a=>new URL(a.getAttribute("href"),location.href).pathname);[...document.querySelectorAll("[data-process-link]")].every(a=>allowed.includes(a.pathname))'), 'Explorador limitado a accesos autorizados del directorio');
   await type('sin_coincidencias_987654');
   check(await evaluate('!document.querySelector("[data-process-empty]").hidden&&[...document.querySelectorAll("[data-process-module]")].every(c=>c.hidden)'), 'Búsqueda vacía comunica el resultado');

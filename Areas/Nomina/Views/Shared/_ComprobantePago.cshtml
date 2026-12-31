@@ -1,0 +1,13 @@
+@model Sigav.Areas.Nomina.Models.ComprobantePago
+@{var x=Model;}
+<div class="cp-papel" style="--cp-marca:@x.Empresa.Color">
+@if(x.Marca!=null){<div class="cp-marca-agua" aria-hidden="true">@x.Marca</div>}
+<header class="cp-membrete">@if(x.Empresa.Logo!=null){<img src="@Url.Content(x.Empresa.Logo)" alt="Logo de @x.Empresa.Nombre"/>}<div class="cp-empresa"><strong>@x.Empresa.Nombre</strong><span>NIT @x.Empresa.Nit</span><span>@x.Empresa.Contacto</span></div>
+<div class="cp-documento"><strong>@x.Titulo</strong><span>N.º @x.Numero</span><span>@x.Periodo</span></div></header>
+<section class="cp-persona"><div class="cp-nombre"><strong>@x.Nombre</strong><span>@x.Identificacion</span></div><dl>@foreach(var (n,v) in x.Datos){<div><dt>@n</dt><dd>@v</dd></div>}</dl></section>
+<section class="cp-columnas">@foreach(var (titulo,filas,total,etiqueta,vacio) in new[]{("Devengos",x.Devengos,x.TotalDevengos,"Total devengos","Sin valores"),("Descuentos",x.Deducciones,x.TotalDeducciones,"Total descuentos","Sin descuentos")}){
+<table><thead><tr><th scope="col">@titulo</th><th scope="col" class="cp-cantidad">Cantidad</th><th scope="col">Valor</th></tr></thead><tbody>@foreach(var l in filas){<tr><td>@l.Nombre @if(l.Detalle!=""){<small>@l.Detalle</small>}</td><td class="cp-cantidad">@l.Cantidad</td><td>@ComprobantePago.Dinero(l.Valor)</td></tr>}@if(filas.Count==0){<tr><td colspan="3" class="cp-vacio">@vacio</td></tr>}</tbody><tfoot><tr><th scope="row" colspan="2">@etiqueta</th><td>@ComprobantePago.Dinero(total)</td></tr></tfoot></table>}</section>
+<section class="cp-neto"><div><span>@x.EtiquetaNeto</span><small>@ComprobantePago.EnLetras(x.Neto)</small></div><strong>@ComprobantePago.Dinero(x.Neto)</strong></section>
+<section class="cp-firmas"><div><span>Por la empresa</span></div><div><span>Recibí conforme · @x.Identificacion</span></div></section>
+<footer class="cp-pie"><span>@x.Pago</span><span>Generado el @DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm")</span></footer>
+</div>

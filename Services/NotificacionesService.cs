@@ -7,7 +7,7 @@ using Sigav.Areas.ActivoFijo.Models;
 using Sigav.Services.TalentoHumano;
 using Sigav.Areas.TalentoHumano.Models;
 namespace Sigav.Services;
-public partial class NotificacionesService(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,Sigav.Services.Tickets.TicketsService tickets)
+public partial class NotificacionesService(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,Sigav.Services.Tickets.TicketsService tickets,Sigav.Services.ActivoFijo.IndicadoresSistemasService indicadores)
 {
  private static string Clave(string texto)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
  public static string ClaveTalentoHumano(AlertaTh a)=>Clave($"th:{a.Modulo}:{a.RegistroId}:{a.EmpleadoId}:{a.Tipo}:{a.Fecha:yyyyMMdd}:{a.Estado}");
@@ -61,6 +61,10 @@ public partial class NotificacionesService(SigavSeguridadContext db,NavegacionSe
    var ordenes=await db.AfMantenimientos.IgnoreQueryFilters().AsNoTracking().Where(o=>!o.Eliminado&&o.Equipo.Especialidad==EspecialidadAf.Sistemas&&o.UsuarioTecnicoId==usuario&&(o.Estado==EstadoMantenimientoAf.Programado||o.Estado==EstadoMantenimientoAf.EnCurso)).OrderBy(o=>o.Programada).Select(o=>new{o.Id,o.Programada,Equipo=o.Equipo.Nombre,o.RecepcionTecnico,AsignacionId=db.AfMovimientos.Where(m=>m.OrdenId==o.Id&&m.Motivo.StartsWith("Delegación de MT-")).Max(m=>(int?)m.Id),Desde=db.AfMovimientos.Where(m=>m.OrdenId==o.Id&&(m.Motivo.StartsWith("Delegación de MT-")||m.Motivo.StartsWith("Programación de MT-"))).Max(m=>(DateTimeOffset?)m.Fecha)}).ToListAsync();
    foreach(var o in ordenes)lista.Add(new(Clave($"mantenimiento:{o.Id}:{o.Programada:yyyyMMdd}"+(o.AsignacionId.HasValue?$":asignacion:{o.AsignacionId}":"")),$"Orden MT-{o.Id:D6} · {o.Equipo}",$"{o.Programada:dd/MM/yyyy} · "+(o.RecepcionTecnico.HasValue?"Recepción confirmada":"Nueva asignación pendiente de recibir"),$"/ActivoFijo/Mantenimientos/Detalle/{o.Id}","Mantenimiento",o.Desde));
   }
+  if(await nav.PuedeAsync("th.direccion.indicadores",AccionPermiso.Aprobar)||await nav.PuedeAsync("af.sistemas.indicadores",AccionPermiso.Editar))
+   foreach(var e in await indicadores.Avisos())lista.Add(e.Estado=="Presentado"
+    ?new(Clave($"indicadores:{e.Id}:{e.Presentado:O}"),"Indicadores de Sistemas · "+e.Periodo,$"{e.PresentadoPor} envió el reporte del mes para tu revisión.",$"/TalentoHumano/DireccionProyectos?anio={e.Anio}&mes={e.Mes}","Dirección de proyectos",e.Presentado)
+    :new(Clave($"indicadores-devueltos:{e.Id}:{e.Presentado:O}"),"Indicadores devueltos · "+e.Periodo,e.Observacion??"Revisa las observaciones.",$"/ActivoFijo/Indicadores?anio={e.Anio}&mes={e.Mes}","Sistemas",e.Presentado));
   lista.AddRange(await AvisosEspecialidades());
   foreach(var a in await AlertasTalento())lista.Add(new(ClaveTalentoHumano(a),a.Tipo+" · "+a.Titulo,a.Detalle+$" · {a.Fecha:dd/MM/yyyy} · "+a.Estado,a.Destino,"Talento Humano",a.Desde is {} desde?RelojTh.Inicio(desde):null));
   foreach(var a in await db.Avisos.AsNoTracking().Where(a=>a.Activo&&a.Titulo!="Una plataforma para todos los procesos").OrderByDescending(a=>a.Fecha).ToListAsync())

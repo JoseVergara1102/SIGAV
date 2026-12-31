@@ -1,0 +1,19 @@
+@model BuzonCn
+@{ViewData["Title"]="Buzón de facturas";}
+<a class="cn-volver" asp-action="Index">← Monitor RADIAN</a>
+<div class="page-heading"><div><div class="iv-eyebrow">MONITOR RADIAN</div><h1>Buzón de facturas</h1><p>Cuenta de correo donde los proveedores envían las facturas electrónicas. SIGAV solo la lee: no responde, marca, mueve ni borra correos.</p></div></div><partial name="_MensajesCn"/><partial name="_ErroresCn"/>
+<form asp-action="Buzon" method="post" class="iv-editor" autocomplete="off"><input type="hidden" name="Version" value="@Model.Version"/>
+<section class="surface-card iv-card"><h2>Cuenta</h2><div class="iv-form-grid">
+<div><label for="us">Correo *</label><input id="us" name="Usuario" value="@Model.Usuario" class="form-control" maxlength="200" autocomplete="off" required placeholder="facturas@institucion.com"/></div>
+<div><label for="cl">Contraseña @(Model.TieneClave?"":"*")</label><input id="cl" name="Clave" type="password" class="form-control" maxlength="500" autocomplete="new-password" required="@(!Model.TieneClave)"/><small class="iv-muted">@(Model.TieneClave?"Hay una guardada. Déjala vacía para conservarla.":"Se guarda cifrada y no se vuelve a mostrar.")</small></div>
+<div><label for="ca">Carpeta *</label><input id="ca" name="Carpeta" value="@Model.Carpeta" class="form-control" maxlength="200" required/><small class="iv-muted">INBOX es la bandeja de entrada.</small></div>
+<div><label for="se">Servidor de entrada (IMAP) *</label><input id="se" name="Servidor" value="@Model.Servidor" class="form-control" maxlength="200" required placeholder="imap.gmail.com"/></div>
+<div><label for="pu">Puerto *</label><input id="pu" name="Puerto" type="number" min="1" max="65535" value="@Model.Puerto" class="form-control" required/></div>
+<div><label for="sg">Seguridad *</label><select id="sg" name="Seguridad" class="form-select"><option value="SslOnConnect" selected="@(Model.Seguridad!="StartTls")">TLS (puerto 993)</option><option value="StartTls" selected="@(Model.Seguridad=="StartTls")">STARTTLS (puerto 143)</option></select></div></div>
+<p class="iv-muted mt-3 mb-0">Gmail: servidor imap.gmail.com y una contraseña de aplicación, que exige verificación en dos pasos. Microsoft 365 no admite contraseña para IMAP; en ese caso reenvía las facturas a otra cuenta.</p></section>
+<section class="surface-card iv-card"><h2>Lectura</h2><div class="iv-form-grid">
+<div><label for="de">Leer correos desde *</label><input id="de" name="LeerDesde" type="date" value="@Model.LeerDesde.ToString("yyyy-MM-dd")" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required/></div>
+<div><label for="mi">Leer cada (minutos) *</label><input id="mi" name="Minutos" type="number" min="5" max="1440" value="@Model.Minutos" class="form-control" required/></div>
+<div><label class="iv-check"><input type="checkbox" name="Activo" value="true" checked="@Model.Activo"/><input type="hidden" name="Activo" value="false"/> Leer automáticamente</label></div></div></section>
+<div class="iv-savebar"><button class="btn btn-primary">Guardar buzón</button></div></form>
+@if(Model.TieneClave){<section class="surface-card iv-card"><h2>Comprobar conexión</h2><p>Entra con la cuenta guardada y abre la carpeta, sin leer correos. Guarda los cambios antes de comprobar.</p><form asp-action="Probar" method="post"><button class="btn btn-outline-primary">Comprobar conexión</button></form></section>}

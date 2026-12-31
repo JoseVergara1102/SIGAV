@@ -1,0 +1,15 @@
+@model ContratoFechasVista
+@using System.Data
+@{var c=Model.Datos.Tables[0].Rows[0];var id=(int)c["Id"];string F(string n)=>c[n] is DateTime d?d.ToString("dd/MM/yyyy"):"Sin registrar";
+var fechas=new[]{("ultimaCesantia","UltimaCesantia","Cesantías e intereses pagados hasta"),("vacacionesHasta","VacacionesHasta","Vacaciones cubiertas hasta"),("ultimoAumento","UltimoAumento","Último aumento de salario"),("ultimaPrima","UltimaPrima","Último pago de prima")};}
+<div class="modal-header"><div><h2 class="modal-title fs-5" id="fichaRapidaTitulo">Actualizar contrato @c["Numero"]</h2><p class="ficha-subtitulo">@c["Colaborador"] · @c["Identificacion"] · ingreso @(((DateTime)c["Inicio"]).ToString("dd/MM/yyyy"))</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<div class="modal-body"><partial name="_AvisoVentana" model="Model"/>
+<form asp-action="Actualizar" asp-route-id="@id" method="post" id="form-fechas" data-ficha-form>
+@if(c["Version"] is byte[] v){<input type="hidden" name="version" value="@Convert.ToBase64String(v)"/>}
+<div class="table-responsive"><table class="table align-middle pago-tabla" data-listado="manual"><thead><tr><th>Fecha o valor</th><th>Actual</th><th>Nuevo</th></tr></thead><tbody>
+@foreach(var (campo,columna,texto) in fechas){<tr><td><label for="n-@campo">@texto</label></td><td class="text-nowrap">@F(columna)</td><td><input class="form-control" type="date" id="n-@campo" name="@campo" min="@(((DateTime)c["Inicio"]).ToString("yyyy-MM-dd"))"/></td></tr>}
+<tr><td><label for="n-provision">Provisión de descuentos por vacaciones</label></td><td class="text-nowrap">@Sigav.Models.FichaRapida.Cop((decimal)c["ProvisionVacaciones"])</td><td><input class="form-control" type="number" id="n-provision" name="provision" min="0" step="1"/></td></tr></tbody></table></div>
+<p class="small text-muted mt-2">Lo que dejes vacío conserva su valor actual.</p>
+<div class="form-check"><input class="form-check-input" type="checkbox" id="n-generar" name="generar" value="true"/><label class="form-check-label" for="n-generar">Generar los periodos de vacaciones</label><p class="small text-muted mb-0">Crea un periodo por cada año completo desde las vacaciones cubiertas. Reemplaza los que no tienen días tomados y conserva los demás.</p></div>
+</form></div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-primary me-auto" data-ficha="@Url.Action("PeriodosVacaciones",new{id})">Ver detalle de periodos</button><button type="reset" form="form-fechas" class="btn btn-outline-secondary">Limpiar</button><button type="submit" form="form-fechas" class="btn btn-primary">Guardar</button></div>

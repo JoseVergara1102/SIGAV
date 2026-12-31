@@ -6,7 +6,7 @@ namespace Sigav.Areas.Inventario.Models;
 
 public static class Iv
 {
- public static readonly Dictionary<string,string> Maestros=new(){["Articulo"]="Artículos",["Bodega"]="Bodegas",["Proveedor"]="Proveedores",["Unidad"]="Unidades de medida",["Categoria"]="Categorías",["Fabricante"]="Fabricantes",["Clasificacion"]="Clasificaciones",["TipoArticulo"]="Tipos de artículo",["Embalaje"]="Embalajes",["PrincipioActivo"]="Principios activos"};
+ public static readonly Dictionary<string,string> Maestros=new(){["Articulo"]="Artículos",["Bodega"]="Bodegas",["Proveedor"]="Proveedores",["Unidad"]="Unidades de medida",["Categoria"]="Categorías",["Fabricante"]="Fabricantes",["Clasificacion"]="Clasificaciones",["TipoArticulo"]="Tipos de artículo",["Embalaje"]="Embalajes",["PrincipioActivo"]="Principios activos",["MotivoNota"]="Motivos de notas a proveedor"};
  public static readonly Dictionary<string,string> Tipos=new(){["SaldoInicial"]="Saldo inicial",["Entrada"]="Entrada de compra",["Salida"]="Salida de consumo",["Traslado"]="Traslado entre bodegas",["AjusteEntrada"]="Ajuste de entrada",["AjusteSalida"]="Ajuste de salida",["DevolucionProveedor"]="Devolución a proveedor",["DevolucionConsumo"]="Devolución de consumo",["PrestamoEntregado"]="Préstamo entregado",["DevPrestamoEntregado"]="Retorno de préstamo entregado",["PrestamoRecibido"]="Préstamo recibido",["DevPrestamoRecibido"]="Devolución de préstamo recibido",["RectificacionLote"]="Rectificación de lote",["Reversion"]="Reversión",["Conteo"]="Ajuste por conteo"};
  // Tipos que nacen de un documento original o de su propio flujo: no se eligen en un documento nuevo.
  public static bool EsDerivado(string? tipo)=>tipo is "Reversion" or "Conteo"||Devolucion.ContainsValue(tipo??"");

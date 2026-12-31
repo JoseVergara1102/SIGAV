@@ -31,7 +31,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     await send('Page.navigate', { url: base + route });
     for (let n = 0; n < 120; n++) {
       await sleep(150);
-      if (await evaluate(`return location.pathname === ${JSON.stringify(route.split('?')[0])} && document.readyState === 'complete' && !!document.querySelector('.nm-workflow');`)) return;
+      if (await evaluate(`return location.pathname === ${JSON.stringify(route.split('?')[0])} && document.readyState === 'complete' && !!document.querySelector('#institutionalMenu');`)) return;
     }
     throw new Error('No cargó ' + route);
   }
@@ -53,9 +53,17 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   await evaluate("const input=document.querySelector('[data-nm-filter]');input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));");
   await screenshot('liquidacion-mensual-escritorio');
   await go(detail);
-  await evaluate("document.querySelector('[data-nm-open]').click();");
-  check(await evaluate("return !!document.querySelector('.nm-breakdowns details[open]');"), 'Cada colaborador permite desplegar sus conceptos');
+  await evaluate("document.querySelector('[data-ficha]').click();for(let i=0;i<80&&!document.querySelector('#fichaRapidaModal.show .pago-neto');i++)await new Promise(r=>setTimeout(r,100));");
+  const ventana = await evaluate("const m=document.querySelector('#fichaRapidaModal');return m.classList.contains('show')+' '+(m.querySelector('.pago-neto')?'pago':m.textContent.slice(0,200));");
+  check(ventana === 'true pago', 'La ventana de cada colaborador muestra sus conceptos y el total: ' + ventana);
   await screenshot('desglose-escritorio');
+  await go('/Nomina/Contratos?q=' + session.Tag);
+  const espera = "const m=document.querySelector('#fichaRapidaModal');const hasta=async s=>{for(let i=0;i<80&&!m.querySelector(s);i++)await new Promise(r=>setTimeout(r,100));return !!m.querySelector(s);};";
+  const actualizado = await evaluate(espera + "document.querySelector('[data-ficha*=\"Contratos/Actualizar\"]').click();await hasta('#n-provision');m.querySelector('#n-provision').value='1200';m.querySelector('.modal-footer [type=submit]').click();return await hasta('.alert-success')&&m.textContent.includes('1.200')&&location.pathname==='/Nomina/Contratos';");
+  check(actualizado, 'Actualizar contrato guarda sin salir de la ventana');
+  const liquidado = await evaluate(espera + "document.querySelector('[data-ficha*=\"Contratos/Liquidar\"]').click();return await hasta('#l-retiro');");
+  check(liquidado, 'Liquidar contrato abre su ventana');
+  await screenshot('contrato-liquidar');
   await go('/Nomina/Contratos/Registrar');
   check(await evaluate("return document.querySelectorAll('.nm-form-section').length >= 4 && !!document.querySelector('[data-nm-progress]');"), 'El contrato organiza sus datos en secciones con progreso');
   await screenshot('formulario-contrato');

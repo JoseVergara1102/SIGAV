@@ -13,6 +13,8 @@ if (builder.Environment.IsDevelopment())
         builder.Logging.AddFilter<EventLogLoggerProvider>((_, _) => false);
 }
 builder.Services.AddSeguridadSigav(builder.Configuration);
+// Solo la aplicación lee el buzón de facturas; los sitios de prueba no lo registran.
+builder.Services.AddHostedService<Sigav.Services.Contabilidad.RadianWorker>();
 var app = builder.Build();
 if(args.Contains("--preparar-mesa-servicios"))
 {
@@ -44,6 +46,13 @@ if(args.Contains("--cargar-existencias-inventario"))
     using var scope=app.Services.CreateScope();var seguridad=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();
     var actorId=await seguridad.Usuarios.AsNoTracking().Where(u=>u.usuario=="admin"&&u.estado&&u.Rol.nombre=="Administrador"&&u.Rol.estado).Select(u=>u.idCliente).SingleAsync();
     Console.WriteLine(await Sigav.Services.Inventario.CargaExistenciasInventario.Ejecutar(scope.ServiceProvider.GetRequiredService<SigavInventarioContext>(),actorId,args[posicion+1],args.Contains("--aplicar")));return;
+}
+if(args.Contains("--cargar-compras-inventario"))
+{
+    var posicion=Array.IndexOf(args,"--archivo");if(posicion<0||posicion+1>=args.Length)throw new InvalidOperationException("Indica --archivo con el paquete local del historial de compras.");
+    using var scope=app.Services.CreateScope();var seguridad=scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>();
+    var actorId=await seguridad.Usuarios.AsNoTracking().Where(u=>u.usuario=="admin"&&u.estado&&u.Rol.nombre=="Administrador"&&u.Rol.estado).Select(u=>u.idCliente).SingleAsync();
+    Console.WriteLine(await Sigav.Services.Inventario.CargaComprasInventario.Ejecutar(scope.ServiceProvider.GetRequiredService<SigavInventarioContext>(),actorId,args[posicion+1],args.Contains("--aplicar")));return;
 }
 if(args.Contains("--cargar-referencias-inventario"))
 {

@@ -72,6 +72,7 @@ public partial class SigavSeguridadContext
   m.Entity<AfBackupNas>().HasOne(b=>b.OrigenConfigurado).WithMany().HasForeignKey(b=>b.OrigenId).OnDelete(DeleteBehavior.Restrict);
   m.Entity<AfBackupNas>().HasIndex(b=>new{b.OrigenId,b.FechaCopia}).IsUnique().HasFilter("[ControlDiario]=1");
   m.Entity<AfOrigenBackup>().HasIndex(o=>o.Nombre).IsUnique();
+  m.Entity<AfOrigenBackup>().Property(o=>o.HoraProgramada).HasColumnType("time(0)");
   m.Entity<AfOrigenBackup>().HasQueryFilter(o=>EspecialidadConsulta==null||EspecialidadConsulta==EspecialidadAf.Sistemas);
   m.Entity<AfBackupNas>().HasQueryFilter(b=>EspecialidadConsulta==null||EspecialidadConsulta==EspecialidadAf.Sistemas);
   m.Entity<AfRevisionOrden>().ToTable("AfRevisionOrden",t=>t.HasCheckConstraint("CK_AfRevisionOrden_Estado","[Estado] IN ('Pendiente','Aprobada','Devuelta')"));

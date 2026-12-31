@@ -43,6 +43,48 @@ dotnet SigavCCV.dll --cargar-contabilidad --origen <base> --nit <nit> --aplicar 
 - Un abono no puede superar el saldo del documento.
 - Un mes se cierra solo sin borradores, hechos ni meses anteriores pendientes. El cierre anual exige los doce meses cerrados.
 
+## Contabilización de nómina
+
+`Contabilidad → Registro contable → Contabilización de nómina` (`con.nomina`). Todas las consultas salen de `usp_Cn_Nomina` (`Database/ContabilidadNomina.sql`), que no modifica datos. Recibir y contabilizar usan `usp_Cn_TraerHechos` y `usp_Cn_ProcesarHechos`.
+
+- **Recepción:** cada quincena con Nómina (12), Provisiones (28) y Parafiscales (29), su comprobante y la diferencia con el libro.
+- **Movimientos, Resumen y Costo de personal:** usan las líneas del libro si el documento está contabilizado y las preparadas por Nómina si no. No suman comprobantes reversados.
+- **Saldos por pagar:** solo el libro, con todos los movimientos de los pasivos que usa Nómina, incluidos pagos y ajustes manuales.
+- **Revisión:** cuentas, centros, terceros, base, periodo, cuadre y diferencias. No confirma si la cuenta de un concepto es la adecuada.
+
+Para revisar un caso en la base: `EXEC dbo.usp_Cn_Nomina @UsuarioId=<id>,@Vista=N'Revision',@Desde=202612,@Hasta=202612`.
+
+## Programación de pagos
+
+`Contabilidad → Registro contable → Programación de pagos` (`con.pagos`). Script: `Database/ContabilidadPagos.sql`.
+
+- **Tablas:** `CnProgramacion` (fecha, caja o banco, medio, tope) y `CnProgramacionDetalle` (documentos y valor a pagar).
+- **Procesos:** `usp_Cn_GuardarProgramacion` y `usp_Cn_ProcesarProgramacion` (Aprobar, Devolver, Anular, Retirar, Pagar). Consultas: `usp_Cn_Pagos`.
+- **Estados:** En preparación, Aprobada, Parcial, Pagada y Anulada. Parcial y Pagada se deducen de los egresos contabilizados; si se reversa un egreso, sus documentos vuelven a quedar por pagar.
+- **Disponible:** saldo del documento menos lo programado en otros lotes sin pagar (`fn_Cn_PorPagar`).
+- **Pago:** un egreso contabilizado por proveedor, con el tipo del parámetro `TipoPago`. Si uno falla, no se registra ninguno.
+- **Alcance:** cuentas de tipo «Por pagar» con documento de referencia. La nómina se paga desde su módulo. Los anticipos, descuentos y retenciones al pagar se registran en Recaudos y pagos. No genera archivo plano para el banco.
+- **Errores:** quedan en `CnAuditoria` con `Entidad='Programacion'` y `Operacion='Error'`.
+
+## Monitor RADIAN (primera etapa)
+
+Lee el buzón donde llegan las facturas electrónicas y las muestra. **No envía nada a la DIAN**: no hay acuse, recibo, aceptación ni reclamo.
+
+- **Buzón**: se configura en Monitor RADIAN / Configurar buzón (IMAP). La contraseña se cifra con DataProtection y nunca vuelve a la pantalla ni pasa por la auditoría. Gmail exige contraseña de aplicación; Microsoft 365 no admite contraseña por IMAP y requeriría OAuth2, que no está incluido.
+- **Lectura**: `RadianWorker` revisa cada minuto si toca leer, según el intervalo. La carpeta se abre en modo de solo lectura: no se marca, mueve ni borra ningún correo. Los que no traen ZIP o XML no se guardan. Se avanza correo por correo, así que un corte continúa donde quedó.
+- **Registro**: `usp_Cn_RadianRecibir` interpreta el XML UBL y guarda una sola vez cada CUFE con artículos, impuestos, XML y PDF.
+- **Estados** (`vw_Cn_Radian`, calculados): *Por revisar* (otro NIT, sin validación de la DIAN, no aprobada, validación de otro documento o CUFE con formato extraño), *Causada* (hay un movimiento por pagar contabilizado con ese proveedor y número), *Nota recibida* y *Recibida*. No se recalcula el CUFE ni se consulta la DIAN: la validación es la que viene en el archivo.
+- **Simulación**: solo las facturas con `Ficticia=1` muestran botones de eventos (`usp_Cn_RadianSimular`): acuse, recibo y aceptación o reclamo. Se guardan en `CnRadianEvento`, que solo admite registros simulados. Las reales se rechazan en la base. `usp_Cn_RadianQuitarFicticias` retira todo lo ficticio.
+- **Errores**: pestaña Correos revisados. En la base:
+
+```sql
+SELECT * FROM CnRadianRecepcion WHERE Estado=N'Error' ORDER BY Id DESC;
+SELECT UltimaLectura,UltimoResultado,UltimoError FROM CnRadianBuzon;
+SELECT * FROM CnAuditoria WHERE Entidad LIKE N'Radian%' AND Operacion=N'Error' ORDER BY Id DESC;
+```
+
+Pruebas, siempre sobre la copia `(localdb)\SigavEnsayo`: `ContabilidadTests --radian`; para la interfaz, `--interfaz --copia --con-buzon` y `node Tests/Contabilidad/EjecutarInterfaz.cjs --radian`.
+
 ## Contrato de integración
 
 `usp_Cn_RecibirHechos @UsuarioId, @Paquete` recibe una lista JSON. También se puede pegar en **Integración**.

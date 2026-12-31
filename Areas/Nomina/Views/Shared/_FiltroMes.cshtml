@@ -1,0 +1,3 @@
+@model ConsultaMesVista
+@using System.Data
+<form method="get" class="nm-filter surface-card"><div class="nm-filter-grow"><label class="form-label" for="mes-empresa">Empresa</label><select class="form-select" id="mes-empresa" name="empresaId">@foreach(DataRow e in Model.Datos.Tables[0].Rows){<option value="@e["Id"]" selected="@((int)e["Id"]==Model.EmpresaId)">@e["Nombre"]</option>}</select></div><div><label class="form-label" for="mes-mes">Mes</label><input class="form-control" type="month" id="mes-mes" name="mes" value="@Model.Mes.ToString("yyyy-MM")" required/></div><button class="btn btn-primary">Consultar</button></form>

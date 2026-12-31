@@ -1,20 +1,21 @@
 @model List<FormatoInstitucionalTh>
-@{ViewData["Title"]="Formatos de Talento Humano";}
-<header class="ti-hero"><div><span class="eyebrow">TALENTO HUMANO / FORMATOS INSTITUCIONALES</span><h1>Formatos de uso frecuente</h1><p>Diligencia, revisa y conserva los formatos con sus soportes y responsables.</p><span class="ti-status">28 plantillas · Versión digital 1</span></div></header>
-<partial name="_Mensajes"/>
-<form method="get" class="surface-card row g-3 my-3"><div class="col-md-6"><label for="buscarFormato">Buscar por nombre o código</label><input id="buscarFormato" name="q" value="@ViewBag.Q" maxlength="120" class="form-control" type="search"/></div><div class="col-md-4"><label for="grupoFormato">Proceso</label><select id="grupoFormato" name="grupo" class="form-select"><option value="">Todos los procesos autorizados</option>@foreach(string grupo in ViewBag.Grupos){<option selected="@(grupo==(string?)ViewBag.Grupo)">@grupo</option>}</select></div><div class="col-md-2 align-self-end"><button class="btn btn-primary">Buscar</button></div></form>
-<p>La versión digital conserva campos y evidencias. Las vacaciones, novedades, turnos, cuentas y activos se gestionan también en su módulo operativo. La aprobación del expediente documental no ejecuta esos cambios.</p>
-@foreach(var grupo in Model.GroupBy(f=>f.Grupo)){
- <h2 class="mt-4">@grupo.Key</h2><div class="row g-3">
- @foreach(var f in grupo){<div class="col-lg-6"><article class="surface-card h-100"><small>@f.Codigo · @f.Version</small><h3>@f.Nombre</h3><p>@f.Campos.Length campos · @(f.Individual?"Vinculado a colaborador":"Institucional o de aspirante")</p>
- @if(f.Observacion.Length>0){<details class="mb-3"><summary>Observaciones de validación</summary><p>@f.Observacion</p></details>}
- <div class="d-flex flex-wrap gap-2">
- @if(await Nav.PuedeAsync(f.Modulo,AccionPermiso.Crear)){<a asp-controller="GestionIntegral" asp-action="Nueva" asp-route-proceso="@f.Proceso.Codigo" class="btn btn-primary">Diligenciar</a>}
- <a asp-controller="GestionIntegral" asp-action="Index" asp-route-proceso="@f.Proceso.Codigo" class="btn btn-outline-secondary">Registros y seguimiento</a>
- <a asp-controller="@f.Controlador" asp-action="Index" asp-route-proceso="@f.ProcesoOperativo" class="btn btn-outline-secondary">Abrir proceso operativo</a>
- @if(await Nav.PuedeAsync(f.Modulo,AccionPermiso.Imprimir)){<a asp-action="Imprimir" asp-route-id="@f.Id" target="_blank" rel="noopener" class="btn btn-outline-primary">Formato en blanco</a><a asp-action="Imprimir" asp-route-id="@f.Id" asp-route-pdf="1" asp-route-descargar="1" class="btn btn-outline-primary">PDF en blanco</a>}
- @if(await Nav.PuedeAsync(f.Modulo,AccionPermiso.Exportar)){<a asp-action="Original" asp-route-id="@f.Id" class="btn btn-outline-secondary">Archivo original</a>}
- </div></article></div>}
- </div>
+@{
+ bool sistemas=ViewBag.Sistemas;string? modulo=ViewBag.Modulo;var accion=sistemas?"Sistemas":"Index";ViewData["Title"]=sistemas?"Formatos de Sistemas":"Formatos de Talento Humano";
+ var originales=(HashSet<string>)ViewBag.Originales;var procedimientos=(List<ProcedimientoTh>)ViewBag.Procedimientos;
 }
-@if(Model.Count==0){<p class="surface-card">No se encontraron formatos con esos filtros.</p>}
+<div class="page-heading"><div><h1>@ViewData["Title"]</h1><p>@(modulo==null?"Diligencia, imprime y conserva cada formato con sus soportes.":"Se muestran los que corresponden a la pantalla de donde vienes.")</p></div>@if(modulo!=null){<a class="btn btn-outline-secondary" asp-action="@accion">Ver todos</a>}</div>
+<partial name="_Mensajes"/>
+<form method="get" class="th-filter">@if(modulo!=null){<input type="hidden" name="modulo" value="@modulo"/>}<input name="q" value="@ViewBag.Q" maxlength="120" class="form-control" type="search" placeholder="Nombre o código" aria-label="Buscar por nombre o código"/><select name="grupo" class="form-select" aria-label="Proceso"><option value="">Todos los procesos</option>@foreach(string grupo in ViewBag.Grupos){<option selected="@(grupo==(string?)ViewBag.Grupo)">@grupo</option>}</select><button class="btn btn-outline-primary">Buscar</button></form>
+@foreach(var grupo in Model.GroupBy(f=>f.Grupo)){
+<section class="surface-card my-3"><h2>@grupo.Key</h2><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Formato</th><th>Código</th>@if(!sistemas){<th>Se vincula a</th>}<th><span class="visually-hidden">Acciones</span></th></tr></thead><tbody>
+@foreach(var f in grupo){<tr><td><strong>@f.Nombre</strong>@if(f.Observacion.Length>0){<details><summary class="text-muted">Observaciones</summary>@f.Observacion</details>}</td><td>@f.Codigo</td>@if(!sistemas){<td>@(f.Individual?"Colaborador":"Área o persona externa")</td>}<td><div class="d-flex flex-wrap gap-2 justify-content-end">
+@if(await Nav.PuedeAsync(f.Modulo,AccionPermiso.Crear)){<a asp-controller="GestionIntegral" asp-action="Nueva" asp-route-proceso="@f.Proceso.Codigo" class="btn btn-sm btn-primary">Diligenciar</a>}
+<a asp-controller="GestionIntegral" asp-action="Index" asp-route-proceso="@f.Proceso.Codigo" class="btn btn-sm btn-outline-secondary">Registros</a>
+<div class="dropdown"><button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Más</button><div class="dropdown-menu dropdown-menu-end">
+@if(await Nav.PuedeAsync(f.Modulo,AccionPermiso.Imprimir)){<a asp-action="Imprimir" asp-route-id="@f.Id" target="_blank" rel="noopener" class="dropdown-item">Ver formato en blanco</a><a asp-action="Imprimir" asp-route-id="@f.Id" asp-route-pdf="1" asp-route-descargar="1" class="dropdown-item">Descargar en blanco (PDF)</a>}
+@if(originales.Contains(f.Id)&&await Nav.PuedeAsync(f.Modulo,AccionPermiso.Exportar)){<a asp-action="Original" asp-route-id="@f.Id" class="dropdown-item">Descargar archivo original</a>}
+@if(f.Operativo is {} o){<a asp-area="@f.Area" asp-controller="@o.Controlador" asp-action="@o.Accion" class="dropdown-item">Ir a la pantalla del proceso</a>}
+</div></div></div></td></tr>}
+</tbody></table></div></section>}
+@if(Model.Count==0&&procedimientos.Count==0){<p class="surface-card my-3">No se encontraron formatos con esos filtros.</p>}
+@if(procedimientos.Count>0){<section class="surface-card my-3"><h2>Procedimientos</h2><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Procedimiento</th><th>Código</th><th>Estado</th></tr></thead><tbody>@foreach(var p in procedimientos){<tr><td><a asp-action="Procedimiento" asp-route-id="@p.Id"><strong>@p.Nombre</strong></a></td><td>@p.Codigo</td><td>@p.Estado</td></tr>}</tbody></table></div></section>}

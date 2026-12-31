@@ -1,24 +1,20 @@
 @model Sigav.Models.Navegacion.EntornoVista
 @using System.Security.Claims
-@{var nombreUsuario=Model.NombreUsuario??User.Identity?.Name??"Usuario";}
+@{var nombreUsuario=Model.NombreUsuario??User.Identity?.Name??"Usuario";var rol=User.FindFirstValue(ClaimTypes.Role);var inicial=nombreUsuario.Length>0?nombreUsuario[..1].ToUpperInvariant():"U";}
 <header class="topbar">
-    <div class="topbar-start"><button type="button" id="sidebarToggle" class="icon-button" aria-label="Contraer o expandir menú" aria-controls="sidebar" aria-expanded="true"><partial name="_Icon" model="@("menu")" /></button>
+    <div class="topbar-start"><button type="button" id="sidebarToggle" class="topbar-button" aria-label="Contraer o expandir menú" aria-controls="sidebar" aria-expanded="true"><partial name="_Icon" model="@("menu")" /></button>
         <partial name="_Breadcrumbs" model="Model" />
     </div>
+    <button class="topbar-search" type="button" data-command-open aria-label="Buscar en todo SIGAV" title="Buscar en todo SIGAV (Ctrl+K)"><partial name="_Icon" model='@("search")' /><span>Buscar cualquier función</span><kbd>Ctrl K</kbd></button>
     <div class="topbar-actions">
-        <partial name="_HerramientasActivo" /><partial name="_HerramientasTalentoHumano" /><partial name="_HerramientasCalidad" />
-        <button class="icon-button" type="button" data-command-open aria-label="Buscar en todo SIGAV" title="Buscar en todo SIGAV (Ctrl+K)"><partial name="_Icon" model='@("search")' /></button>
-        <div class="dropdown"><button class="icon-button notification-button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notificaciones pendientes" title="Notificaciones pendientes"><partial name="_Icon" model='@("bell")'/><span class="notification-dot" data-notification-dot hidden="@(Model.TotalNotificacionesPendientes==0)"></span></button><div class="dropdown-menu dropdown-menu-end topbar-dropdown notifications-menu" data-notifications><partial name="_NotificacionesPendientes" model="Model"/></div></div>
-        <div class="dropdown"><button class="user-menu" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="@nombreUsuario" aria-label="Abrir menú de @nombreUsuario"><span class="avatar">@(nombreUsuario.Length>0?nombreUsuario[..1].ToUpperInvariant():"U")</span><span class="user-copy"><strong>@nombreUsuario</strong><small>@User.FindFirstValue(ClaimTypes.Role)</small></span><partial name="_Icon" model="@("chevron-down")" /></button>
-            <div class="dropdown-menu dropdown-menu-end user-options"><div class="user-options-name"><strong>@nombreUsuario</strong><small>@User.FindFirstValue(ClaimTypes.Role)</small></div>
-                <a class="dropdown-item" asp-area="" asp-controller="Cuenta" asp-action="Perfil">Mi perfil</a><a class="dropdown-item" asp-area="" asp-controller="Cuenta" asp-action="CambiarClave">Cambiar contraseña</a><a class="dropdown-item" asp-area="" asp-controller="Guia" asp-action="Index">Guía de módulos y procesos</a><hr class="dropdown-divider" />
+        <partial name="_FormatosModulo" /><partial name="_HerramientasActivo" /><partial name="_HerramientasTalentoHumano" /><partial name="_HerramientasCalidad" />
+        <div class="dropdown"><button class="topbar-button notification-button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notificaciones pendientes" title="Notificaciones pendientes"><partial name="_Icon" model='@("bell")'/><span class="notification-dot" data-notification-dot hidden="@(Model.TotalNotificacionesPendientes==0)"></span></button><div class="dropdown-menu dropdown-menu-end topbar-dropdown notifications-menu" data-notifications><partial name="_NotificacionesPendientes" model="Model"/></div></div>
+        <div class="dropdown"><button class="user-menu" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="@nombreUsuario" aria-label="Abrir menú de @nombreUsuario"><span class="avatar" aria-hidden="true">@inicial</span><span class="user-copy"><strong>@nombreUsuario</strong>@if(!string.Equals(rol,nombreUsuario,StringComparison.OrdinalIgnoreCase)){<small>@rol</small>}</span><partial name="_Icon" model="@("chevron-down")" /></button>
+            <div class="dropdown-menu dropdown-menu-end user-options"><div class="user-options-name"><span class="avatar" aria-hidden="true">@inicial</span><div><strong>@nombreUsuario</strong><small>@rol</small></div></div>
+                <a class="dropdown-item" asp-area="" asp-controller="Cuenta" asp-action="Perfil"><partial name="_Icon" model='@("contact-round")' /> Mi perfil</a><a class="dropdown-item" asp-area="" asp-controller="Cuenta" asp-action="CambiarClave"><partial name="_Icon" model='@("key-round")' /> Cambiar contraseña</a><a class="dropdown-item" asp-area="" asp-controller="Guia" asp-action="Index"><partial name="_Icon" model='@("circle-help")' /> Guía de módulos y procesos</a><hr class="dropdown-divider" />
                 <partial name="_Paletas" view-data='@(new ViewDataDictionary(ViewData){["EnLinea"]=true})' />
-                <button class="dropdown-item" id="themeToggle" type="button" aria-label="Activar tema oscuro"><span class="theme-sun">Usar tema oscuro</span><span class="theme-moon">Usar tema claro</span></button>
-                <button class="dropdown-item" type="button" data-presentation-toggle aria-pressed="false"><span class="experience-presentation-copy">Presentar</span></button><hr class="dropdown-divider" /><form asp-area="" asp-controller="Cuenta" asp-action="Salir" method="post"><button class="dropdown-item text-danger" type="submit"><partial name="_Icon" model="@("log-out")" /> Cerrar sesión</button></form></div>
+                <button class="dropdown-item" id="themeToggle" type="button" aria-label="Activar tema oscuro"><span class="theme-sun"><partial name="_Icon" model='@("moon")' /> Usar tema oscuro</span><span class="theme-moon"><partial name="_Icon" model='@("sun")' /> Usar tema claro</span></button>
+                <button class="dropdown-item" type="button" data-presentation-toggle aria-pressed="false"><partial name="_Icon" model='@("panels-top-left")' /> <span class="experience-presentation-copy">Presentar</span></button><hr class="dropdown-divider" /><form asp-area="" asp-controller="Cuenta" asp-action="Salir" method="post"><button class="dropdown-item is-danger" type="submit"><partial name="_Icon" model="@("log-out")" /> Cerrar sesión</button></form></div>
         </div>
     </div>
 </header>
-
-
-
-

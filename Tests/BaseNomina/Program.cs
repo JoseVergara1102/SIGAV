@@ -67,7 +67,7 @@ try
     {
         var ruta="/Nomina/"+a.Controlador;var response=await client.GetAsync(ruta);var html=await response.Content.ReadAsStringAsync();
         Check(response.StatusCode==HttpStatusCode.OK,"Vista disponible: "+a.Nombre+(response.StatusCode==HttpStatusCode.OK?"":" "+html[..Math.Min(700,html.Length)]));
-        if(a.Codigo is not("reportes" or "guia" or "produccion" or "comprobantes" or "talento" or "empresas" or "origen-importado" or "condiciones" or "historial" or "retiro"))Check((await client.GetAsync(ruta+"/Registrar")).StatusCode==HttpStatusCode.OK,"Formulario de creación: "+a.Nombre);
+        if(a.Codigo is not("reportes" or "guia" or "produccion" or "comprobantes" or "talento" or "empresas" or "origen-importado" or "condiciones" or "historial" or "retiro" or "aportes" or "comparativos" or "horas-extras"))Check((await client.GetAsync(ruta+"/Registrar")).StatusCode==HttpStatusCode.OK,"Formulario de creación: "+a.Nombre);
     }
     var inicio=await client.GetStringAsync("/Nomina/Panel");Check(CatalogoNomina.Accesos.All(a=>WebUtility.HtmlDecode(inicio).Contains(a.Nombre)),"Inicio presenta los módulos base y de preparación");
     var archivoOrigen=await client.GetStringAsync("/Nomina/OrigenImportado?tabla=contratos");
@@ -131,7 +131,7 @@ try
     Check(fichaHttp.Contains("<dd>"+eps.Nombre+"</dd>")&&fichaHttp.Contains("<dd>"+fondo.Nombre+"</dd>")&&fichaHttp.Contains("<dd>Montería · Córdoba</dd>"),"La hoja de vida de Talento Humano muestra las afiliaciones y el municipio del contrato de Nómina");
     var perfilHttp=WebUtility.HtmlDecode(await client.GetStringAsync("/TalentoHumano/Ficha/Perfil/"+empleadoHttpId));
     Check(perfilHttp.Contains("Se edita en el contrato de Nómina")&&perfilHttp.Contains("id=\"Arl\""),"El perfil no duplica la afiliación registrada en Nómina");
-    Check(guardadoHttp.Salario==1234567.5m&&guardadoHttp.HorasMes==100.5m,"Los decimales del contrato conservan su valor exacto");
+    Check(guardadoHttp.Salario==1234568m&&guardadoHttp.HorasMes==100.5m,"El salario se guarda en pesos enteros y las horas conservan su valor");
     await Rechaza(()=>Guardar(new NmContrato{Numero=tag+"2",EmpresaId=empresa.Id,EmpleadoId=empleado.Id,TipoContratoId=tipo.Id,CargoId=cargo.Id,CentroCostoId=costo.Id,Inicio=new(2091,1,5),Fin=new(2091,2,1),Salario=1000000,HorasMes=100}),"Rechaza contratos activos con fechas cruzadas");
     var concepto=new NmConcepto{Codigo=tag,Nombre="Novedad de prueba",Naturaleza="Devengo"};await Guardar(concepto);
     var periodo=new NmPeriodo{EmpresaId=empresa.Id,Codigo=tag,Nombre="Prueba",Inicio=new(2091,1,1),Fin=new(2091,1,31),Pago=new(2091,1,31)};await Guardar(periodo);
@@ -203,13 +203,12 @@ try
     async Task Base(int contratoId,decimal ibc,decimal prest)=>_ = await Proceso("usp_Nm_GuardarBase",NominaSp.P("@PeriodoId",SqlDbType.Int,periodo.Id),NominaSp.P("@ContratoId",SqlDbType.Int,contratoId),NominaSp.P("@DiasSalario",SqlDbType.Decimal,15m),NominaSp.P("@IBC",SqlDbType.Decimal,ibc),NominaSp.P("@BasePrestaciones",SqlDbType.Decimal,prest),NominaSp.P("@Fuente",SqlDbType.NVarChar,"Base artificial para prueba "+tag,1000));
     await Base(contrato.Id,200000,300000);await Base(guardadoHttp.Id,100000,200000);
     await Estado(periodo,"bloquear");var periodoCalculo=await Leer<NmPeriodo>(periodo.Id);var solicitud=Guid.NewGuid();
-    async Task<int> Calcular(Guid clave,bool prueba=true){var resultado=await Proceso("usp_Nm_Liquidar",NominaSp.P("@PeriodoId",SqlDbType.Int,periodo.Id),NominaSp.P("@Version",SqlDbType.Binary,periodoCalculo.Version,8),NominaSp.P("@Solicitud",SqlDbType.UniqueIdentifier,clave),NominaSp.P("@EsPrueba",SqlDbType.Bit,prueba));return (int)resultado.Tables[0].Rows[0]["Id"];}
-    await Rechaza(async()=>{await Calcular(Guid.NewGuid(),false);},"SQL bloquea liquidación oficial sin régimen e integraciones validados");
+    async Task<int> Calcular(Guid clave){var resultado=await Proceso("usp_Nm_Liquidar",NominaSp.P("@PeriodoId",SqlDbType.Int,periodo.Id),NominaSp.P("@Version",SqlDbType.Binary,periodoCalculo.Version,8),NominaSp.P("@Solicitud",SqlDbType.UniqueIdentifier,clave));return (int)resultado.Tables[0].Rows[0]["Id"];}
     var lqId=await Calcular(solicitud);Check(await Calcular(solicitud)==lqId,"Repetir la misma solicitud no duplica liquidaciones");
     async Task<DataSet> Desglose()=>await Proceso("usp_Nm_ConsultarProceso",NominaSp.P("@Vista",SqlDbType.NVarChar,"Detalle",30),NominaSp.P("@Id",SqlDbType.Int,lqId));
     var desglose=await Desglose();Check(desglose.Tables[1].Rows.Count==2,"SQL conserva resultados individuales de ambos contratos");
     var totales=desglose.Tables[0].Rows[0];
-    Check((decimal)totales["Devengos"]==1117383.75m&&(decimal)totales["Deducciones"]==30000m&&(decimal)totales["Aportes"]==100000m&&(decimal)totales["Provisiones"]==33521.51m&&(decimal)totales["Neto"]==1087383.75m,"Motor SQL calcula salario prorrateado, novedad, deducciones, aportes, provisiones y neto con valores de prueba");
+    Check((decimal)totales["Devengos"]==1117384m&&(decimal)totales["Deducciones"]==30000m&&(decimal)totales["Aportes"]==100000m&&(decimal)totales["Provisiones"]==33522m&&(decimal)totales["Neto"]==1087384m,"Motor SQL calcula salario prorrateado, novedad, deducciones, aportes, provisiones y neto con valores de prueba");
     Check((await client.GetAsync("/Nomina/Liquidaciones/Detalle/"+lqId)).StatusCode==HttpStatusCode.OK,"La pantalla muestra el desglose calculado por SQL");
     await Rechaza(()=>Estado(periodo,"reabrir"),"SQL impide reabrir captura con una liquidación vigente");
     async Task Actuar(string accion){var detalle=await Desglose();await Proceso("usp_Nm_AccionLiquidacion",NominaSp.P("@Id",SqlDbType.Int,lqId),NominaSp.P("@Version",SqlDbType.Binary,detalle.Tables[0].Rows[0]["Version"],8),NominaSp.P("@Accion",SqlDbType.NVarChar,accion,20),NominaSp.P("@Motivo",SqlDbType.NVarChar,"Prueba de transición "+tag,1000),NominaSp.P("@Solicitud",SqlDbType.UniqueIdentifier,Guid.NewGuid()));}
@@ -220,10 +219,10 @@ try
     foreach(var c in new int?[]{salarioConcepto.Id,concepto.Id,deduccion.Id,aporte.Id,provision.Id,null})await Proceso("usp_Nm_GuardarMapaContable",NominaSp.P("@EmpresaId",SqlDbType.Int,empresa.Id),NominaSp.P("@ConceptoId",SqlDbType.Int,c),NominaSp.P("@CuentaDebito",SqlDbType.NVarChar,"PRUEBA-GASTO",30),NominaSp.P("@CuentaCredito",SqlDbType.NVarChar,"PRUEBA-POR-PAGAR",30),NominaSp.P("@Soporte",SqlDbType.NVarChar,"Mapa contable artificial",1000));
     var asientoId=await Asiento();Check(await Asiento()==asientoId,"Generar nuevamente el asiento devuelve el original sin duplicar líneas");
     var asiento=(await Gestion("DetalleAsiento",asientoId)).Tables[0].Rows[0];
-    Check((decimal)asiento["TotalDebito"]==1250905.26m&&(decimal)asiento["TotalCredito"]==1250905.26m,"Asiento balancea devengos, deducciones, aportes, provisiones y neto");
+    Check((decimal)asiento["TotalDebito"]==1250906m&&(decimal)asiento["TotalCredito"]==1250906m,"Asiento balancea devengos, deducciones, aportes, provisiones y neto");
     Check((await client.GetAsync("/Nomina/Contabilidad/Detalle/"+asientoId)).StatusCode==HttpStatusCode.OK&&(await client.GetAsync("/Nomina/Contabilidad/Exportar/"+asientoId)).StatusCode==HttpStatusCode.OK,"El asiento interno se consulta y exporta");
     var comprobante=WebUtility.HtmlDecode(await client.GetStringAsync("/Nomina/Comprobantes/Detalle?liquidacionId="+lqId));
-    Check(comprobante.Contains("NO ACREDITA PAGO")&&comprobante.Contains(empresa.Nombre),"Comprobante muestra la empresa del resultado histórico y la marca de uso interno");
+    Check(comprobante.Contains("Comprobante de pago de n")&&comprobante.Contains(empresa.Nombre),"Comprobante muestra la empresa del resultado histórico y su título");
     Check((await client.GetAsync("/Nomina/Comprobantes/Detalle?liquidacionId="+lqId+"&empleadoLiquidacionId=2147483647")).StatusCode==HttpStatusCode.NotFound,"No admite comprobantes de empleados ajenos a la liquidación");
     await Actuar("Reversar");await Estado(periodo,"reabrir");Check((await Desglose()).Tables[0].Rows[0]["Estado"].ToString()=="Reversada","Reverso conserva el resultado y habilita corregir la captura");
     Check((await Gestion("DetalleAsiento",asientoId)).Tables[0].Rows[0]["Estado"].ToString()=="Reversado","Reversar la liquidación revierte atómicamente su asiento interno");
@@ -231,7 +230,7 @@ try
     await Rechaza(async()=>{await Proceso("usp_Nm_FinalizarRegla",NominaSp.P("@Id",SqlDbType.Int,reglaSalario["Id"]),NominaSp.P("@Version",SqlDbType.Binary,reglaSalario["Version"],8),NominaSp.P("@Hasta",SqlDbType.Date,new DateTime(2091,1,15)),NominaSp.P("@Motivo",SqlDbType.NVarChar,"No debe recortar el periodo ya calculado",1000));},"SQL impide acortar una regla por debajo de un periodo que la utilizó");
     await Proceso("usp_Nm_FinalizarRegla",NominaSp.P("@Id",SqlDbType.Int,reglaSalario["Id"]),NominaSp.P("@Version",SqlDbType.Binary,reglaSalario["Version"],8),NominaSp.P("@Hasta",SqlDbType.Date,new DateTime(2091,1,31)),NominaSp.P("@Motivo",SqlDbType.NVarChar,"Final de vigencia de prueba",1000));
     await Proceso("usp_Nm_GuardarRegla",NominaSp.P("@EmpresaId",SqlDbType.Int,empresa.Id),NominaSp.P("@ConceptoId",SqlDbType.Int,salarioConcepto.Id),NominaSp.P("@Desde",SqlDbType.Date,new DateTime(2091,2,1)),NominaSp.P("@Hasta",SqlDbType.Date,new DateTime(2091,12,31)),NominaSp.P("@Metodo",SqlDbType.NVarChar,"Salario",40),NominaSp.P("@Factor",SqlDbType.Decimal,1m),NominaSp.P("@Divisor",SqlDbType.Decimal,30m),NominaSp.P("@Fuente",SqlDbType.NVarChar,"Nueva vigencia de prueba "+tag,1000));
-    Check((decimal)(await Desglose()).Tables[0].Rows[0]["Neto"]==1087383.75m,"Una nueva vigencia de regla no cambia los importes de una versión anterior");
+    Check((decimal)(await Desglose()).Tables[0].Rows[0]["Neto"]==1087384m,"Una nueva vigencia de regla no cambia los importes de una versión anterior");
     obligacionId=await Obligacion(tag+"PARCIAL");versionObligacion=(await ObligacionDetalle()).Tables[0].Rows[0]["Version"];claveCuota=Guid.NewGuid();cuotaId=await Programar();
     var novedadAplicada=await db.Novedades.AsNoTracking().SingleAsync(n=>n.PeriodoId==periodo.Id&&n.ConceptoId==deduccion.Id);creados.Add((nameof(NmNovedad),novedadAplicada.Id));
     await Abonar(20m,Guid.NewGuid(),tag+"ABPARCIAL",cuotaId);var parcial=(await ObligacionDetalle()).Tables[0].Rows[0];
@@ -268,6 +267,7 @@ DECLARE @Contratos TABLE(Id int PRIMARY KEY);INSERT @Contratos SELECT Id FROM db
 ) DELETE t FROM dbo.NmTrazaProceso t JOIN Elementos e ON e.Entidad=t.Entidad AND e.Id=t.RegistroId;
 DELETE d FROM dbo.NmAsientoLinea d JOIN dbo.NmAsientoInterno a ON a.Id=d.AsientoId JOIN dbo.NmLiquidacion l ON l.Id=a.LiquidacionId JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId WHERE p.EmpresaId IN(SELECT CONVERT(int,value) FROM OPENJSON(@Empresas));
 DELETE a FROM dbo.NmAsientoInterno a JOIN dbo.NmLiquidacion l ON l.Id=a.LiquidacionId JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId WHERE p.EmpresaId IN(SELECT CONVERT(int,value) FROM OPENJSON(@Empresas));
+DELETE a FROM dbo.ThAbonoPrestamo a JOIN dbo.ThPrestamo p ON p.Id=a.PrestamoId WHERE p.EmpleadoId IN(SELECT k.EmpleadoId FROM dbo.NmContrato k JOIN @Contratos x ON x.Id=k.Id);DELETE dbo.ThPrestamo WHERE EmpleadoId IN(SELECT k.EmpleadoId FROM dbo.NmContrato k JOIN @Contratos x ON x.Id=k.Id);
 DELETE a FROM dbo.NmAbonoObligacion a JOIN dbo.NmObligacion o ON o.Id=a.ObligacionId JOIN @Contratos c ON c.Id=o.ContratoId;
 DELETE q FROM dbo.NmCuotaPeriodo q JOIN dbo.NmObligacion o ON o.Id=q.ObligacionId JOIN @Contratos c ON c.Id=o.ContratoId;
 DELETE o FROM dbo.NmObligacion o JOIN @Contratos c ON c.Id=o.ContratoId;

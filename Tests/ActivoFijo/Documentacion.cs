@@ -6,7 +6,7 @@ public partial class EscenarioAf
  {
   await Preparar();
   var temas=DocumentacionSistemas.Temas();
-  Check(temas.Count==22&&temas.Select(t=>t.Id).Distinct().Count()==temas.Count,"Manual contiene 22 temas únicos");
+  Check(temas.Count==24&&temas.Select(t=>t.Id).Distinct().Count()==temas.Count,"Manual contiene 24 temas únicos");
   Check(temas.All(t=>t.Pasos.Length>0&&!string.IsNullOrWhiteSpace(t.Resultado)&&!string.IsNullOrWhiteSpace(t.Nota)),"Cada proceso incluye pasos, resultado y limitaciones");
   Check(temas.All(t=>t.Detalle.Preparacion.Length>100&&t.Detalle.Datos.Length>100&&t.Detalle.Ejemplo.Length>100&&t.Detalle.Verificacion.Length>100&&t.Detalle.Errores.Length>100),"Todos los temas tienen explicación profunda, ejemplo y verificaciones");
   var manual=await Get("/ActivoFijo/Documentacion");

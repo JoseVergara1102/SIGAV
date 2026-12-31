@@ -51,7 +51,7 @@ public static class FormatosWeb
    var data=new ViewDataDictionary(new EmptyModelMetadataProvider(),new ModelStateDictionary()){Model=model};if(extras!=null)foreach(var p in extras)data[p.Key]=p.Value;
    using var writer=new StringWriter();var context=new ViewContext(action,view.View,data,new TempDataDictionary(http,sp.GetRequiredService<ITempDataProvider>()),writer,new HtmlHelperOptions());await view.View.RenderAsync(context);return writer.ToString();
   }
-  var catalogo=await Render("~/Areas/TalentoHumano/Views/Formatos/Index.cshtml",FormatosInstitucionalesTh.Todos.ToList(),new(){["Grupos"]=FormatosInstitucionalesTh.Todos.Select(f=>f.Grupo).Distinct().ToArray()});
+  var catalogo=await Render("~/Areas/TalentoHumano/Views/Formatos/Index.cshtml",FormatosInstitucionalesTh.Todos.ToList(),new(){["Grupos"]=FormatosInstitucionalesTh.Todos.Select(f=>f.Grupo).Distinct().ToArray(),["Sistemas"]=false,["Originales"]=new HashSet<string>(),["Procedimientos"]=ProcedimientosTh.Todos.ToList()});
   var output=Path.Combine(root,"artifacts","validacion-formatos-th");Directory.CreateDirectory(output);await File.WriteAllTextAsync(Path.Combine(output,"catalogo.html"),catalogo);
   Check(catalogo.Contains("Diligenciar")&&catalogo.Contains("fmt-vacaciones")&&catalogo.Contains("fmt-ocupacional"),"Catálogo Razor con rutas de formularios y acciones autorizadas");
   foreach(var f in FormatosInstitucionalesTh.Todos){route.Values["controller"]="GestionIntegral";route.Values["action"]="Nueva";
@@ -63,14 +63,14 @@ public static class FormatosWeb
   permisos.Clear();var integral=sp.GetRequiredService<TalentoIntegralService>();
   try{await integral.Exigir("th.sst");throw new Exception("Se permitió SST sin permiso");}catch(ReglaThException){Check(true,"El módulo reservado exige permiso específico");}
   var controller=ActivatorUtilities.CreateInstance<FormatosController>(sp);controller.ControllerContext=new ControllerContext(action);
-  Check(await controller.Index(null,null) is ForbidResult,"Catálogo denegado cuando no hay procesos autorizados");
+  Check(await controller.Index(null,null,null) is ForbidResult,"Catálogo denegado cuando no hay procesos autorizados");
   try{await controller.Original("ocupacional");throw new Exception("Se permitió descarga sin permiso");}catch(ReglaThException){Check(true,"No se descarga un original sin permiso de exportación");}
   foreach(var f in FormatosInstitucionalesTh.Todos)try{await sp.GetRequiredService<GestionIntegralThService>().Guardar(new(){Proceso=f.Proceso.Codigo});throw new Exception("Se permitió guardar sin permiso");}catch(ReglaThException ex){Check(ex.Message.Contains("autorización"),"Persistencia exige permiso del proceso: "+f.Id);}
   foreach(var m in modulos)permisos[m.Id]=new(){ModuloId=m.Id,Consultar=true,Imprimir=true};
   route.Values["controller"]="Formatos";route.Values["action"]="Imprimir";
   var formato=FormatosInstitucionalesTh.Obtener("vacaciones");
   var reporte=new ReporteInstitucional{Titulo=formato.Nombre,Subtitulo=formato.Codigo+" · "+formato.Version,Institucion=new(){Nombre="SIGAVCCV"},Usuario="Validación",Fecha=RelojTh.Ahora,Columnas=["Campo","Información"],Filas=formato.Campos.Select(c=>new List<string>{c.Nombre,"________________________________________"}).ToList()};
-  var print=await Render("~/Areas/TalentoHumano/Views/Formatos/Imprimir.cshtml",reporte);Check(print.Contains("Per&#xED;odo")||print.Contains("Período"),"Vista institucional de impresión renderizada");
+  var print=await Render("~/Areas/TalentoHumano/Views/Formatos/Imprimir.cshtml",reporte);Check(formato.Campos.All(c=>System.Net.WebUtility.HtmlDecode(print).Contains(c.Nombre)),"Vista institucional de impresión renderizada");
   await File.WriteAllTextAsync(Path.Combine(output,"vacaciones.html"),print);
   http.Request.QueryString=new QueryString("?pdf=1&descargar=1");
   var dataPdf=new ViewDataDictionary(new EmptyModelMetadataProvider(),new ModelStateDictionary()){Model=reporte};

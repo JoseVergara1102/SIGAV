@@ -1,0 +1,11 @@
+@using Sigav.Services.TalentoHumano
+@inject Sigav.Services.NavegacionService NavFormatos
+@{
+ // Lleva a los formatos y procedimientos de la pantalla en la que está la persona.
+ var modulo=Context.Items["Sigav.ModuloActual"] as string??Context.GetEndpoint()?.Metadata.GetOrderedMetadata<Sigav.Security.ModuloAttribute>().LastOrDefault()?.Codigo;var hay=false;
+ if(modulo!=null&&modulo!="af.sistemas.formatos"&&Context.GetRouteValue("controller")?.ToString()!="Formatos"&&Sigav.Services.ActivoFijo.ContextoAf.Permiso(modulo,Context)==modulo)
+ {
+  foreach(var m in FormatosInstitucionalesTh.Todos.Where(f=>f.En(modulo)).Select(f=>f.Modulo).Concat(ProcedimientosTh.Todos.Where(p=>p.En(modulo)).Select(p=>p.Modulo)).Distinct())if(await NavFormatos.PuedeAsync(m)){hay=true;break;}
+ }
+}
+@if(hay){<a class="btn btn-sm btn-outline-secondary page-tools" asp-area="TalentoHumano" asp-controller="Formatos" asp-action="@(modulo!.StartsWith("af.")?"Sistemas":"Index")" asp-route-modulo="@modulo" title="Formatos y procedimientos de esta pantalla"><partial name="_Icon" model='@("folder")'/><span>Formatos</span></a>}

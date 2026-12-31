@@ -1,0 +1,4 @@
+@model ReporteInstitucional
+@{Layout="~/Views/Shared/Reportes/_LayoutReporte.cshtml";var v=(ProcedimientoVista)ViewData["Procedimiento"]!;}
+<style>.proc h3{font-size:14px;margin:20px 0 6px;break-after:avoid}.proc p,.proc li{font-size:11.5px;line-height:1.6}.proc table{margin:8px 0 14px}.proc td{white-space:pre-line}.proc-aviso{border:1px solid #c9a24a;padding:10px;font-size:11px}</style>
+<section class="report-title"><h2>@Model.Titulo</h2><p>@Model.Subtitulo</p></section>@if(v.Ficha.Observacion.Length>0){<p class="proc-aviso">@v.Ficha.Observacion</p>}<div class="proc"><partial name="_Bloques" model="v.Bloques"/></div>

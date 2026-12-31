@@ -1,0 +1,3 @@
+@model System.Data.DataTable
+@using System.Data
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Cuenta</th><th>Tercero</th>@if(Model.Columns.Contains("Centro")){<th>Centro de costo</th>}<th>Descripción</th><th class="text-end">Débito</th><th class="text-end">Crédito</th></tr></thead><tbody>@foreach(DataRow d in Model.Rows){<tr><td>@d["Cuenta"]</td><td>@d["Identificacion"]</td>@if(Model.Columns.Contains("Centro")){<td>@d["Centro"]</td>}<td>@d["Descripcion"]</td><td class="text-end">@(((decimal)d["Debito"]).ToString("N0"))</td><td class="text-end">@(((decimal)d["Credito"]).ToString("N0"))</td></tr>}</tbody></table></div>

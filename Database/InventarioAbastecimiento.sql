@@ -56,7 +56,7 @@ BEGIN
  INSERT dbo.IvConsignacionDetalle(DocumentoId,ArticuloId,Lote,Vence,Cantidad,CostoReferencia,ReferenciaDetalleId) SELECT @Id,ArticuloId,Lote,Vence,Cantidad,Costo,ReferenciaDetalleId FROM @L;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'Consignacion',@Id,N'Guardar',(SELECT c.*,(SELECT d.* FROM dbo.IvConsignacionDetalle d WHERE d.DocumentoId=c.Id FOR JSON PATH) Items FROM dbo.IvConsignacion c WHERE c.Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Iv_ResolverArticulos @UsuarioId int,@Codigos nvarchar(max)
@@ -102,7 +102,7 @@ BEGIN
  END;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'Consignacion',@Id,@Accion,(SELECT @Motivo Motivo,c.* FROM dbo.IvConsignacion c WHERE c.Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER VIEW dbo.vw_Iv_Presupuesto
@@ -138,7 +138,7 @@ BEGIN
  EXEC dbo.usp_Iv_ValidarPresupuesto @BodegaId;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'Presupuesto',@Id,@Permiso,(SELECT * FROM dbo.vw_Iv_Presupuesto WHERE Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Iv_ClonarOrden @UsuarioId int,@Id int,@Version binary(8),@Solicitud uniqueidentifier
@@ -164,7 +164,7 @@ BEGIN
  INSERT dbo.IvOrdenDetalle(OrdenId,ArticuloId,Cantidad,Costo) SELECT @Nuevo,ArticuloId,Cantidad,Costo FROM dbo.IvOrdenDetalle WHERE OrdenId=@Id;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'Compra',@Nuevo,N'Clonar',(SELECT @Id OrdenOrigenId,@Nuevo OrdenNuevaId FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Nuevo Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Iv_EvaluacionProveedor @UsuarioId int,@Accion nvarchar(20)=N'Registrar',@Id int=0,@Datos nvarchar(max)=NULL,@Solicitud uniqueidentifier=NULL,@Version binary(8)=NULL,@Motivo nvarchar(500)=NULL
@@ -200,6 +200,6 @@ BEGIN
  END;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'EvaluacionProveedor',@Id,@Accion,(SELECT * FROM dbo.IvEvaluacionProveedor WHERE Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO

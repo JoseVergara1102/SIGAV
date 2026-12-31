@@ -110,41 +110,13 @@ h1,h2,h3,h4{letter-spacing:-.012em;text-wrap:balance}
 .alert-light,.alert-secondary{background:var(--surface-soft);border:1px solid var(--line);color:var(--ink)}
 
 /* 8. Navegación --------------------------------------------------------- */
-:root,body{--topbar-height:68px;--nav-rail-width:76px;--nav-panel-width:264px;--sidebar-width:calc(var(--nav-rail-width) + var(--nav-panel-width));--nav-text:var(--ink);--nav-muted:var(--muted);--nav-accent:var(--accent);--nav-selected:var(--accent-soft)}
-.module-rail-scroll .rail-link{width:60px;flex-basis:64px;height:64px;margin-inline:auto}
-.module-rail-scroll{padding-inline:8px}
-.module-rail-scroll .rail-link.is-selected:before{left:-8px}
-.rail-module-label{width:68px;margin-inline:-4px;letter-spacing:-.02em;font-size:11px;line-height:1.2;max-height:27px}
-.rail-link{color:#c8d8e3}
-.rail-signature{font-size:10px;letter-spacing:.08em}
-.nav-entry,.sidebar-shortcut{font-size:13px;line-height:1.45}
-.nav-children .nav-entry{font-size:13px}
-.sidebar-search input{font-size:13px}
-.sidebar-tabs button{font-size:12.5px}
-.sidebar-search{height:38px;margin:14px 14px 12px}
+
 /* Categorías con icono, descripción y apertura de sus funciones. */
-.nav-tree>.nav-node:has(>.nav-process-section),.nav-process-area>.nav-children>.nav-node{margin-bottom:8px}
-.nav-process-section{border:1px solid var(--nav-line);border-radius:12px;background:var(--nav-bg);overflow:hidden}
-.nav-process-section>summary.nav-entry{font-size:13px;font-weight:600;min-height:68px;padding:13px 12px;gap:10px;border-radius:11px}
-.nav-process-section[open]>summary{background:var(--nav-hover);border-bottom:1px solid var(--nav-line);border-radius:11px 11px 0 0}
-.nav-process-section>summary.nav-entry:hover{background:var(--nav-hover)}
-.nav-process-section>summary.nav-entry>.icon{width:18px;height:18px;flex-shrink:0;color:var(--nav-accent);stroke-width:1.7}
-.nav-process-section>summary .nav-label{line-height:1.4}
-.nav-process-section.has-current>summary>.icon{color:var(--nav-accent)}
-.nav-process-section.has-current{border-color:color-mix(in srgb,var(--nav-accent) 40%,var(--nav-line))}
-.nav-section-caption{display:block;font-size:11px;line-height:1.5;margin-top:4px;font-weight:400;color:var(--nav-muted)}
-.nav-process-section>.nav-children{margin:6px;padding:0;border-left:0}
-.nav-process-section>.nav-children .nav-entry{font-size:12.5px;min-height:38px;padding:8px 28px 8px 10px}
-[data-bs-theme=dark] .sidebar{--nav-text:var(--bs-body-color);--nav-muted:var(--bs-secondary-color);--nav-selected:color-mix(in srgb,var(--nav-accent) 16%,transparent)}
-.nav-count{font-size:11px;font-weight:650;min-width:20px}
-.topbar{padding-inline:26px}
+
 .workspace-inner{padding-inline:26px}
-.breadcrumb-bar{height:54px}
-.breadcrumb{font-size:12.5px}
-.breadcrumb-item+.breadcrumb-item::before{color:var(--muted);padding:0 7px}
-.user-copy strong{font-size:13px}
+
 .avatar{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line);border-radius:50%}
-.notification-dot{width:8px;height:8px;right:8px;top:7px;background:#c8472f}
+
 .experience-section-nav>span{text-transform:none;letter-spacing:0;font-size:12px}
 
 /* 9. Acceso ------------------ ----------------------------------------- */
@@ -161,13 +133,12 @@ h1,h2,h3,h4{letter-spacing:-.012em;text-wrap:balance}
 [data-bs-theme=dark] .af-workspace-links [aria-current=page]:not(.dropdown-item){color:var(--accent);border-color:var(--accent)}
 
 /* 11. Pantallas pequeñas ------------------------------------------------ */
-@media(max-width:1240px){.topbar,.workspace-inner{padding-inline:20px}}
+@media(max-width:1240px){.workspace-inner{padding-inline:20px}}
 @media(max-width:640px){
-  :root,body{--topbar-height:60px}
-  .topbar{padding-inline:10px}.workspace-inner{padding-inline:14px}
+    .workspace-inner{padding-inline:14px}
   .page-heading h1,.main-content>h1,.main-content>h1.h3{font-size:22px}
   .executive-dashboard .dashboard-hero h1{font-size:24px}
-  .breadcrumb-bar{height:auto;min-height:46px;padding:10px 0}
+  
 }
-@media(pointer:coarse){.table .btn{min-height:38px}.nav-entry,.nav-process-section>.nav-children .nav-entry{min-height:44px}}
+@media(pointer:coarse){.table .btn{min-height:38px}}
 @media print{.surface-card,.af-card,.dashboard-panel,.metric-card{box-shadow:none}}

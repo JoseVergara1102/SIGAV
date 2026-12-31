@@ -1,0 +1,19 @@
+@model TableroIndicadoresVista
+@{Layout=null;var r=Model.Reporte!;var p=Model.Presentacion(Model.Mes);}
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Tablero de indicadores · @Model.NombreMes @Model.Anio</title><link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true"/></head>
+<body class="landscape ti-informe"><div class="report-tools"><span>Vista de impresión</span><button type="button" data-print>Descargar PDF</button><a asp-action="Index" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes">Volver</a></div>
+<article class="report-sheet"><partial name="~/Views/Shared/Reportes/_Cabecera.cshtml" model="r.Institucion"/>
+<div class="report-title"><h2>Tablero de indicadores · Gestión de la Información</h2><p>GC-FOR-13 · Proceso: Sistemas · @Model.NombreMes de @Model.Anio</p></div>
+<section class="ti-tarjetas">@foreach(var i in Model.Indicadores){var d=i.En(Model.Mes);<div class="ti-tarjeta"><span>@i.Nombre</span><strong>@(d==null?"—":i.Valor(d.Resultado))</strong><small>Meta: @i.TextoMeta(d?.Meta).ToLower()</small><partial name="_Estado.cshtml" model="d"/></div>}</section>
+<partial name="_Matriz.cshtml"/>
+@foreach(var i in Model.Indicadores)
+{
+ var d=i.En(Model.Mes);
+ <section class="ti-hoja"><h2>@i.Nombre <small>@i.Codigo</small></h2><p><strong>Objetivo:</strong> @i.Objetivo</p><p><strong>Fórmula:</strong> @i.Formula</p><p><strong>Meta:</strong> @i.TextoMeta(d?.Meta) · <strong>Dominio:</strong> @i.Dominio · <strong>Periodicidad:</strong> mensual</p><p><strong>Fuente:</strong> @(i.Fuente??"Sin definir") · <strong>Interesados:</strong> @(i.Interesados??"Sin definir")</p>
+ <partial name="_Leyenda.cshtml"/><partial name="_Grafica.cshtml" model="(i,Model.Mes)"/>
+ @if(i.PorEquipos&&d!=null){<table><thead><tr><th>Equipos en @Model.NombreMes.ToLower()</th><th>Programados</th><th>Realizados</th><th>Correctivos</th></tr></thead><tbody>@foreach(var g in d.Equipos.OrderBy(g=>Array.IndexOf(TableroIndicadoresVista.Clases,g.Clase))){<tr><td>@g.Clase</td><td>@g.Programados</td><td>@g.Realizados</td><td>@g.Correctivos</td></tr>}</tbody></table>}
+ <h3>Análisis de @Model.NombreMes.ToLower()</h3><p class="ti-texto">@(d?.Analisis??"Sin análisis registrado.")</p></section>
+}
+<section class="ti-hoja"><h2>Plan de acción</h2><partial name="_PlanTabla.cshtml" model="(Model.Acciones,Model)"/>
+<div class="ti-firmas"><div><strong>Presenta</strong><span>@(p?.PresentadoPor??"")</span><small>@(p!=null?RelojTh.Fecha(p.Presentado):"Coordinación de Sistemas")</small></div><div><strong>Recibe</strong><span>@(p?.Estado=="Recibido"?p.RevisadoPor:"")</span><small>@(p?.Estado=="Recibido"&&p.Revisado is {} rv?RelojTh.Fecha(rv):"Dirección de Proyectos")</small></div></div></section>
+<footer class="report-footer">@r.Institucion.Nombre · Generado por @r.Usuario · @RelojTh.Fecha(r.Fecha)</footer></article><script src="~/js/reportes.js" asp-append-version="true"></script></body></html>

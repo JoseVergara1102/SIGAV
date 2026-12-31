@@ -1,0 +1,167 @@
+[
+ {
+  "t": "h",
+  "x": "Objetivo"
+ },
+ {
+  "t": "p",
+  "x": "Hacer solicitud ante las respectivas universidades y/o entidades académicas de la certificación de validez de los títulos obtenidos para el personal asistencial que labora en la institución con el propósito de certificar su idoneidad para la labor."
+ },
+ {
+  "t": "h",
+  "x": "Alcance"
+ },
+ {
+  "t": "p",
+  "x": "Aplica a los profesionales, técnicos y auxiliares del área de la salud que ingresan a laborar en la Clínica Cardiovascular."
+ },
+ {
+  "t": "h",
+  "x": "Responsable"
+ },
+ {
+  "t": "p",
+  "x": "Coordinador de Talento Humano."
+ },
+ {
+  "t": "h",
+  "x": "Generalidades"
+ },
+ {
+  "t": "p",
+  "x": "El procedimiento de verificación de títulos profesionales, técnicos, tecnólogos y auxiliares de salud se hace con el fin de verificar su idoneidad para el perfil del cargo que se desea contratar en la Clínica Cardiovascular."
+ },
+ {
+  "t": "p",
+  "x": "Sin embargo es necesario además de la certificación de verificación de títulos, revisar si el candidato de salud se encuentra inscrito en el RETHUS, esto se hace ingresando el número de cédula del servidor de salud en el link www.sispro.gov.co. Si todo se encuentra inscrito se continua con el proceso de verificación de título, si no se encuentra inscrito, se informa al candidato para que se contacte con su colegio o secretaria para revisar en qué estado se encuentra su inscripción; ya que este trámite corresponde a las secretarias y colegios."
+ },
+ {
+  "t": "p",
+  "x": "De acuerdo a lo establecido en la Ley 1164 de 2007, para el ejercicio de las profesiones y ocupaciones del área de la salud se requiere acreditar los siguientes requisitos:"
+ },
+ {
+  "t": "p",
+  "x": "1. Para egresados de programas de educación superior: a) Título otorgado por una institución de educación superior legalmente reconocida (técnico profesional, tecnólogo, profesional, especialización, magíster, doctorado."
+ },
+ {
+  "t": "h",
+  "x": "Definiciones"
+ },
+ {
+  "t": "li",
+  "x": "RETHUS: (Registro Único Nacional del Talento Humano en Salud) Es la inscripción, en el sistema de información definido por el Ministerio de Salud y Protección Social, del talento humano en salud que cumple con los requisitos establecidos en la Ley 1164 de 2007, proceso con el cual se entiende que dicho personal se encuentra autorizado para el ejercicio de una profesión u ocupación del área de la salud. En adelante se hará referencia a este registro a través de la sigla ReTHUS."
+ },
+ {
+  "t": "li",
+  "x": "En el marco de lo señalado en la Ley 1164 de 2007, deberán inscribirse en el ReTHUS todas las personas que pretendan ejercer alguna de las siguientes profesiones u ocupaciones:"
+ },
+ {
+  "t": "h",
+  "x": "Detalles"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Actividades desarrolladas",
+    "Responsable",
+    "Documentos soportes"
+   ],
+   [
+    "El coordinador de Talento humano revisa los soportes de la hoja de vida del trabajador de la salud (acta de grado, diploma, resolución de convalidación (para los casos de que aplique) y extrae los datos de su certificación académica: título, universidad, número de acta de grado, fecha de diploma.",
+    "Coordinador de Talento Humano",
+    "Hoja de vida de personal asistencial"
+   ],
+   [
+    "Los datos del título académico son consignados en el Formato verificación de título, se firma y escanea para enviarlos a la universidad o corporación correspondiente a través de correo electrónico. (de acuerdo al procedimiento de cada universidad o institución)",
+    "Coordinador de Talento Humano",
+    "GH-F-06 Formato de verificación de títulos"
+   ],
+   [
+    "En el caso de universidades para las cuales haya que hacer pago para el certificado de verificación de títulos, una vez enviado el correo electrónico, la universidad emite un comprobante de pago que es cancelado en el banco respectivo y escaneado para enviar de vuelta por correo electrónico.",
+    "Coordinador de Talento Humano",
+    "Comprobante de pago de certificados"
+   ],
+   [
+    "Para el caso de especialistas o profesionales que obtuvieron su certificación en el exterior. Se revisa la resolución de convalidación y se ingresa a la página del ministerio de educación www.mineducacion.gov.co en el vínculo atención al ciudadano y se crea una PQR en la cual se consignan los datos solicitados para obtener la certificación de valides de la resolución de convalidación.",
+    "Coordinador de Talento Humano",
+    "Hoja de vida con soportes\nGH-F-06 Formato de verificación de títulos"
+   ],
+   [
+    "El coordinador de talento humano hace seguimiento de la respuesta de validez de las certificaciones mediante revisión del correo electrónico y una vez obtenida la respuesta revisa que los datos contenidos en el certificado correspondan a los soportes entregados por el candidato.",
+    "Coordinador de Talento Humano",
+    "GH-F-06 Formato de verificación de títulos\nCertificado de validez"
+   ],
+   [
+    "Sí, todo se encuentre en orden se archiva certificado en hoja de vida de candidato, junto con la solicitud de verificación de títulos y soporte de envío por correo electrónico y se continua con el proceso de contratación.",
+    "Coordinador de Talento Humano",
+    "GH-F-06 Formato de verificación de títulos\nCertificado de validez"
+   ],
+   [
+    "Si, la respuesta emitida por la entidad educativa o el ministerio genera algún error o no coincidencia de la información soporta por el candidato, se informa al mismo de la anomalía y se reinicia proceso de contratación con otro candidato.",
+    "Coordinador de Talento Humano",
+    "GH-F-06 Formato de verificación de títulos\nCertificado de validez"
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Mecanismos de control"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Control",
+    "Frecuencia",
+    "Cargo responsable"
+   ],
+   [
+    "Evidencia de verificación de titulo de los profesionales",
+    "Según ingreso de personal",
+    "Líder de talento humano"
+   ],
+   [
+    "Respuesta de verificación de títulos",
+    "Según ingreso de personal",
+    "Líder de talento humano."
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Control de documentos y registros"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Nombre",
+    "Código",
+    "Almacenamiento",
+    "Activo",
+    "Inactivo",
+    "Responsable",
+    "Disposición"
+   ],
+   [
+    "Diploma, acta de grado y/o resolución de convalidación en el exterior",
+    "No aplica",
+    "UF-GH\nCARPETA DEL EMPLEADO",
+    "2 años",
+    "20 años",
+    "Líder de UF Gestión Humana",
+    "Conservar"
+   ],
+   [
+    "Formato de verificación de títulos",
+    "GH-F-06",
+    "UF-GH\nCARPETA DEL EMPLEADO",
+    "2 años",
+    "20 años",
+    "Líder de UF Gestión Humana",
+    "Conservar"
+   ]
+  ]
+ }
+]

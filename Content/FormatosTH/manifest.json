@@ -1,170 +1,242 @@
-﻿{
-    "seleccion":  {
-                      "Longitud":  228864,
-                      "Sha256":  "A5406A74ACDC50437E6D1D837215A4C151EF27A827534F756EC4D49A6FF68321",
-                      "Archivo":  "seleccion.doc",
-                      "NombreOriginal":  "GH-F-05 Formato de Informe de Seleccion de Personal.doc"
-                  },
-    "paz-salvo":  {
-                      "Longitud":  37031,
-                      "Sha256":  "6FD306C0576837B23184E22A7A5E561602784A720059152E220444E68E9BFD6F",
-                      "Archivo":  "paz-salvo.docx",
-                      "NombreOriginal":  "FORMATO DE PAZ Y SALVO.docx"
-                  },
-    "competencia":  {
-                        "Longitud":  48760,
-                        "Sha256":  "C28AD42FCE46A8B47EEC1A12521E9E2BB84934F7D3D5F25B3D374DE357F9BAEF",
-                        "Archivo":  "competencia.docx",
-                        "NombreOriginal":  "EVALUACION DE COMPETENCIA.doc"
-                    },
-    "requisicion":  {
-                        "Longitud":  403968,
-                        "Sha256":  "6BA21CBA42DE1DB02CCD84FF3C29D78A707ADAA8DB8D2308567B0C74320B9D0B",
-                        "Archivo":  "requisicion.xls",
-                        "NombreOriginal":  "GH-F-01 Formato de Requisición de personal.xls"
-                    },
-    "periodo-prueba":  {
-                           "Longitud":  28372,
-                           "Sha256":  "CCE1DCE9FE48F4D67141F1BB1412D74FBB10C65379C4CEDC6B973496B2349190",
-                           "Archivo":  "periodo-prueba.docx",
-                           "NombreOriginal":  "GH-FOR-20  EVALUACION PERIODO DE PRUEBA.docx"
-                       },
-    "plan-capacitacion":  {
-                              "Longitud":  306688,
-                              "Sha256":  "CD6A0B97B210BDCDC6A56E73C9AE9107874EBEEF102FBE108171DB8DA173E54D",
-                              "Archivo":  "plan-capacitacion.xls",
-                              "NombreOriginal":  "GH-F-15 Matriz de capacitaciones anual.xls"
-                          },
-    "entrevista":  {
-                       "Longitud":  258560,
-                       "Sha256":  "8C5570F0A47838CE39E4206BFA947B511CFBA2581B8D6D59866689B4FB1242E4",
-                       "Archivo":  "entrevista.doc",
-                       "NombreOriginal":  "GH-F-03 Formato de Entrevistas.doc"
-                   },
-    "acta":  {
-                 "Longitud":  412672,
-                 "Sha256":  "3CE49D272D2D0B8C7E0526AA0FED21FB22B01267A98CEB194BC763074FC02C21",
-                 "Archivo":  "acta.doc",
-                 "NombreOriginal":  "GC-F-01A ACTAS - 1.doc"
-             },
-    "usuario-sistemas":  {
-                             "Longitud":  47616,
-                             "Sha256":  "40251357E3C4DA0BEB3B46890F2122051978216E0A176358BDA6CC1FE63141AB",
-                             "Archivo":  "usuario-sistemas.doc",
-                             "NombreOriginal":  "FORMATO DE ENTREGA DE USUARIO EN SISTEMAS (2).doc"
-                         },
-    "convenio-induccion":  {
-                               "Longitud":  26624,
-                               "Sha256":  "7422E564D36B94A57CAC76AF3744FEB19958D911E4C137E59E1A51D571E507EF",
-                               "Archivo":  "convenio-induccion.doc",
-                               "NombreOriginal":  "CONVENIO DE INDUCCION.doc"
-                           },
-    "base-personal":  {
-                          "Longitud":  394752,
-                          "Sha256":  "79ABF15C3BC38C0EC8C9E1769DD0CE48651159F318ED5465AAF854C56DFD6CB4",
-                          "Archivo":  "base-personal.xls",
-                          "NombreOriginal":  "GH-F-09 Formato base de datos de personal.xls"
-                      },
-    "hojas-vida":  {
-                       "Longitud":  212480,
-                       "Sha256":  "678EE74633112EF755558AC81A71B4D1E9F32E515FA11DA8A08A688E3A0431C1",
-                       "Archivo":  "hojas-vida.xls",
-                       "NombreOriginal":  "GH-F-02 Formato para verificación de hojas de vida.xls"
-                   },
-    "induccion":  {
-                      "Longitud":  240640,
-                      "Sha256":  "F73B33987E1856AABB353E2009C0AFEAD342232CB62330D700535E46BC17D5F6",
-                      "Archivo":  "induccion.doc",
-                      "NombreOriginal":  "GH-F-10 Induccion y Entrenamiento.doc"
-                  },
-    "inventario":  {
-                       "Longitud":  214528,
-                       "Sha256":  "8DCCDA499D8024A7F58633ED029D749BAB72B0A9E0F731232E8FC650FC9F4A10",
-                       "Archivo":  "inventario.xls",
-                       "NombreOriginal":  "GH-F-12 Formato de entrega de Inventario.xls"
-                   },
-    "nomina":  {
-                   "Longitud":  25047,
-                   "Sha256":  "CED52198E4CCA6D47663E5E2DCAF1B2EB38EF469DC06CD397BFBE180193B9CF1",
-                   "Archivo":  "nomina.xlsx",
-                   "NombreOriginal":  "GH-F-08 Formato de Novedades de Nómina.xlsx"
-               },
-    "dotacion":  {
-                     "Longitud":  209408,
-                     "Sha256":  "80AB3131ECAF13E9EFACB18B389D402F191B3BE23B789117483BB45A78809BE4",
-                     "Archivo":  "dotacion.doc",
-                     "NombreOriginal":  "GH-F-13 Formato de entrega de Dotación.doc"
-                 },
-    "desempeno":  {
-                      "Longitud":  29442,
-                      "Sha256":  "D8E1F8A05F02E79592CB5237E3F5738D8B96A3CE3112BBA77CDC5EFD8FC7B0B0",
-                      "Archivo":  "desempeno.xlsx",
-                      "NombreOriginal":  "GH-F-01 EVALUACION DE DESEMPEÑO.xlsx"
-                  },
-    "titulos":  {
-                    "Longitud":  211968,
-                    "Sha256":  "F26272F6F914071C9BD696079809AB11DCB70F0330284CFC79694311BDF21868",
-                    "Archivo":  "titulos.doc",
-                    "NombreOriginal":  "GH-F-06 Formato de Verificacion de Títulos.doc"
-                },
-    "ocupacional":  {
-                        "Longitud":  261632,
-                        "Sha256":  "04AA06ED319AB7A71794838A2A471FDF3FB0259176E14E036A978BF9EEE12DD0",
-                        "Archivo":  "ocupacional.doc",
-                        "NombreOriginal":  "GH-F-07 Formato de Remisión a valoracion ocupacional.doc"
-                    },
-    "entrega-cargo":  {
-                          "Longitud":  40907,
-                          "Sha256":  "914DE8FCA58B4A8FB0138C2CEA4C4A212E5FEA60883E6FC66912723F822A14A4",
-                          "Archivo":  "entrega-cargo.xlsx",
-                          "NombreOriginal":  "ACTA DE ENTREGA DE CARGO.xlsx"
-                      },
-    "vacaciones":  {
-                       "Longitud":  23318,
-                       "Sha256":  "20DF891E74CF41CC2A661D7E747DB2891FA05E4DDD6AEA4BA56668FA030B4711",
-                       "Archivo":  "vacaciones.docx",
-                       "NombreOriginal":  "GH - FOR - 19 FORMATO DE SOLICITUD DE VACACIONES.docx"
-                   },
-    "referencias":  {
-                        "Longitud":  234496,
-                        "Sha256":  "5CE36228E7666B591C85388B7CF408086DE578C5E36202B7E9759B6A33046960",
-                        "Archivo":  "referencias.doc",
-                        "NombreOriginal":  "GH-F-04 Formato de Verificacion de Referencias.doc"
-                    },
-    "servicio":  {
-                     "Longitud":  78336,
-                     "Sha256":  "9E52120EBFC048D7A027D07F5F35B1749A51487F68D5C645E117398FF8CB3632",
-                     "Archivo":  "servicio.doc",
-                     "NombreOriginal":  "SOLICITUD DE SERVICIO.doc"
-                 },
-    "competencias-lista":  {
-                               "Longitud":  55808,
-                               "Sha256":  "C9489FF444FE5071F469ACCFB39D82A980C565F17A1F537AF50BED9C2234D06A",
-                               "Archivo":  "competencias-lista.xls",
-                               "NombreOriginal":  "EVALUACION DE COMPETENCIAS1.xls"
-                           },
-    "evaluacion-induccion":  {
-                                 "Longitud":  250880,
-                                 "Sha256":  "559F3AAC250E6505DEDA7AA502F36268304862F42CE35A92B3C5443BB9EFDF23",
-                                 "Archivo":  "evaluacion-induccion.doc",
-                                 "NombreOriginal":  "GH-F-11 Formato de evaluacion de desempeño en periodo de induccion.doc"
-                             },
-    "asistencia-capacitacion":  {
-                                    "Longitud":  341504,
-                                    "Sha256":  "7A54A68D7541D0A7C46A8D25727380B603EA8846623260BD68C0D2C8684DA227",
-                                    "Archivo":  "asistencia-capacitacion.doc",
-                                    "NombreOriginal":  "GH-F-16 Registro de Asistencia a Capacitaciones.doc"
-                                },
-    "permisos":  {
-                     "Longitud":  232448,
-                     "Sha256":  "7637C66747CBD1F86EC39EB98CD6F7C6610B0C22DAA4F898B47A195BC0A2A4E8",
-                     "Archivo":  "permisos.doc",
-                     "NombreOriginal":  "GH-F-14 Formato de solicitud de permisos.doc"
-                 },
-    "paz-salvo-retiro":  {
-                             "Longitud":  33338,
-                             "Sha256":  "8B1D668A7E57D6D2DCC0F0048D1E84768ED7A505977587831A014D12FA5E417B",
-                             "Archivo":  "paz-salvo-retiro.docx",
-                             "NombreOriginal":  "GH-FOR-18 PAZ Y SALVO DESVINCULACION OK.docx"
-                         }
+{
+ "seleccion": {
+  "Longitud": 228864,
+  "Sha256": "A5406A74ACDC50437E6D1D837215A4C151EF27A827534F756EC4D49A6FF68321",
+  "Archivo": "seleccion.doc",
+  "NombreOriginal": "GH-F-05 Formato de Informe de Seleccion de Personal.doc"
+ },
+ "paz-salvo": {
+  "Longitud": 37031,
+  "Sha256": "6FD306C0576837B23184E22A7A5E561602784A720059152E220444E68E9BFD6F",
+  "Archivo": "paz-salvo.docx",
+  "NombreOriginal": "FORMATO DE PAZ Y SALVO.docx"
+ },
+ "competencia": {
+  "Longitud": 48760,
+  "Sha256": "C28AD42FCE46A8B47EEC1A12521E9E2BB84934F7D3D5F25B3D374DE357F9BAEF",
+  "Archivo": "competencia.docx",
+  "NombreOriginal": "EVALUACION DE COMPETENCIA.doc"
+ },
+ "requisicion": {
+  "Longitud": 403968,
+  "Sha256": "6BA21CBA42DE1DB02CCD84FF3C29D78A707ADAA8DB8D2308567B0C74320B9D0B",
+  "Archivo": "requisicion.xls",
+  "NombreOriginal": "GH-F-01 Formato de Requisición de personal.xls"
+ },
+ "periodo-prueba": {
+  "Longitud": 28372,
+  "Sha256": "CCE1DCE9FE48F4D67141F1BB1412D74FBB10C65379C4CEDC6B973496B2349190",
+  "Archivo": "periodo-prueba.docx",
+  "NombreOriginal": "GH-FOR-20  EVALUACION PERIODO DE PRUEBA.docx"
+ },
+ "plan-capacitacion": {
+  "Longitud": 306688,
+  "Sha256": "CD6A0B97B210BDCDC6A56E73C9AE9107874EBEEF102FBE108171DB8DA173E54D",
+  "Archivo": "plan-capacitacion.xls",
+  "NombreOriginal": "GH-F-15 Matriz de capacitaciones anual.xls"
+ },
+ "entrevista": {
+  "Longitud": 258560,
+  "Sha256": "8C5570F0A47838CE39E4206BFA947B511CFBA2581B8D6D59866689B4FB1242E4",
+  "Archivo": "entrevista.doc",
+  "NombreOriginal": "GH-F-03 Formato de Entrevistas.doc"
+ },
+ "acta": {
+  "Longitud": 412672,
+  "Sha256": "3CE49D272D2D0B8C7E0526AA0FED21FB22B01267A98CEB194BC763074FC02C21",
+  "Archivo": "acta.doc",
+  "NombreOriginal": "GC-F-01A ACTAS - 1.doc"
+ },
+ "usuario-sistemas": {
+  "Longitud": 47616,
+  "Sha256": "40251357E3C4DA0BEB3B46890F2122051978216E0A176358BDA6CC1FE63141AB",
+  "Archivo": "usuario-sistemas.doc",
+  "NombreOriginal": "FORMATO DE ENTREGA DE USUARIO EN SISTEMAS (2).doc"
+ },
+ "convenio-induccion": {
+  "Longitud": 26624,
+  "Sha256": "7422E564D36B94A57CAC76AF3744FEB19958D911E4C137E59E1A51D571E507EF",
+  "Archivo": "convenio-induccion.doc",
+  "NombreOriginal": "CONVENIO DE INDUCCION.doc"
+ },
+ "base-personal": {
+  "Longitud": 394752,
+  "Sha256": "79ABF15C3BC38C0EC8C9E1769DD0CE48651159F318ED5465AAF854C56DFD6CB4",
+  "Archivo": "base-personal.xls",
+  "NombreOriginal": "GH-F-09 Formato base de datos de personal.xls"
+ },
+ "hojas-vida": {
+  "Longitud": 212480,
+  "Sha256": "678EE74633112EF755558AC81A71B4D1E9F32E515FA11DA8A08A688E3A0431C1",
+  "Archivo": "hojas-vida.xls",
+  "NombreOriginal": "GH-F-02 Formato para verificación de hojas de vida.xls"
+ },
+ "induccion": {
+  "Longitud": 240640,
+  "Sha256": "F73B33987E1856AABB353E2009C0AFEAD342232CB62330D700535E46BC17D5F6",
+  "Archivo": "induccion.doc",
+  "NombreOriginal": "GH-F-10 Induccion y Entrenamiento.doc"
+ },
+ "inventario": {
+  "Longitud": 214528,
+  "Sha256": "8DCCDA499D8024A7F58633ED029D749BAB72B0A9E0F731232E8FC650FC9F4A10",
+  "Archivo": "inventario.xls",
+  "NombreOriginal": "GH-F-12 Formato de entrega de Inventario.xls"
+ },
+ "nomina": {
+  "Longitud": 25047,
+  "Sha256": "CED52198E4CCA6D47663E5E2DCAF1B2EB38EF469DC06CD397BFBE180193B9CF1",
+  "Archivo": "nomina.xlsx",
+  "NombreOriginal": "GH-F-08 Formato de Novedades de Nómina.xlsx"
+ },
+ "dotacion": {
+  "Longitud": 209408,
+  "Sha256": "80AB3131ECAF13E9EFACB18B389D402F191B3BE23B789117483BB45A78809BE4",
+  "Archivo": "dotacion.doc",
+  "NombreOriginal": "GH-F-13 Formato de entrega de Dotación.doc"
+ },
+ "desempeno": {
+  "Longitud": 29442,
+  "Sha256": "D8E1F8A05F02E79592CB5237E3F5738D8B96A3CE3112BBA77CDC5EFD8FC7B0B0",
+  "Archivo": "desempeno.xlsx",
+  "NombreOriginal": "GH-F-01 EVALUACION DE DESEMPEÑO.xlsx"
+ },
+ "titulos": {
+  "Longitud": 211968,
+  "Sha256": "F26272F6F914071C9BD696079809AB11DCB70F0330284CFC79694311BDF21868",
+  "Archivo": "titulos.doc",
+  "NombreOriginal": "GH-F-06 Formato de Verificacion de Títulos.doc"
+ },
+ "ocupacional": {
+  "Longitud": 261632,
+  "Sha256": "04AA06ED319AB7A71794838A2A471FDF3FB0259176E14E036A978BF9EEE12DD0",
+  "Archivo": "ocupacional.doc",
+  "NombreOriginal": "GH-F-07 Formato de Remisión a valoracion ocupacional.doc"
+ },
+ "entrega-cargo": {
+  "Longitud": 40907,
+  "Sha256": "914DE8FCA58B4A8FB0138C2CEA4C4A212E5FEA60883E6FC66912723F822A14A4",
+  "Archivo": "entrega-cargo.xlsx",
+  "NombreOriginal": "ACTA DE ENTREGA DE CARGO.xlsx"
+ },
+ "vacaciones": {
+  "Longitud": 23318,
+  "Sha256": "20DF891E74CF41CC2A661D7E747DB2891FA05E4DDD6AEA4BA56668FA030B4711",
+  "Archivo": "vacaciones.docx",
+  "NombreOriginal": "GH - FOR - 19 FORMATO DE SOLICITUD DE VACACIONES.docx"
+ },
+ "referencias": {
+  "Longitud": 234496,
+  "Sha256": "5CE36228E7666B591C85388B7CF408086DE578C5E36202B7E9759B6A33046960",
+  "Archivo": "referencias.doc",
+  "NombreOriginal": "GH-F-04 Formato de Verificacion de Referencias.doc"
+ },
+ "servicio": {
+  "Longitud": 78336,
+  "Sha256": "9E52120EBFC048D7A027D07F5F35B1749A51487F68D5C645E117398FF8CB3632",
+  "Archivo": "servicio.doc",
+  "NombreOriginal": "SOLICITUD DE SERVICIO.doc"
+ },
+ "competencias-lista": {
+  "Longitud": 55808,
+  "Sha256": "C9489FF444FE5071F469ACCFB39D82A980C565F17A1F537AF50BED9C2234D06A",
+  "Archivo": "competencias-lista.xls",
+  "NombreOriginal": "EVALUACION DE COMPETENCIAS1.xls"
+ },
+ "evaluacion-induccion": {
+  "Longitud": 250880,
+  "Sha256": "559F3AAC250E6505DEDA7AA502F36268304862F42CE35A92B3C5443BB9EFDF23",
+  "Archivo": "evaluacion-induccion.doc",
+  "NombreOriginal": "GH-F-11 Formato de evaluacion de desempeño en periodo de induccion.doc"
+ },
+ "asistencia-capacitacion": {
+  "Longitud": 341504,
+  "Sha256": "7A54A68D7541D0A7C46A8D25727380B603EA8846623260BD68C0D2C8684DA227",
+  "Archivo": "asistencia-capacitacion.doc",
+  "NombreOriginal": "GH-F-16 Registro de Asistencia a Capacitaciones.doc"
+ },
+ "permisos": {
+  "Longitud": 232448,
+  "Sha256": "7637C66747CBD1F86EC39EB98CD6F7C6610B0C22DAA4F898B47A195BC0A2A4E8",
+  "Archivo": "permisos.doc",
+  "NombreOriginal": "GH-F-14 Formato de solicitud de permisos.doc"
+ },
+ "paz-salvo-retiro": {
+  "Longitud": 33338,
+  "Sha256": "8B1D668A7E57D6D2DCC0F0048D1E84768ED7A505977587831A014D12FA5E417B",
+  "Archivo": "paz-salvo-retiro.docx",
+  "NombreOriginal": "GH-FOR-18 PAZ Y SALVO DESVINCULACION OK.docx"
+ },
+ "acta-descargos": {
+  "Longitud": 21504,
+  "Sha256": "DE18B10E15430E8A2F4FCA20B0863B5667F3DCEDE1357E0367597C8101B2176C",
+  "Archivo": "acta-descargos.xls",
+  "NombreOriginal": "ACTA DE DESCARGOS.xls"
+ },
+ "control-colillas": {
+  "Longitud": 10907,
+  "Sha256": "98930C84F0E1C6602021C3DE6C49EDD85B076A2BB8C5B586578AA51B5A00A173",
+  "Archivo": "control-colillas.xlsx",
+  "NombreOriginal": "CONTROL ENTREGA DE COLILLAS DE PAGO.xlsx"
+ },
+ "prueba-psicologica": {
+  "Longitud": 32768,
+  "Sha256": "04F77BB7E4EA196B158F9445BA35D9AD72C4E400135AC3B417143A7450C01F11",
+  "Archivo": "prueba-psicologica.doc",
+  "NombreOriginal": "Formato prueba Psicológica.doc"
+ },
+ "orden-prestacion": {
+  "Longitud": 11897,
+  "Sha256": "569553F1DA19F05AB27DD05DA113ADA3A003333615950B172469E0B34963FA4A",
+  "Archivo": "orden-prestacion.xlsx",
+  "NombreOriginal": "Formato_de_ordenes_de_prestacion_F_CC_12_-_.xlsx"
+ },
+ "hoja-vida": {
+  "Longitud": 122880,
+  "Sha256": "E7F947F9E774F77643C7CF3C3AD933C34E2C46D4BD80094E4EBF5F2524110017",
+  "Archivo": "hoja-vida.doc",
+  "NombreOriginal": "FORMULARIO DE HOJA DE VIDA (Anexo 6).doc"
+ },
+ "perfil-cargo": {
+  "Longitud": 34816,
+  "Sha256": "B19EA1D4BEB2DA5F0A5D64064B79F239FA81F434B9A99525FED6007F0EFEC177",
+  "Archivo": "perfil-cargo.doc",
+  "NombreOriginal": "PERFIL DEL CARGO (Anexo 3).doc"
+ },
+ "registro-capacitaciones": {
+  "Longitud": 111104,
+  "Sha256": "F55D9C379E4E5FBACAC65E136CD50079F127A2F394D30A15A76500A64A11C90F",
+  "Archivo": "registro-capacitaciones.xls",
+  "NombreOriginal": "REGISTRO DE CAPACITACIONES (Anexo 12).xls"
+ },
+ "ausencia-temporal": {
+  "Longitud": 54784,
+  "Sha256": "5629FD454BA327E0DF922A2CB9AEBFE9EF063F44F5A7374A56446F776526774A",
+  "Archivo": "ausencia-temporal.doc",
+  "NombreOriginal": "REPORTE DE AUSENCIAS TEMPORALES (Anexo 10).doc"
+ },
+ "videos-cctv": {
+  "Longitud": 29287,
+  "Sha256": "EF3FC6C261F833DFBC5EDB3DB2C68D09E57BAE6B0208C0BD3236CD47B650B61A",
+  "Archivo": "videos-cctv.docx",
+  "NombreOriginal": "GIN-FOR-06 SOLICITUD DE VISUALIZACIÓN DE VIDEOS DE CCTV.docx"
+ },
+ "mapa-ip": {
+  "Longitud": 26706,
+  "Sha256": "12F8CA491F9418FF66EB5DFCF5BD95B62D8CC92DC8B6B5EB598E9EFC80C531E2",
+  "Archivo": "mapa-ip.docx",
+  "NombreOriginal": "GIN-F-XX MAPA DE DIRECCIONES IP.docx"
+ },
+ "cronograma-mantenimiento": {
+  "Longitud": 38973,
+  "Sha256": "29275B9C41B93B2FD0B94FF76E8B0837823675812BB8C09569DD4DB23F2EC932",
+  "Archivo": "cronograma-mantenimiento.xlsx",
+  "NombreOriginal": "GIN-FOR-01 CRONOGRAM DE MATTO EQUIPOS .xlsx"
+ },
+ "inventario-equipos": {
+  "Longitud": 25921,
+  "Sha256": "C762445ECFF988FD53401AA390F4F979D04FB04B48358CBC8384EBA08ECA1241",
+  "Archivo": "inventario-equipos.xlsx",
+  "NombreOriginal": "GIN-FOR-02 INVENTARIO DE EQUIPOS.xlsx"
+ }
 }

@@ -6,7 +6,7 @@ namespace Sigav.Data;
 public static class InicializadorContabilidad
 {
  private const string Equipo="DESKTOP-1PSCFFQ";
- private static readonly string[] Archivos=["Contabilidad.sql","ContabilidadProcesos.sql","ContabilidadCentros.sql","ContabilidadIntegracion.sql","ContabilidadValidacion.sql","ContabilidadCarga.sql","ContabilidadConsultas.sql"];
+ private static readonly string[] Archivos=["Contabilidad.sql","ContabilidadProcesos.sql","ContabilidadCentros.sql","ContabilidadIntegracion.sql","ContabilidadValidacion.sql","ContabilidadCarga.sql","ContabilidadConsultas.sql","ContabilidadNomina.sql","ContabilidadPagos.sql","ContabilidadRadian.sql"];
  public static async Task Preparar(SigavContabilidadContext db,SigavSeguridadContext seguridad,string root)
  {
   var config=new SqlConnectionStringBuilder(db.Database.GetConnectionString());

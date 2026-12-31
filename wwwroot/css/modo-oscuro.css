@@ -3,12 +3,11 @@
 @media screen{
 /* 1. Inventario y Contabilidad: el acento pasa al tono claro de la paleta */
 [data-bs-theme=dark] .iv-workspace{--iv-accent:var(--accent)}
-[data-bs-theme=dark] .iv-nav a.active{background:var(--brand);color:#fff}
 
 /* 2. Nómina */
 [data-bs-theme=dark] :is(.nm-hero-aside>.icon,.nm-start strong,.nm-module-icon,.nm-module-link,.nm-functional-state.is-available,.nm-production-status>.icon,.nm-avatar,.nm-status.is-info,.nm-pay-total,.nm-period-net strong,.nm-step-strip .is-active,.nm-breakdowns summary>strong){color:var(--accent)}
 [data-bs-theme=dark] .nm-net-cell{color:var(--accent)!important}
-[data-bs-theme=dark] #mainContent :is(.nm-workflow a.is-active,.nm-catalogs a.is-selected){color:#fff}
+[data-bs-theme=dark] #mainContent .nm-catalogs a.is-selected{color:#fff}
 
 /* 3. Etiquetas de estado */
 [data-bs-theme=dark] :is(.iv-badge.success,.nm-status.is-success){background:var(--ok-soft);color:var(--ok);border-color:var(--ok-line)}

@@ -36,6 +36,12 @@ public class AutomaticaController(NominaSp sql,ILogger<AutomaticaController> log
         await Guardar(async()=>{var r=(await Sql.Ejecutar("usp_Nm_PropuestaPeriodo",NominaSp.P("@PeriodoId",SqlDbType.Int,periodoId),NominaSp.P("@Aplicar",SqlDbType.Bit,true),NominaSp.P("@Version",SqlDbType.Binary,Marca(version),8),NominaSp.P("@Huella",SqlDbType.VarChar,huella,64),NominaSp.P("@Fuente",SqlDbType.NVarChar,fuente,1000))).Tables[0].Rows[0];return $"Periodo preparado: {r["Contratos"]} contratos y {r["Novedades"]} novedades automáticas. Revisa y bloquea la captura para calcular.";});
         return RedirectToAction(nameof(Index),new{periodoId});
     }
+    /// <summary>Copia las novedades de la quincena cerrada del sistema anterior para comprobar el cálculo.</summary>
+    [HttpPost,Modulo("nom.novedades"),Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Traer(int periodoId)
+    {
+        await Guardar(async()=>{var r=(await Sql.Ejecutar("usp_Nm_TraerNovedadesOrigen",NominaSp.P("@PeriodoId",SqlDbType.Int,periodoId))).Tables[0].Rows[0];return $"Se trajeron {r["Novedades"]} novedades y {r["Ausencias"]} ausencias del sistema anterior. Revisa la propuesta y aplícala.";});
+        return RedirectToAction(nameof(Index),new{periodoId});
+    }
 }
 
 [Modulo("nom.condiciones")]
@@ -57,6 +63,11 @@ public class CondicionesController(NominaSp sql,ILogger<CondicionesController> l
         await Guardar(async()=>$"Reglas de 2027 completas: {(await Sql.Ejecutar("usp_Nm_CompletarReglas2027",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId))).Tables[0].Rows[0]["Creadas"]} nuevas. Las existentes se conservaron.");
         return RedirectToAction(nameof(Index),new{empresaId});
     }
+    [HttpPost,Modulo("nom.reglas"),Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Reglas2026(int empresaId)
+    {
+        await Guardar(async()=>{var n=(int)(await Sql.Ejecutar("usp_Nm_PrepararReglas2026",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId))).Tables[0].Rows[0]["Creadas"];return n==0?"Las reglas de 2026 ya estaban completas.":$"Se crearon {n} reglas de 2026. Ya puedes calcular cualquier mes de ese año.";});
+        return RedirectToAction(nameof(Index),new{empresaId});
+    }
 }
 
 [Modulo("nom.ausencias")]
@@ -67,6 +78,12 @@ public class AusenciasController(NominaSp sql,ILogger<AusenciasController> logge
     [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(int contratoId,string tipo,DateOnly inicio,DateOnly fin,int diasPrevios,string soporte,Guid solicitud)
     {
         await Guardar(async()=>{await Sql.Ejecutar("usp_Nm_RegistrarAusencia",NominaSp.P("@ContratoId",SqlDbType.Int,contratoId),NominaSp.P("@Tipo",SqlDbType.NVarChar,tipo,30),Fecha("@Inicio",inicio),Fecha("@Fin",fin),NominaSp.P("@DiasPrevios",SqlDbType.Int,diasPrevios),NominaSp.P("@Soporte",SqlDbType.NVarChar,soporte,1000),NominaSp.P("@Solicitud",SqlDbType.UniqueIdentifier,solicitud));return "Ausencia registrada. Se incluirá al preparar los periodos que toque.";});
+        return RedirectToAction(nameof(Index));
+    }
+    /// <summary>Define cómo entra a la nómina un motivo de ausencia de Talento Humano.</summary>
+    [HttpPost,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Motivo(int motivoId,string? tipo)
+    {
+        await Guardar(async()=>{await Sql.Ejecutar("usp_Nm_GuardarMotivoAusencia",NominaSp.P("@MotivoId",SqlDbType.Int,motivoId),NominaSp.P("@Tipo",SqlDbType.NVarChar,string.IsNullOrWhiteSpace(tipo)?null:tipo,30));return "Motivo actualizado. Aplica al preparar o recalcular un periodo.";});
         return RedirectToAction(nameof(Index));
     }
     [HttpPost,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Anular(int id,byte[] version,string motivo)
@@ -84,6 +101,28 @@ public class HistorialController(NominaSp sql,ILogger<HistorialController> logge
     {
         try{return View(await Sql.Ejecutar("usp_Nm_ConsultarHistorial",NominaSp.P("@NominaId",SqlDbType.Int,id)));}
         catch(ReglaNominaException){return NotFound();}
+    }
+    /// <summary>Ventana flotante con lo pagado a una persona en una quincena importada.</summary>
+    [HttpGet]public async Task<IActionResult> Empleado(int id,int contrato)
+    {
+        if(!ModelState.IsValid)return BadRequest();
+        try{return PartialView("_PagoAnterior",await Sql.Ejecutar("usp_Nm_ConsultarHistorial",NominaSp.P("@NominaId",SqlDbType.Int,id),NominaSp.P("@Contrato",SqlDbType.Int,contrato)));}
+        catch(ReglaNominaException){return NotFound();}
+    }
+    /// <summary>Ventana flotante que compara los conceptos de una persona en SIGAV y en el sistema anterior.</summary>
+    [HttpGet]public async Task<IActionResult> Comparar(int empresaId,int anio,int mes,int? contratoId,int? origen)
+    {
+        if(!ModelState.IsValid||contratoId==null&&origen==null)return BadRequest();
+        try{return PartialView("_CompararEmpleado",await Sql.Ejecutar("usp_Nm_ValidarMes",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,anio),NominaSp.P("@Mes",SqlDbType.Int,mes),NominaSp.P("@ContratoId",SqlDbType.Int,contratoId),NominaSp.P("@Origen",SqlDbType.Int,origen)));}
+        catch(ReglaNominaException){return NotFound();}
+    }
+    /// <summary>Compara el mes calculado en SIGAV con lo pagado en el sistema anterior.</summary>
+    [HttpGet]public async Task<IActionResult> Validar(int? empresaId,DateOnly? mes)
+    {
+        if(!ModelState.IsValid)return BadRequest();
+        var fecha=mes??DateOnly.FromDateTime(DateTime.Today);
+        try{ViewData["Mes"]=fecha;return View(await Sql.Ejecutar("usp_Nm_ValidarMes",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,fecha.Year),NominaSp.P("@Mes",SqlDbType.Int,fecha.Month)));}
+        catch(ReglaNominaException ex){TempData["Error"]=ex.Message;return RedirectToAction(nameof(Index));}
     }
 }
 

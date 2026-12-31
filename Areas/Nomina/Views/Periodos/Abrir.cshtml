@@ -1,0 +1,33 @@
+@model Sigav.Areas.Nomina.Models.AbrirPeriodoVista
+@using System.Data
+@inject Sigav.Services.NavegacionService Nav
+@{
+    ViewData["Title"]="Abrir periodo";
+    var mes=Model.Mes.ToString("yyyy-MM");var filas=Model.Plan?.Rows.Cast<DataRow>().ToList()??[];
+    string F(object v)=>((DateTime)v).ToString("dd/MM/yyyy");
+    var puedeAbrir=await Nav.PuedeAsync("nom.periodos",Sigav.Models.Navegacion.AccionPermiso.Aprobar);
+    var nuevos=filas.Count(f=>(string)f["Estado"]=="Nuevo");var porAbrir=filas.Count(f=>(string)f["Estado"] is "Nuevo" or "Borrador");
+    var parametros=filas.Count==0||(bool)filas[0]["ConParametros"];
+}
+<div class="page-heading nm-page-heading"><div><h1>Abrir periodo</h1><p>Elige el mes. El código, las quincenas y las fechas se proponen según los contratos.</p></div><a class="btn btn-outline-secondary" asp-action="Index">Volver al listado</a></div>
+<partial name="_Mensajes" />
+<form method="get" class="nm-filter surface-card" data-periodo-filtro>
+    <div class="nm-filter-grow"><label class="form-label" for="mes">Mes</label><input class="form-control" type="month" id="mes" name="mes" value="@mes" min="2000-01" max="2100-12" required/></div>
+    <div class="nm-filter-grow"><label class="form-label" for="parte">Qué abrir</label><select class="form-select" id="parte" name="parte"><option value="0" selected="@(Model.Parte==0)">Mes completo</option><option value="1" selected="@(Model.Parte==1)">Solo la primera quincena</option><option value="2" selected="@(Model.Parte==2)">Solo la segunda quincena</option></select></div>
+    @if(Model.Empresas.Count>1){<div class="nm-filter-grow"><label class="form-label" for="empresaId">Empresa</label><select class="form-select" id="empresaId" name="empresaId">@foreach(var e in Model.Empresas){<option value="@e.Id" selected="@(e.Id==Model.EmpresaId)">@e.Nombre</option>}</select></div>}
+    <noscript><button class="btn btn-outline-primary" type="submit">Actualizar</button></noscript>
+</form>
+@if(Model.Aviso!=null){<div class="alert alert-warning" role="alert">@Model.Aviso</div>}
+@if(filas.Count>0){
+<section class="surface-card nm-data-card"><div class="table-responsive"><table class="table align-middle nm-table" id="nm-plan"><thead><tr><th>Código</th><th>Periodo</th><th>Fechas</th><th>Pago previsto</th><th class="text-end">Contratos</th><th>Estado</th></tr></thead><tbody>
+@foreach(var f in filas){var estado=(string)f["Estado"];<tr><td><strong class="nm-cell-title">@f["Codigo"]</strong></td><td>@f["Nombre"]</td><td>@F(f["Inicio"]) · @F(f["Fin"])</td><td>@F(f["Pago"])</td><td class="text-end">@f["Contratos"]</td><td><span class="nm-status @(estado=="Abierto"?"is-success":estado=="Nuevo"?"is-info":"is-pending")">@(estado=="Nuevo"?"Se creará":estado)</span></td></tr>}
+</tbody></table></div></section>
+@if(!parametros){<div class="alert alert-warning mt-3" role="alert">Faltan los parámetros de @Model.Mes.Year. <a asp-controller="Parametros" asp-action="Registrar">Regístralos</a> antes de abrir el periodo; mientras tanto puedes dejarlo en borrador.</div>}
+@if(filas.Any(f=>!(bool)f["ConReglas"])){<div class="alert alert-warning mt-3" role="alert">Este mes no tiene regla salarial: podrás registrar novedades, pero no calcular la nómina. <a asp-controller="Condiciones" asp-action="Index">Preparar las reglas</a>.</div>}
+<form asp-action="Abrir" method="post" class="form-actions mt-4">
+    <input type="hidden" name="mes" value="@mes"/><input type="hidden" name="empresaId" value="@Model.EmpresaId"/><input type="hidden" name="parte" value="@Model.Parte"/>
+    @if(porAbrir==0){<span class="text-muted">Estos periodos ya fueron abiertos.</span>}
+    @if(nuevos>0){<button class="btn btn-outline-secondary" type="submit" name="abrir" value="false">Dejar en borrador</button>}
+    @if(porAbrir>0&&puedeAbrir&&parametros){<button class="btn btn-primary" type="submit" name="abrir" value="true">@(porAbrir==1?"Abrir periodo":$"Abrir los {porAbrir} periodos")</button>}
+</form>}
+<p class="small text-muted mt-4">¿Pagas por semanas o necesitas otras fechas? <a asp-action="Registrar">Crear un periodo con fechas especiales</a>. La fecha de pago se cambia con Editar mientras esté en borrador.</p>

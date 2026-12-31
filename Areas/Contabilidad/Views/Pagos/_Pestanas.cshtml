@@ -1,0 +1,3 @@
+@model PagosCn
+<partial name="_EncabezadoCn" model="Model"/><partial name="_MensajesCn"/><partial name="_ErroresCn"/>
+<div class="iv-tabs"><a asp-action="Index" class="@(Model.Tipo=="Lista"?"active":"")">Programaciones</a><a asp-action="PorPagar" class="@(Model.Tipo=="PorPagar"?"active":"")">Documentos por pagar</a></div>

@@ -1,0 +1,8 @@
+@model RecalculoVista
+@using System.Data
+@{var filas=Model.Datos.Tables[1].Rows.Cast<DataRow>().ToList();string F(object v)=>((DateTime)v).ToString("dd/MM/yyyy");}
+@if(filas.Count==0){<p class="text-muted mb-0">Talento Humano no tiene ausencias ni vacaciones en estas fechas.</p>}else{<div class="table-responsive"><table class="table align-middle pago-tabla" data-listado="manual"><thead><tr><th>Colaborador</th><th>Novedad</th><th>Fechas</th><th>En la nómina</th></tr></thead><tbody>
+@foreach(var r in filas){<tr><td>@r["Colaborador"]</td><td>@FichaRapidaNomina.Ausencia(r["Motivo"])<small>@r["Origen"]</small></td><td>@F(r["Inicio"])@if(!r["Fin"].Equals(r["Inicio"])){<text> — @F(r["Fin"])</text>}@if(r["Horas"] is decimal h){<small>@h.ToString("0.##") horas</small>}</td><td><span class="nm-status @((bool)r["Diferente"]?"is-pending":(string)r["Resultado"]=="Incluida"?"is-success":"is-muted")">@r["Resultado"]</span>@if(r["Situacion"] is string s){<small>@s</small>}</td></tr>}
+</tbody></table></div>}
+@if(Model.Turnos is {} t){<p class="mb-0 mt-3">@if(t.Personas==0){<text>Cuadro de turnos: sin horas pendientes de pasar a esta nómina.</text>}else{<text><strong>Cuadro de turnos:</strong> @t.Personas @(t.Personas==1?"colaborador tiene":"colaboradores tienen") recargos u horas extra sin pasar o cambiados.</text>}</p>}
+@if(Model.Turnos is {SinDecidir:>0} x){<div class="alert alert-warning mt-3 mb-0">@(x.SinDecidir==1?"Un colaborador tiene horas extras":x.SinDecidir+" colaboradores tienen horas extras") sin decidir y no se están pagando. <a asp-area="Nomina" asp-controller="HorasExtras" asp-action="Index" asp-route-periodoId="@Model.Datos.Tables[0].Rows[0]["Id"]">Decidir si se pagan o se compensan</a></div>}

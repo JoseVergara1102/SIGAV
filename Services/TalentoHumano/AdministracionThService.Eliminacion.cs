@@ -65,6 +65,8 @@ public partial class AdministracionThService
  {
   if(confirmacion!="ELIMINAR")throw new ReglaThException("Escribe ELIMINAR para confirmar.");await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
   var raiz=await Buscar(tipo,id);var plan=await Plan(raiz);if(plan.Huella!=huella)throw new ReglaThException("El registro o sus relaciones cambiaron. Revisa nuevamente la eliminación.");
+  if(raiz is ThPrestamo or ThAbonoPrestamo&&plan.Registros.OfType<ThAbonoPrestamo>().Any(a=>a.DeNomina&&!a.Anulado))throw new ReglaThException("Tiene abonos descontados en Nómina. Reversa allá la liquidación antes de eliminarlo.");
+  var prestamo=raiz as ThPrestamo??(raiz is ThAbonoPrestamo ab?await db.ThPrestamos.AsNoTracking().SingleAsync(p=>p.Id==ab.PrestamoId):null);
   if(plan.Reemplazo!=null)
   {
    if(reemplazoId==null||reemplazoId.ToString()==id)throw new ReglaThException("Selecciona un reemplazo para conservar los registros relacionados.");
@@ -85,6 +87,7 @@ public partial class AdministracionThService
   var personasRetiradas=plan.Registros.OfType<ThEmpleado>().ToList();
   foreach(var e in personasRetiradas){await db.Entry(e).ReloadAsync();AuditarAuxiliares(e,"Deleted");db.Remove(e);}
   if(personasRetiradas.Count>0)await db.SaveChangesAsync();
+  if(prestamo!=null)await PrestamosNomina.Sincronizar(db,prestamo.EmpleadoId,nav.UsuarioId);
   await tx.CommitAsync();foreach(var documento in plan.Registros.OfType<ThDocumento>())RetirarArchivo(documento);
   foreach(var evidencia in plan.Registros.OfType<ThEvidenciaIntegral>())RetirarArchivo(new(){ClaveArchivo=evidencia.ClaveArchivo});
   foreach(var clave in plan.Registros.OfType<ThComunicacion>().Select(c=>c.ClaveArchivo).OfType<string>())RetirarArchivo(new(){ClaveArchivo=clave});

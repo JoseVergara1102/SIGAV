@@ -11,7 +11,7 @@ namespace Sigav.Areas.TalentoHumano.Controllers;
 public class TurnosController(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,TurnosService turnos,ILogger<TurnosController> logger):ThController(db,nav,th,logger)
 {
  private static RangoTurnos Rango(string? vista,DateOnly? fecha){var f=fecha??RelojTh.Hoy;if(f.Year is <2000 or >2099)throw new ReglaThException("Selecciona una fecha válida.");return RangoTurnos.Crear(vista,f);}
- [HttpGet]public async Task<IActionResult>Index(DateOnly? fecha,string? vista,string? servicio,int? cargoId,string? q)=>View(await turnos.Cuadro(Rango(vista,fecha),servicio,cargoId,q));
+ [HttpGet]public async Task<IActionResult>Index(DateOnly? fecha,string? vista,string? servicio,int? cargoId,string? q,string? mostrar)=>View(await turnos.Cuadro(Rango(vista,fecha),servicio,cargoId,q,mostrar:mostrar??""));
  [HttpGet]public async Task<IActionResult>Colaborador(int id,DateOnly? fecha)
  {
   var v=await turnos.Horas(Rango("mes",fecha),empleadoId:id);if(v.Cuadro.Filas.Count==0)return NotFound();
@@ -68,7 +68,7 @@ public class TurnosController(SigavSeguridadContext db,NavegacionService nav,Tal
  [HttpPost,Elimina,Permiso(AccionPermiso.Anular)]public Task<IActionResult>EliminarGrupo(int id,string? marca)=>Ajuste(async()=>{await turnos.EliminarGrupo(id,marca);return "Grupo eliminado.";});
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult>GuardarRegla([Bind("HorasSemana,HorasDia,NocheInicio,NocheFin,DescansoEntreTurnos")]ThReglaTurno x,string? marca)=>Ajuste(async()=>{await turnos.GuardarRegla(x,marca);return "Reglas guardadas. Las horas del cuadro se recalculan con ellas.";});
 
- [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult>Reporte(DateOnly? fecha,string? vista,string? servicio,int? cargoId,string? q)=>Imprimir(await turnos.ReporteCuadro(await turnos.Cuadro(Rango(vista,fecha),servicio,cargoId,q)));
- [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult>Exportar(DateOnly? fecha,string? vista,string? servicio,int? cargoId,string? q)=>await Excel(await turnos.ReporteCuadro(await turnos.Cuadro(Rango(vista,fecha),servicio,cargoId,q)),"Cuadro-turnos");
+ [HttpGet,Permiso(AccionPermiso.Imprimir)]public async Task<IActionResult>Reporte(DateOnly? fecha,string? vista,string? servicio,int? cargoId,string? q,string? mostrar)=>Imprimir(await turnos.ReporteCuadro(await turnos.Cuadro(Rango(vista,fecha),servicio,cargoId,q,mostrar:mostrar??"")));
+ [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult>Exportar(DateOnly? fecha,string? vista,string? servicio,int? cargoId,string? q,string? mostrar)=>await Excel(await turnos.ReporteCuadro(await turnos.Cuadro(Rango(vista,fecha),servicio,cargoId,q,mostrar:mostrar??"")),"Cuadro-turnos");
  [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult>ExportarHoras(DateOnly? fecha,string? vista,string? servicio,int? cargoId,string? q)=>await Excel(await turnos.ReporteHoras(await turnos.Horas(Rango(vista??"quincena",fecha),servicio,cargoId,q)),"Horas-turnos");
 }

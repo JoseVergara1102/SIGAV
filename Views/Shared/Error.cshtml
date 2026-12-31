@@ -1,25 +1,26 @@
-﻿@model ErrorViewModel
+@model ErrorViewModel
 @{
-    ViewData["Title"] = "Error";
+    // Sin el diseño general: esta página debe abrir aunque falle el menú o la base de datos.
+    Layout = null;
 }
-
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
-
-@if (Model.ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@Model.RequestId</code>
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light" data-paleta="turquesa">
+<head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>No se pudo abrir la página · SIGAV</title>
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<main class="container py-5" style="max-width:40rem">
+    <h1 class="h3">No se pudo abrir la página</h1>
+    <p>SIGAV tuvo un problema al procesar lo que pediste. Inténtalo de nuevo; si acababas de guardar algo, revisa primero si quedó registrado.</p>
+    <p class="d-flex flex-wrap gap-2">
+        @if (Model.Ruta != null) { <a class="btn btn-primary" href="@Model.Ruta">Intentar de nuevo</a> }
+        <a class="btn btn-outline-secondary" asp-area="" asp-controller="Home" asp-action="Panel">Ir al inicio</a>
     </p>
-}
-
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+    @if (Model.ShowRequestId) { <p class="small text-body-secondary">Si continúa, envía este código a Sistemas:<br /><code class="text-break">@Model.RequestId</code></p> }
+</main>
+</body>
+</html>

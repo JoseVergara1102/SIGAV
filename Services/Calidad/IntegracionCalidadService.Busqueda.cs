@@ -39,7 +39,7 @@ public partial class IntegracionCalidadService
   if(await nav.PuedeAsync("af.sistemas.backups")){
    var b=db.AfBackupsNas.Where(x=>x.FechaCopia==dia);
    m.Metricas.Add(new("Controles de copia con novedad hoy",await b.CountAsync(x=>x.Realizada!=true||x.ExisteCopia!=true||!x.EstadoVerificado),"Controles registrados hoy sin copia realizada, sin existencia confirmada o sin verificación. No incluye orígenes sin registro.","ActivoFijo","BackupsNas","Index"));
-   m.Metricas.Add(new("Orígenes sin control diario",await db.AfOrigenesBackup.CountAsync(x=>x.Activo&&!db.AfBackupsNas.Any(b=>b.OrigenId==x.Id&&b.FechaCopia==dia)),"Orígenes activos sin control registrado para la fecha de hoy. Una copia reportada no acredita por sí sola su restauración.","ActivoFijo","BackupsNas","Index"));
+   m.Metricas.Add(new("Orígenes sin control diario",await db.AfOrigenesBackup.Where(Sigav.Services.ActivoFijo.PresentacionBackup.DebioCorrer(dia)).CountAsync(x=>!db.AfBackupsNas.Any(b=>b.OrigenId==x.Id&&b.FechaCopia==dia)),"Copias programadas para hoy, con su hora ya cumplida, sin control registrado. Una copia reportada no acredita por sí sola su restauración.","ActivoFijo","BackupsNas","Index"));
   }else m.SinAcceso.Add("Copias de seguridad");
   if(await nav.PuedeAsync("th.empleados"))m.Metricas.Add(new("Colaboradores activos",await db.ThEmpleados.CountAsync(x=>x.Activo),"Fichas administrativas activas; no representa disponibilidad por turno ni cumplimiento asistencial.","TalentoHumano","Empleados","Index"));else m.SinAcceso.Add("Colaboradores");
   if(await nav.PuedeAsync("th.contratos")){

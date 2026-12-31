@@ -1,1 +1,2 @@
-<footer class="app-footer"><span>SIGAV <span class="footer-separator">·</span> Gestión administrativa institucional</span><span>Versión 1.0.0 <span class="footer-separator">·</span> @DateTime.Now.Year</span></footer>
+@model Sigav.Models.Navegacion.Institucion
+<footer class="app-footer"><span><strong>@Model.Nombre</strong>@if(!string.IsNullOrWhiteSpace(Model.Lema)){<text> · @Model.Lema</text>}</span><span>SIGAV <span class="footer-separator">·</span> Versión 1.0.0 <span class="footer-separator">·</span> @DateTime.Now.Year</span></footer>

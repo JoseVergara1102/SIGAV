@@ -12,7 +12,9 @@
     function elegirHerramienta() { $$('[data-tool]').forEach(b => { const si = b.dataset.tool === herramienta; b.classList.toggle('active', si); b.setAttribute('aria-pressed', si); }); }
 
     async function refrescar() {
-        const respuesta = await fetch(location.href, { headers: { Accept: 'text/html' } });
+        // Mientras se programa se conserva la misma lista: asignar el primer turno no esconde a los demás.
+        const url = new URL(location.href), mostrar = cuadro().dataset.mostrar; if (mostrar) { url.searchParams.set('mostrar', mostrar); history.replaceState(history.state, '', url.href); }
+        const respuesta = await fetch(url.href, { headers: { Accept: 'text/html' } });
         if (!respuesta.ok || respuesta.redirected) throw Error('No se pudo actualizar el cuadro. Recarga la página.');
         const nueva = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
         const marcadas = new Set(personas(false));
@@ -89,7 +91,7 @@
     document.addEventListener('click', async e => {
         const t = e.target.closest?.('button,a,td[data-dia],input'); if (!t) return;
         if (t.matches('td[data-dia]')) { if (herramienta === '') detalle(t); else if (e.pointerType && e.pointerType !== 'mouse') asignar(t); }
-        else if (t.matches('[data-tq-otros]')) { otros = !otros; if (!otros && $(`.is-other [data-tool="${herramienta}"]`)) { herramienta = ''; elegirHerramienta(); } verOtros(); }
+        else if (t.matches('[data-tq-otros]')) { otros = !otros; if (!otros && $(`.tq-tool.is-other[data-tool="${herramienta}"]`)) { herramienta = ''; elegirHerramienta(); } verOtros(); }
         else if (t.dataset.tool !== undefined) { herramienta = t.dataset.tool; elegirHerramienta(); }
         else if (t.matches('[data-tq-configurar]')) { const d = $('[data-tq-config]'); editarTipo($(`[data-tipo="${herramienta || 0}"]`, d) || $('[data-tipo]', d)); d.showModal(); $('[data-tipo].active', d).scrollIntoView({ block: 'nearest', inline: 'nearest' }); formTipo().elements.Nombre.focus(); }
         else if (t.dataset.tipo !== undefined) editarTipo(t);

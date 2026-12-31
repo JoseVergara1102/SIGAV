@@ -24,7 +24,7 @@ Empresas, catálogos, empleados, contratos, parámetros anuales y conceptos; bor
 | Préstamos, libranzas y embargos | Parcial | Nómina / Jurídica / Tesorería |
 | Retención y certificados tributarios | Parcial | Nómina / Tributaria |
 | Revisión y aprobación | Parcial | Revisor / Aprobador |
-| Tesorería y pagos | Pendiente | Tesorería / Aprobador |
+| Tesorería y pagos | Parcial | Tesorería / Aprobador |
 | Comprobantes y autoservicio | Parcial | Nómina / Empleado |
 | Contabilización | Parcial | Contabilidad |
 | Documento soporte de nómina electrónica | Pendiente | Nómina / Tributaria / Proveedor |
@@ -110,7 +110,7 @@ Empresas, catálogos, empleados, contratos, parámetros anuales y conceptos; bor
 
 ## Motor de liquidación
 
-**Estado:** Parcial. Existe motor SQL de pruebas por reglas, días y bases explícitas, con versiones y desglose de neto. Falta validar el alcance legal completo.
+**Estado:** Parcial. Calcula pruebas y, desde la fecha que autorice la empresa, nómina oficial. Conserva versiones, bases y desglose. Falta conciliar un ciclo paralelo con resultados aprobados.
 
 - Cálculo individual y masivo de salario, auxilios, variables, recargos, descuentos y neto.
 - Prorrateos por ingresos, retiros y ausencias; salario integral, ajustes y retroactivos.
@@ -124,7 +124,7 @@ Empresas, catálogos, empleados, contratos, parámetros anuales y conceptos; bor
 
 ## Seguridad social y parafiscales
 
-**Estado:** Parcial. Calcula salud, pensión, ARL, caja, ICBF y SENA de 2027 por contrato y ajusta el mes completo. No genera PILA y la solidaridad desde abril de 2027 requiere confirmar la tabla.
+**Estado:** Parcial. Calcula salud, pensión, ARL, caja, ICBF y SENA de 2027 por contrato y ajusta el mes completo; resume los aportes por entidad y persona con sus novedades. No genera el archivo PILA y la solidaridad desde abril de 2027 requiere confirmar la tabla.
 
 - IBC, días, bases mínimas y máximas, tipos de cotizante y novedades de afiliación.
 - Salud, pensión, solidaridad cuando corresponda, ARL, cajas, SENA e ICBF y exoneraciones aplicables.
@@ -137,7 +137,7 @@ Empresas, catálogos, empleados, contratos, parámetros anuales y conceptos; bor
 
 ## Prestaciones y vacaciones
 
-**Estado:** Parcial. Saldos soportados por contrato y fecha; solicitudes, aprobación y cancelación de vacaciones con movimientos reversibles. Falta causación y liquidación legal automática.
+**Estado:** Parcial. Saldos soportados por contrato y fecha; la nómina oficial causa prima, cesantías, intereses y días de vacaciones. Prestaciones liquida, aprueba y anula cada pago. Falta registrar los saldos iniciales.
 
 - Prima, cesantías, intereses y provisiones con bases e historia de salarios.
 - Vacaciones causadas, disfrutadas, compensadas y pendientes con solicitudes y aprobación.
@@ -189,7 +189,7 @@ Empresas, catálogos, empleados, contratos, parámetros anuales y conceptos; bor
 
 ## Tesorería y pagos
 
-**Estado:** Pendiente. Se registran datos de cuenta; no se generan ni ejecutan pagos.
+**Estado:** Parcial. Prepara la relación de pago por persona, la exporta a CSV, evita pagos duplicados y registra la confirmación del banco. No usa el formato propio de cada banco ni transfiere dinero.
 
 - Bancos, cuentas verificadas, cuentas pagadoras y formato acordado con la entidad financiera.
 - Lotes por empresa y cuenta; autorización, archivo bancario y huella de la versión aprobada.
@@ -215,7 +215,7 @@ Empresas, catálogos, empleados, contratos, parámetros anuales y conceptos; bor
 
 ## Contabilización
 
-**Estado:** Parcial. Mapas de cuentas por empresa y concepto, asientos internos balanceados, CSV y reverso junto con la liquidación disponibles. Falta aceptación e integración con el sistema contable.
+**Estado:** Parcial. Cuentas por concepto y centro de costo, terceros por entidad y comprobantes de nómina, provisiones, aportes, prestaciones y pagos que SIGAV Contabilidad recibe y reversa. Falta la aprobación de las cuentas por un contador.
 
 - Cuentas, terceros, centros de costo, distribuciones, fuentes y reglas por concepto.
 - Causaciones de nómina, prestaciones, aportes, provisiones y pagos.
@@ -242,7 +242,7 @@ Empresas, catálogos, empleados, contratos, parámetros anuales y conceptos; bor
 
 ## Terminación y liquidación definitiva
 
-**Estado:** Parcial. El simulador estima prestaciones, vacaciones e indemnización; no registra el retiro ni genera el pago.
+**Estado:** Parcial. La liquidación definitiva se calcula, ajusta, aprueba, paga y contabiliza; fija la fecha final del contrato. La nómina final del periodo la cierra. Los documentos de retiro se gestionan aparte.
 
 - Causa y fecha, novedades finales, saldos y condiciones contractuales vigentes.
 - Salarios pendientes, prestaciones, vacaciones e indemnizaciones cuando correspondan.
@@ -255,7 +255,7 @@ Empresas, catálogos, empleados, contratos, parámetros anuales y conceptos; bor
 
 ## Acumulados, migración y reportes
 
-**Estado:** Parcial. Listados y CSV de maestros y novedades disponibles.
+**Estado:** Parcial. Listados, comparativo mensual y acumulado anual por colaborador, con CSV. La historia importada se consulta aparte.
 
 - Saldos iniciales con fecha de corte, fuente, validaciones y conciliación de la migración.
 - Acumulados por empleado, concepto, empresa, periodo y año.

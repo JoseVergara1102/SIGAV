@@ -8,7 +8,10 @@ DECLARE @M TABLE(Codigo nvarchar(80),Nombre nvarchar(100),Controlador nvarchar(8
 INSERT @M VALUES
 (N'con.panel',N'Inicio de Contabilidad',N'Panel',N'layout-dashboard',0,N'Saldos, resultado, pendientes y evolución mensual.'),
 (N'con.comprobantes',N'Comprobantes',N'Comprobantes',N'folder',10,N'Borradores, contabilización, consulta y reversión.'),
+(N'con.nomina',N'Contabilización de nómina',N'Nomina',N'users',12,N'Recepción, movimientos, costos, saldos y revisión de la nómina.'),
+(N'con.radian',N'Monitor RADIAN',N'Radian',N'file-text',14,N'Facturas electrónicas de proveedor recibidas por correo.'),
 (N'con.causacion',N'Causar facturas',N'Causacion',N'plus',15,N'Facturas de proveedor con impuestos y retenciones.'),
+(N'con.pagos',N'Programación de pagos',N'Pagos',N'calendar-days',18,N'Lotes de pago a proveedores, aprobación y egresos.'),
 (N'con.tesoreria',N'Recaudos y pagos',N'Tesoreria',N'arrow-up-right',20,N'Cruce de documentos, anticipos y medios de pago.'),
 (N'con.cartera',N'Cartera',N'Cartera',N'clock',25,N'Cuentas por cobrar y por pagar por edades.'),
 (N'con.bancos',N'Conciliación bancaria',N'Bancos',N'building-2',30,N'Comparación de extractos con los libros.'),

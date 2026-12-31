@@ -1,0 +1,4 @@
+@model (List<AccionIndicador> Filas,TableroIndicadoresVista T)
+@if(Model.Filas.Count==0){<p class="ti-nota">No hay acciones registradas en este plan.</p>}else{
+<div class="table-responsive report-table-wrap"><table class="ti-tabla"><thead><tr><th>Período</th><th>Indicador</th><th>Qué</th><th>Cómo</th><th>Quién</th><th>Programada</th><th>Ejecutada</th><th>Estado</th><th>Comentarios</th></tr></thead><tbody>
+@foreach(var a in Model.Filas){<tr><td>@TableroIndicadoresVista.Meses[a.Mes-1]</td><td>@Model.T.Todos.First(i=>i.Id==a.IndicadorId).Codigo</td><td>@a.Que</td><td>@a.Como</td><td>@a.Quien</td><td>@a.Programada?.ToString("dd/MM/yyyy")</td><td>@(a.Ejecutada?.ToString("dd/MM/yyyy")??"—")</td><td>@a.Estado(ActivoFijoService.Hoy)</td><td>@a.Comentarios</td></tr>}</tbody></table></div>}

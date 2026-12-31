@@ -33,11 +33,11 @@ decimal? Costo(int articulo,DateOnly fecha){if(!costos.TryGetValue(articulo,out 
 var sinFecha=new DateOnly(1900,1,1);
 
 var builder=WebApplication.CreateBuilder(new WebApplicationOptions{ContentRootPath=root,EnvironmentName="Development",ApplicationName=typeof(Sigav.Controllers.CuentaController).Assembly.GetName().Name});
-builder.Logging.ClearProviders();builder.WebHost.UseUrls("http://127.0.0.1:5249");builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();builder.Services.AddSeguridadSigav(builder.Configuration);
+builder.Logging.ClearProviders();builder.WebHost.UseUrls("http://127.0.0.1:5249");builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();foreach(var b in new[]{"Seguridad","Inventario","Contabilidad"})builder.Configuration[$"ConnectionStrings:Sigav{b}Context"]=$"Server=(localdb)\\SigavEnsayo;Database=Sigav{b};Trusted_Connection=True;TrustServerCertificate=True";builder.Services.AddSeguridadSigav(builder.Configuration);
 foreach(var worker in builder.Services.Where(s=>s.ServiceType==typeof(IHostedService)&&s.ImplementationType==typeof(Sigav.Services.TalentoHumano.ComunicacionesTalentoWorker)).ToArray())builder.Services.Remove(worker);
 await using var app=builder.Build();app.UseDeveloperExceptionPage();app.UseStaticFiles();app.UseRouting();app.UseAuthentication();app.UseAuthorization();app.MapRutasSigav();
 await using var scope=app.Services.CreateAsyncScope();var db=scope.ServiceProvider.GetRequiredService<SigavInventarioContext>();var cs=db.Database.GetConnectionString()!;
-if(new SqlConnectionStringBuilder(cs).InitialCatalog!="SigavInventario")throw new Exception("Se requiere el inventario local del proyecto.");
+if(!cs.Contains("SigavEnsayo"))throw new Exception("Se requiere la copia aislada SigavEnsayo.");
 var admin=await scope.ServiceProvider.GetRequiredService<SigavSeguridadContext>().Usuarios.AsNoTracking().Include(u=>u.Rol).SingleAsync(u=>u.usuario=="admin"&&u.estado);
 scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext=new DefaultHttpContext{User=new ClaimsPrincipal(new ClaimsIdentity(new[]{new Claim(ClaimTypes.NameIdentifier,admin.idCliente.ToString())},"PruebaLocal"))};
 var servicio=scope.ServiceProvider.GetRequiredService<InventarioService>();var pruebas=0;

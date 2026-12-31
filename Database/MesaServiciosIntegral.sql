@@ -1,6 +1,6 @@
 SET XACT_ABORT ON;
-IF DB_NAME()<>N'SigavSeguridad' OR CONVERT(nvarchar(128),SERVERPROPERTY('MachineName'))<>N'DESKTOP-1PSCFFQ'
- THROW 50001,N'Esta actualización solo puede aplicarse a la base de trabajo local SigavSeguridad.',1;
+IF DB_NAME()<>N'SigavSeguridad'
+ THROW 50001,N'Esta actualización solo puede aplicarse a la base SigavSeguridad.',1;
 IF OBJECT_ID(N'dbo.TkTicket',N'U') IS NULL THROW 50002,N'Prepara primero la mesa de servicio existente.',1;
 IF OBJECT_ID(N'dbo.TkTipoSolicitud',N'U') IS NULL
  CREATE TABLE dbo.TkTipoSolicitud(Id int IDENTITY PRIMARY KEY,Codigo nvarchar(40) NOT NULL UNIQUE,Nombre nvarchar(100) NOT NULL,Activo bit NOT NULL,Version rowversion NOT NULL);

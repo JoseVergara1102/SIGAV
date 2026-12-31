@@ -37,12 +37,21 @@ public partial class EscenarioTh
   Check((await Html(await Admin.GetAsync("/TalentoHumano/Turnos?servicio=UCI"))).Contains("<span>UCI</span>"),"El filtro por servicio muestra solo ese servicio");
   const string ruta="/TalentoHumano/Turnos";var filtro=ruta+"?vista=mes&fecha=2027-03-01&q="+Prefix;var html=await Html(await Admin.GetAsync(filtro));
   Check(html.Contains("tq-grid")&&html.Contains("Jueves Santo")&&html.Contains(Prefix+" Turnos A"),"Cuadro mensual con festivos y colaboradores");
+  // La empresa puede tener ocultos los turnos que usa esta prueba: se muestran mientras corre y se dejan como estaban.
+  var ocultos=await Db.Set<ThTipoTurno>().Where(t=>!t.Activo&&(t.Codigo=="D"||t.Codigo=="24")).Select(t=>t.Id).ToListAsync();Task Mostrar(bool si)=>Db.Set<ThTipoTurno>().Where(t=>ocultos.Contains(t.Id)).ExecuteUpdateAsync(u=>u.SetProperty(t=>t.Activo,si));
+  await Mostrar(true);await using var restituir=new AlTerminar(()=>Mostrar(false));
   var tipos=await Db.Set<ThTipoTurno>().AsNoTracking().ToDictionaryAsync(t=>t.Codigo);var token=Input(html,"__RequestVerificationToken");
   async Task<(HttpStatusCode Codigo,JsonElement Datos)> Json(HttpClient c,string accion,object datos,string? t=null){using var m=new HttpRequestMessage(HttpMethod.Post,ruta+"/"+accion){Content=JsonContent.Create(datos)};m.Headers.Add("RequestVerificationToken",t??token);var r=await c.SendAsync(m);var s=await r.Content.ReadAsStringAsync();return(r.StatusCode,s.StartsWith('{')?JsonDocument.Parse(s).RootElement:default);}
   Task<List<ThTurno>> De(int id)=>Db.ThTurnos.AsNoTracking().Where(t=>t.EmpleadoId==id&&!t.Anulado).OrderBy(t=>t.Inicio).ToListAsync();
   object Celda(int e,string d)=>new{empleadoId=e,dia=d};
   var r1=await Json(Admin,"Pintar",new{tipoId=tipos["N"].Id,celdas=new[]{Celda(EmpA,"2027-03-01"),Celda(EmpB,"2027-03-01")}});var deA=await De(EmpA);
   Check(r1.Codigo==HttpStatusCode.OK&&r1.Datos.GetProperty("creados").GetInt32()==2&&deA.Count==1&&(deA[0].Fin-deA[0].Inicio).TotalHours==12&&deA[0].Tipo=="Noche","Pintar crea noches que terminan al día siguiente");
+  // Filtro: con turnos, sin turnos o todos. En febrero nadie tiene, así que sin elegir se ven todos.
+  await Json(Admin,"Pintar",new{tipoId=0,celdas=new[]{Celda(EmpB,"2027-03-01")}});async Task<(bool A,bool B)> Ve(string extra,string accion=""){var h=await Html(await Admin.GetAsync(ruta+accion+"?vista=mes&fecha=2027-03-01"+extra));return(h.Contains(Prefix+" Turnos A"),h.Contains(Prefix+" Turnos B"));}
+  Check(await Ve("")==(true,false)&&await Ve("&mostrar=con")==(true,false)&&await Ve("&mostrar=sin")==(false,true)&&await Ve("&mostrar=todos")==(true,true),"El cuadro muestra con turnos, sin turnos o todos");
+  Check(await Ve("&q="+Prefix)==(true,true)&&await Ve("&mostrar=con&q="+Prefix)==(true,false)&&await Ve("&mostrar=raro")==(true,false),"Buscar por nombre incluye a quien no tiene turnos y conserva el filtro elegido");
+  Check(await Ve("","/Reporte")==(true,false)&&await Ve("&mostrar=todos","/Reporte")==(true,true),"El reporte lista a las mismas personas que el cuadro");
+  var vacio=await Html(await Admin.GetAsync(ruta+"?vista=mes&fecha=2027-02-01"));Check(vacio.Contains(Prefix+" Turnos A")&&(await Html(await Admin.GetAsync(ruta+"?vista=mes&fecha=2027-02-01&mostrar=con"))).Contains("Nadie tiene turnos en estas fechas"),"Un mes sin programar muestra a todos y avisa si se filtra");
   await Json(Admin,"Pintar",new{tipoId=tipos["D"].Id,celdas=new[]{Celda(EmpA,"2027-03-01")}});deA=await De(EmpA);Check(deA.Count==1&&deA[0].Tipo=="Día","Pintar encima reemplaza el turno");
   await Json(Admin,"Pintar",new{tipoId=tipos["24"].Id,celdas=new[]{Celda(EmpA,"2027-03-03")}});var cruce=await Json(Admin,"Pintar",new{tipoId=tipos["N"].Id,celdas=new[]{Celda(EmpA,"2027-03-04"),Celda(EmpA,"2027-03-02")}});
   Check(cruce.Datos.GetProperty("creados").GetInt32()==2,"Turnos contiguos no se consideran cruce");
@@ -73,6 +82,7 @@ public partial class EscenarioTh
   {
    var alta=await Tipo(Admin,"GuardarTipo",Datos(null,"10:00","18:30"));var nuevo=await TipoDb();Check(alta.Codigo==HttpStatusCode.OK&&nuevo is{Horas:8m,Activo:true},"La ventana crea un turno con sus horas");
    Check((await Tipo(Admin,"GuardarTipo",Datos(null,"10:00","18:00"))).Codigo==HttpStatusCode.BadRequest,"No repite siglas ni nombres");
+   var igual=Datos(null,"10:00","18:30");igual["Codigo"]="ZQ9";igual["Nombre"]=Prefix+" igual";var rechazo=await Tipo(Admin,"GuardarTipo",igual);Check(rechazo.Codigo==HttpStatusCode.BadRequest&&rechazo.Texto.Contains("ya tiene ese horario"),"No crea otro turno con el mismo horario");
    Check((await Tipo(Admin,"GuardarTipo",Datos(nuevo,"10:00","11:00",descanso:"60"))).Codigo==HttpStatusCode.BadRequest,"Rechaza un turno sin horas");
    await Json(Admin,"Pintar",new{tipoId=nuevo!.Id,celdas=new[]{Celda(EmpA,"2027-05-04")}});
    var cambio=await Tipo(Admin,"GuardarTipo",Datos(nuevo,"20:00","04:00"));var viejo=nuevo;nuevo=await TipoDb();var puesto=(await De(EmpA)).Single(t=>t.Tipo==nombreTipo);
@@ -138,7 +148,7 @@ public partial class EscenarioTh
   await Probar("Abierto",async(tx,p,e)=>
   {
    await Uno(tx,aplicar,("@u",admin),("@p",p),("@f",Filas(e,22,6)));await Uno(tx,aplicar,("@u",admin),("@p",p),("@f",Filas(e,20,0)));
-   var ok=await Uno(tx,"SELECT CASE WHEN COUNT(*)=1 AND MAX(n.Cantidad)=20 AND MAX(n.Valor)=MAX(ROUND(COALESCE(s.Salario,c.Salario)/c.HorasMes*20*0.35,2)) THEN 1 ELSE 0 END FROM dbo.NmNovedad n JOIN dbo.NmContrato c ON c.Id=n.ContratoId OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<='20270201' ORDER BY s.Desde DESC)s WHERE n.PeriodoId=@p",("@p",p));Check(ok is 1,"El envío crea la novedad con su valor y reenviar reemplaza sin duplicar");
+   var ok=await Uno(tx,"SELECT CASE WHEN COUNT(*)=1 AND MAX(n.Cantidad)=20 AND MAX(n.Valor)=MAX(ROUND(COALESCE(s.Salario,c.Salario)/c.HorasMes*20*0.35,0)) THEN 1 ELSE 0 END FROM dbo.NmNovedad n JOIN dbo.NmContrato c ON c.Id=n.ContratoId OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<='20270201' ORDER BY s.Desde DESC)s WHERE n.PeriodoId=@p",("@p",p));Check(ok is 1,"El envío crea la novedad con su valor y reenviar reemplaza sin duplicar");
   });
   async Task Rechaza(string estado,int usuario,Func<SqlTransaction,int,int,Task>? antes,string mensaje){var error="";try{await Probar(estado,async(tx,p,e)=>{if(antes!=null)await antes(tx,p,e);await Uno(tx,aplicar,("@u",usuario),("@p",p),("@f",Filas(e,5,0)));});}catch(SqlException ex){error=ex.Message;}Check(error!="",mensaje+" → "+error[..Math.Min(90,error.Length)]);}
   await Rechaza("Borrador",admin,null,"Un periodo que no está abierto rechaza las horas");await Rechaza("Abierto",UsrA,null,"Un usuario sin acceso no envía horas");
@@ -146,3 +156,4 @@ public partial class EscenarioTh
   Check(await nomina.Periodos.CountAsync(p=>p.Codigo==Prefix)==0,"La prueba de Nómina no dejó registros");
  }
 }
+sealed class AlTerminar(Func<Task> accion):IAsyncDisposable{public async ValueTask DisposeAsync()=>await accion();}

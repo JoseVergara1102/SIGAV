@@ -51,6 +51,6 @@ BEGIN
  END;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'Conteo',@Id,@Accion,(SELECT c.*,(SELECT d.* FROM dbo.IvConteoDetalle d WHERE d.ConteoId=c.Id FOR JSON PATH) Items FROM dbo.IvConteo c WHERE c.Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO

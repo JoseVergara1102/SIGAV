@@ -39,9 +39,10 @@ BEGIN
   IF ABS(@Real-@Valor)>0.01 THROW 51203,N'El valor del inventario no concilia con el control del origen. Se conservan las referencias anteriores.',1;
   INSERT dbo.IvCargaReferencia(LoteId,Huella,Capturado,Costos,Entregas,ValorControl,UsuarioId) VALUES(@Id,@Huella,@Capturado,@Costos,@Entregas,@Valor,@UsuarioId);
   INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'CopiaExistencias',@Id,N'Referencias',CONCAT(N'Costos ',@Costos,N'; entregas ',@Entregas,N'; valor ',@Valor,N'; huella ',@Huella));
+  EXEC dbo.usp_Iv_ActualizarResumen;
   IF @Aplicar=1 COMMIT;ELSE ROLLBACK;
   SELECT @Id Id,@Costos Costos,@Entregas Entregas,@Valor Valor,CONVERT(bit,0) Reutilizado;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Iv_Proyeccion

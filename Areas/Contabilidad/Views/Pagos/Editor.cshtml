@@ -1,0 +1,16 @@
+@model ProgramacionCn
+@{var nueva=Model.Id==0;ViewData["Title"]=nueva?"Nueva programación de pagos":"Modificar programación "+Model.Id;}
+<div class="page-heading"><div><div class="iv-eyebrow">CONTABILIDAD · TESORERÍA</div><h1>@ViewData["Title"]</h1><p>Indica cuándo y desde dónde se paga, y elige los documentos. Puedes abonar una parte del saldo.</p></div></div><partial name="_ErroresCn"/>
+<form method="post" class="iv-editor" data-cn-form data-cn-programacion data-url="@Url.Action("Disponibles")"><input type="hidden" name="Id" value="@Model.Id"/><input type="hidden" name="Version" value="@Model.Version"/><input type="hidden" name="Solicitud" value="@Model.Solicitud"/><textarea name="Items" hidden>@Model.Items</textarea>
+<section class="surface-card iv-card"><div class="iv-form-grid">
+<div class="iv-span-two"><label for="pn">Nombre *</label><input id="pn" name="Nombre" class="form-control" value="@Model.Nombre" maxlength="150" placeholder="Ejemplo: Proveedores, segunda semana de enero" required/></div>
+<div><label for="pf">Fecha de pago *</label><input id="pf" type="date" name="Fecha" class="form-control" value="@Model.Fecha.ToString("yyyy-MM-dd")" required/></div>
+<div><label for="pb">Caja o banco *</label><select id="pb" name="CuentaBancariaId" class="form-select" required><option value="">Seleccionar…</option>@foreach(DataRow b in Model.Opciones!.Tables[2].Rows){<option value="@b.I("Id")" selected="@(b.I("Id")==Model.CuentaBancariaId)">@b.S("Nombre")</option>}</select></div>
+<div><label for="pm">Medio de pago *</label><select id="pm" name="MedioPago" class="form-select" required>@foreach(var m in Cn.MediosPago){<option value="@m.Valor" selected="@(m.Valor==Model.MedioPago)">@m.Texto</option>}</select></div>
+<div><label for="pt">Tope para este pago</label><input id="pt" type="number" name="Tope" class="form-control cn-num" value="@Model.Tope" min="0.01" step="0.01" placeholder="Sin tope"/></div>
+<div class="iv-span-two"><label for="po">Observación</label><input id="po" name="Observacion" class="form-control" value="@Model.Observacion" maxlength="500"/></div></div></section>
+<section class="surface-card iv-card"><div class="iv-section-heading"><h2>Documentos con saldo</h2></div>
+<div class="cn-p-filtros"><label class="iv-date">Vencen hasta<input type="date" class="form-control" data-cn-p-filtro="hasta"/></label><input type="search" class="form-control" maxlength="100" data-cn-p-filtro="q" placeholder="Proveedor, identificación o documento…" aria-label="Filtrar documentos"/></div>
+<div data-cn-p-docs></div></section>
+<section class="surface-card iv-card"><div class="iv-section-heading"><h2>Seleccionado por proveedor</h2><span class="iv-muted" data-cn-p-cuenta></span></div><div data-cn-p-sel></div></section>
+<div class="iv-savebar"><div class="cn-p-totales"><span>Total <strong data-cn-p-total></strong></span><span data-cn-p-resta></span></div><a class="btn btn-outline-secondary" href="@(nueva?Url.Action("Index"):Url.Action("Detalle",new{id=Model.Id}))">Cancelar</a><button class="btn btn-primary">Guardar programación</button></div></form>

@@ -30,6 +30,7 @@ public class GeneracionUsuariosService(SigavSeguridadContext db,Sigav.Services.N
   if(!e.TipoIdentificacion.estado)return new(id,completo,"Conflicto","El tipo de identificación está inactivo.");
   var rol=rolId.HasValue?await db.Roles.SingleOrDefaultAsync(r=>r.idRol==rolId&&r.estado):await db.Roles.SingleOrDefaultAsync(r=>r.nombre=="Usuario"&&r.estado);
   if(rol==null)throw new ReglaThException(rolId.HasValue?"Selecciona un rol activo y válido.":"Debe existir un rol Usuario activo antes de generar cuentas.");
+  if(await Sigav.Security.RolUnico.Ocupado(db,rol.idRol) is {} unico)throw new ReglaThException(unico);
   if(rol.nombre=="Administrador")throw new ReglaThException("El rol Administrador no se asigna desde la generación de cuentas.");
   var existente=await db.Usuarios.AsNoTracking().Where(u=>u.idTipoIdentificacion==e.TipoIdentificacionId&&u.numeroIdentificacion==documento).Select(u=>u.usuario).FirstOrDefaultAsync();
   if(existente!=null)return new(id,completo,"Conflicto",$"Ya existe la cuenta {existente} con esta identificación. Vincúlala al colaborador; no se creó otra.");

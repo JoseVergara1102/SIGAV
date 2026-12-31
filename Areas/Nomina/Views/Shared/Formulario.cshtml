@@ -10,7 +10,7 @@
         "Descripcion" or "Observaciones" or "Fuente" or "Activo" or "Salarial" or "BaseSeguridadSocial" or "BasePrestaciones"=>"Información complementaria",
         _=>"Datos principales"});
 }
-<div class="page-heading nm-page-heading"><div><div class="eyebrow con-dato">NÓMINA / @Model.Titulo</div><h1>@(Model.Editar?"Editar":"Registrar") · @Model.Titulo</h1><p>Completa la información de cada sección para continuar.</p></div><a class="btn btn-outline-secondary" asp-action="Index" asp-route-tipo="@Model.Tipo">Volver al listado</a></div>
+<div class="page-heading nm-page-heading"><div><div class="eyebrow con-dato">NÓMINA / @Model.Titulo</div><h1>@(Model.Editar?"Editar":"Registrar") · @Model.Titulo</h1><p>@(Model.Registro is Sigav.Areas.Nomina.Models.NmPeriodo p?p.Codigo==""?"El código y el nombre se asignan solos según las fechas.":$"{p.Codigo} · {p.Nombre}. Si cambias las fechas, el código y el nombre se actualizan solos.":"Completa la información de cada sección para continuar.")</p></div><a class="btn btn-outline-secondary" asp-action="Index" asp-route-tipo="@Model.Tipo">Volver al listado</a></div>
 <form asp-action="@(Model.Editar?"Editar":"Registrar")" method="post" class="surface-card nm-form" data-nm-form>
     <input type="hidden" name="Id" value="@Model.Registro.Id"/><input type="hidden" name="Version" value="@Convert.ToBase64String(Model.Registro.Version??[])"/>
     <div asp-validation-summary="All" class="text-danger mb-3" role="alert"></div>
@@ -33,7 +33,7 @@
             }else if(campo.Tipo=="textarea"){
                 <textarea class="form-control" id="nm-@campo.Nombre" name="@campo.Nombre" rows="3" maxlength="@longitud" required="@Model.Obligatorio(campo.Nombre)">@valor</textarea>
             }else{
-                <input class="form-control" type="@(campo.Tipo=="decimal"?"number":campo.Tipo)" inputmode="@(campo.Tipo=="decimal"?"decimal":null)" step="@(campo.Tipo=="decimal"?"0.0001":campo.Tipo=="number"?"1":null)" id="nm-@campo.Nombre" name="@campo.Nombre" value="@valor" maxlength="@longitud" required="@Model.Obligatorio(campo.Nombre)"/>
+                <input class="form-control" type="@(campo.Tipo=="decimal"?"number":campo.Tipo)" inputmode="@(campo.Tipo=="decimal"?"decimal":null)" step="@(campo.Tipo=="decimal"?campo.Nombre is "Salario" or "Valor" or "SalarioMinimo" or "AuxilioTransporte" or "Uvt"?"1":"0.0001":campo.Tipo=="number"?"1":null)" id="nm-@campo.Nombre" name="@campo.Nombre" value="@valor" maxlength="@longitud" required="@Model.Obligatorio(campo.Nombre)"/>
             }
         }
         </div>

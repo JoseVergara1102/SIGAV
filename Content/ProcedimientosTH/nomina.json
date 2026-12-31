@@ -1,0 +1,356 @@
+[
+ {
+  "t": "h",
+  "x": "Objetivo"
+ },
+ {
+  "t": "p",
+  "x": "Cumplir con el pago de los salarios y prestaciones sociales a que tienen derecho los trabajadores de la Clínica, en cada período mensual, con los respectivos descuentos de ley, así como el pago al sistema de seguridad social y aportes parafiscales."
+ },
+ {
+  "t": "h",
+  "x": "Alcance"
+ },
+ {
+  "t": "p",
+  "x": "Este procedimiento aplica a toda la planta de personal de Clínica Cardiovascular y personal de prestación de servicios o cualquier otra modalidad de contrato."
+ },
+ {
+  "t": "h",
+  "x": "Responsable"
+ },
+ {
+  "t": "p",
+  "x": "Coordinador de Talento Humano"
+ },
+ {
+  "t": "h",
+  "x": "Generalidades"
+ },
+ {
+  "t": "li",
+  "x": "Las novedades serán recibidas durante el mes en que se producen. Estas pueden ser internas: Ingresos, retiros de personal, vacaciones, incapacidades, licencias no remuneradas, préstamos. Y externas: embargos judiciales y alimentarios."
+ },
+ {
+  "t": "li",
+  "x": "Las novedades relacionadas con préstamos a empleados se deben presentar en el Formato de Solicitud de préstamos y deben estar autorizadas por el Gerente y/o coordinador administrativo y financiero."
+ },
+ {
+  "t": "li",
+  "x": "Para el pago de los aportes a la seguridad social la Clínica Cardiovascular del Caribe emplea el operador Aportes en línea."
+ },
+ {
+  "t": "li",
+  "x": "El pago de la planilla PILA es el tercer (3) día hábil del mes siguiente del cual se registran las novedades."
+ },
+ {
+  "t": "li",
+  "x": "La liquidación de los recargos de personal se hace para los siguientes cargos: regente de farmacia, auxiliar de farmacia, auxiliar de enfermería, médico general, jefe de enfermería y porteros."
+ },
+ {
+  "t": "li",
+  "x": "Para el personal que labora por prestación de servicios (excepto médicos especialistas), supernumerarios y/o contrato accidental o transitorio, el prestador debe presentar una cuenta de cobro y adjuntar a ella copia de cédula de ciudadanía, copia del RUT actualizado y soporte de pago de su seguridad social."
+ },
+ {
+  "t": "li",
+  "x": "Los médicos especialistas pasan factura por honorarios directamente al área de contabilidad y se causa su pago como terceros."
+ },
+ {
+  "t": "h",
+  "x": "Definiciones"
+ },
+ {
+  "t": "li",
+  "x": "Nómina: Sistema que permite administrar información del capital humano de la Entidad, así como también manejar todos los conceptos salariales y no salariales que hacen parte del pago a los empleados, deducciones y aportes. Está regido por las normas vigentes."
+ },
+ {
+  "t": "li",
+  "x": "Aportes de seguridad social: la Ley 100/93 creó en Colombia el Sistema de Seguridad Social Integral (SSSI) constituido por tres regímenes:"
+ },
+ {
+  "t": "li",
+  "x": "a. Régimen Pensional b. Régimen salud c. Régimen Riesgos Profesionales."
+ },
+ {
+  "t": "li",
+  "x": "Aportes parafiscales: De acuerdo con la Ley, todo empleador de carácter permanente que tenga trabajadores a su servicio, está obligado a pagar aportes parafiscales, equivalentes al 9% de su nómina mensual de salarios, los cuales son destinados al SENA, ESAP, EIIT, ICBF y las Cajas de Compensación Familiar."
+ },
+ {
+  "t": "li",
+  "x": "Novedades: Cualquier hecho o concepto que pueda modificar la nómina. Estas pueden ser internas o externas."
+ },
+ {
+  "t": "li",
+  "x": "PILA: Planilla Integrada de liquidación de aportes"
+ },
+ {
+  "t": "li",
+  "x": "EPS: Entidad Promotora de Salud."
+ },
+ {
+  "t": "li",
+  "x": "ARL: Administradora de Riesgos Laborales"
+ },
+ {
+  "t": "li",
+  "x": "AFP: Administradora de Fondos de Pensiones"
+ },
+ {
+  "t": "h",
+  "x": "Detalles"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Actividades desarrolladas",
+    "Responsable",
+    "Documentos soportes"
+   ],
+   [
+    "Recibir y clasificar todas las novedades por parte del personal que labora en la clínica.",
+    "Coordinador de Talento Humano",
+    "GH-F-08 Reporte de Novedades de personal"
+   ],
+   [
+    "Registrar en el Formato Reporte de Novedades todas las novedades de acuerdo al mes en que se presentan.",
+    "Coordinador de Talento Humano",
+    "GH-F-08 Reporte de Novedades de personal"
+   ],
+   [
+    "Elaborar de acuerdo con los horarios del personal que labora por turnos la liquidación de los recargos del personal que labora por turnos.",
+    "Coordinador de Talento Humano",
+    "GH-F-19 Formato Liquidación de recargos"
+   ],
+   [
+    "Liquidar la pre-nómina de trabajadores de planta en el formato de Excel – Nómina de personal. Detallando el número de días laborados de acuerdo con las novedades presentadas durante el mes. Incluyendo los valores de los recargos, junto con los aportes a salud, pensión, fondo de solidaridad, retención en la fuente, descuentos de préstamos o descuentos por libranzas y las apropiaciones mensuales a: cesantías, intereses de cesantías, vacaciones, aporte a salud, pensión y Arl por parte del empleador.",
+    "Coordinador de Talento Humano",
+    "GH-F-20 Formato Nómina de personal"
+   ],
+   [
+    "Enviar por correo electrónico la pre-nómina, la liquidación de recargos y el archivo de novedades al área contable para su revisión y ajuste.",
+    "Coordinador de Talento Humano",
+    "GH-F-20 Formato Nómina de personal"
+   ],
+   [
+    "Recibir el concepto de revisión del área contable de la pre-nómina y hacer las correcciones a que haya lugar.",
+    "Coordinador de Talento Humano",
+    "GH-F-20 Formato Nómina de personal"
+   ],
+   [
+    "Generar la nómina definitiva y resumen de novedades y enviar a contabilidad por correo electrónico para la generación del archivo plano del banco.",
+    "Coordinador de Talento Humano",
+    "GH-F-20 Formato Nómina de personal"
+   ],
+   [
+    "Enviar a contabilidad la notificación de apertura de cuenta de los nuevos empleados para su inscripción al archivo del banco.",
+    "Coordinador de Talento Humano",
+    "Correo electrónico de apertura de cuenta"
+   ],
+   [
+    "Revisar la nómina, discutir y subsanar con talento humano las correcciones a que haya lugar",
+    "Contador",
+    "GH-F-20 Formato Nómina de personal"
+   ],
+   [
+    "Hacer liquidación final de la nómina y generar archivo plano del banco. Enviar a talento humano por correo electrónico.",
+    "Contador",
+    "GH-F-20 Formato Nómina de personal"
+   ],
+   [
+    "Recibir archivo plano del banco y revisar que éste coincida con la nómina.",
+    "Coordinador de Talento Humano",
+    "GH-F-20 Formato Nómina de personal\nArchivo plano del banco"
+   ],
+   [
+    "Enviar por correo electrónico a Gerencia la nómina definitiva y el archivo del banco para que se realice el trámite para el respectivo pago.",
+    "Coordinador de Talento Humano",
+    "GH-F-20 Formato Nómina de personal\nArchivo plano del banco"
+   ],
+   [
+    "Recibir de gerencia soporte de pago de nómina y revisar que todos los pagos se hayan efectuado.",
+    "Coordinador de Talento Humano",
+    "Comprobante de pago de nómina"
+   ],
+   [
+    "Imprimir la nómina y el archivo de novedades y archivar junto con el pago en carpeta de nómina. Y guardar copia de nómina en carpeta del sistema.",
+    "Coordinador de Talento Humano",
+    "GH-F-20 Formato Nómina de personal Comprobante de pago de nómina"
+   ],
+   [
+    "Ingresar al operador aportes en línea www.aportesenlinea.com con clave y usuario de la empresa para el registro de cada una de las novedades presentadas durante el mes por el personal para la liquidación de la planilla de seguridad social.",
+    "Coordinador de Talento Humano",
+    "GH-F-08 Reporte de Novedades de personal"
+   ],
+   [
+    "Ingresar todas las novedades y revisar que se hayan registrado correctamente.",
+    "Coordinador de Talento Humano",
+    "Planilla de operador aportes en línea"
+   ],
+   [
+    "Enviar correo a área contable para revisión de las novedades ingresadas",
+    "Coordinador de Talento Humano",
+    "Correo electrónico de aviso"
+   ],
+   [
+    "Revisar las novedades cargadas y generar la liquidación de la planilla, corregir inconsistencias e informar a talento humano.",
+    "Contador",
+    "No aplica"
+   ],
+   [
+    "Enviar correo a la gerencia notificando la fecha límite de pago de la planilla, para que efectué el pago dentro de los plazos establecidos y así evitar intereses de mora.",
+    "Coordinador de Talento Humano",
+    "Correo electrónico de aviso"
+   ],
+   [
+    "Hacer seguimiento al pago de la planilla y una vez realizado este, descargar archivo general de pago de aportes en línea, en formato PDF y archivar en carpeta de sistema para el mes correspondiente.",
+    "Coordinador de Talento Humano",
+    "Archivo general de pago."
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Liquidación de pago para prestadores de servicios"
+ },
+ {
+  "t": "p",
+  "x": "(excepto médicos especialistas)"
+ },
+ {
+  "t": "h",
+  "x": "Detalles"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Actividades desarrolladas",
+    "Responsable",
+    "Documentos soportes"
+   ],
+   [
+    "El coordinador de talento humano recibe las cuentas de cobro presentadas por los prestadores de servicios (del 1 al 5 día hábil del mes siguiente a la prestación del servicio) y verifica que los soportes de la cuenta estén completos: Modelo de Cuenta, RUT, Pagos a la seguridad social.",
+    "Coordinador de Talento Humano",
+    "Modelo de cuenta de cobro, RUT, Cédula y Pagos de la seguridad social."
+   ],
+   [
+    "Una vez revisados los documentos el coordinador de talento humano valida con respecto al contrato, que las fechas establecidas estén acordes a lo cumplido y el valor a reconocer corresponda a lo pactado.",
+    "Coordinador de Talento Humano",
+    "Modelo de cuenta de cobro, RUT, Cédula y Pagos de la seguridad social."
+   ],
+   [
+    "El coordinador de talento humano si todo cumple con lo establecido da visto bueno de la cuenta y entrega a contabilidad para que sea incluido en la programación de pagos del mes. Si no está correcto hace devolución de la cuenta al prestador para que se genere la corrección.",
+    "Coordinador de Talento Humano",
+    "Modelo de cuenta de cobro, RUT, Cédula y Pagos de la seguridad social."
+   ],
+   [
+    "El coordinador de talento humano recibe la cuenta corregida, valida y da visto bueno con su firma a la cuenta y pasa a contabilidad.",
+    "Coordinador de Talento Humano",
+    "Modelo de cuenta de cobro firmada, RUT, Cédula y Pagos de la seguridad social."
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Mecanismos de control"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Control",
+    "Frecuencia",
+    "Cargo responsable"
+   ],
+   [
+    "Reporte de novedades completo",
+    "Mensual",
+    "Coord. Talento humano"
+   ],
+   [
+    "Nómina de personal",
+    "Mensual",
+    "Coord. Talento humano"
+   ],
+   [
+    "Reporte de liquidación de recargos",
+    "Mensual",
+    "Coord. Talento humano"
+   ],
+   [
+    "Horarios del personal asistencial",
+    "Mensual",
+    "Coord. Talento humano"
+   ],
+   [
+    "Planilla de pagos de aportes a la seguridad social",
+    "Mensual",
+    "Coord. Talento humano"
+   ]
+  ]
+ },
+ {
+  "t": "h",
+  "x": "Control de documentos y registros"
+ },
+ {
+  "t": "t",
+  "f": [
+   [
+    "Nombre",
+    "Código",
+    "Almacenamiento",
+    "Activo",
+    "Inactivo",
+    "Responsable",
+    "Disposición"
+   ],
+   [
+    "Formato reporte de novedades de personal",
+    "GH-F-08",
+    "Az Talento Humano - NOMINA",
+    "2 años",
+    "20 años",
+    "Coordinador de talento humano",
+    "Conservar"
+   ],
+   [
+    "Formato liquidación de recargos",
+    "GH-F-19",
+    "Az Talento Humano - NOMINA",
+    "2 años",
+    "20 años",
+    "Coordinador de talento humano",
+    "Conservar"
+   ],
+   [
+    "Formato Nómina de personal",
+    "GH-F-20",
+    "Az Talento Humano - NOMINA",
+    "2 años",
+    "20 años",
+    "Coordinador de talento humano",
+    "Conservar"
+   ],
+   [
+    "Planilla de operador de aportes en línea",
+    "No aplica",
+    "Az Talento Humano - NOMINA",
+    "2 años",
+    "20 años",
+    "Coordinador de talento humano",
+    "Conservar"
+   ],
+   [
+    "Formato de cuenta de cobro",
+    "No aplica",
+    "Az Talento Humano - NOMINA",
+    "2 años",
+    "20 años",
+    "Contador",
+    "Conservar"
+   ]
+  ]
+ }
+]

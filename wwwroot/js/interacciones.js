@@ -8,6 +8,7 @@
  top.addEventListener('click',()=>{window.scrollTo({top:0,behavior:behavior()});main.focus({preventScroll:true});});document.body.append(top);
  let scheduled=false;window.addEventListener('scroll',()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{top.hidden=window.scrollY<500;scheduled=false;});},{passive:true});top.hidden=window.scrollY<500;
  for(const form of main.querySelectorAll('form')){
+  if(form.hasAttribute("data-sin-indice"))continue;
   const sections=Array.from(form.querySelectorAll('fieldset')).filter(s=>s.querySelector('legend'));if(sections.length<3)continue;
   const nav=document.createElement('nav');nav.className='ui-form-nav';nav.setAttribute('aria-label','Secciones del formulario');const title=document.createElement('span');title.textContent='IR A UNA SECCIÓN';nav.append(title);const buttons=new Map();
   for(const section of sections){const legend=section.querySelector('legend');section.classList.add('ui-section-target');legend.tabIndex=-1;const button=document.createElement('button');button.type='button';button.textContent=legend.textContent.trim();button.addEventListener('click',()=>{section.scrollIntoView({behavior:behavior(),block:'start'});legend.focus({preventScroll:true});});nav.append(button);buttons.set(section,button);}

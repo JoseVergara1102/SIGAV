@@ -1,7 +1,12 @@
 @model ReporteInstitucional
-@{Layout="~/Views/Shared/Reportes/_LayoutReporte.cshtml";ViewData["Title"]=Model.Titulo;}
-<style>.formato-th td{white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top}.formato-th td:first-child{width:30%;font-weight:600}.formato-th td:last-child{min-height:32px}.formato-th th{background:#e9f0f4}.formato-th-nota{margin-top:24px;white-space:pre-line}</style>
+@{Layout="~/Views/Shared/Reportes/_LayoutReporte.cshtml";ViewData["Title"]=Model.Titulo;var tablas=ViewData["Tablas"] as Dictionary<int,(string[] Columnas,string[][] Filas)>??[];}
+<style>.formato-th>tbody>tr>td{white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top}.formato-th>tbody>tr>td:first-child:not([colspan]){width:30%;font-weight:600}.formato-th .seccion td{background:#e9f0f4;font-weight:700;font-size:11px}.formato-th>tbody>tr.con-tabla{break-inside:auto}.formato-th>tbody>tr.con-tabla>td{white-space:normal}.formato-th table{margin-top:6px}.formato-th table td{height:22px}.formato-th-nota{margin-top:24px;white-space:pre-line}.formato-th-imagen{max-width:100%;max-height:420px;display:block;margin:14px auto}</style>
 <section class="report-title"><h2>@Model.Titulo</h2><p>@Model.Subtitulo</p></section>
 @foreach(var p in Model.Parrafos){<p class="report-paragraph">@p</p>}
-<table class="formato-th"><thead><tr>@foreach(var c in Model.Columnas){<th>@c</th>}</tr></thead><tbody>@foreach(var fila in Model.Filas){<tr>@foreach(var dato in fila){<td>@dato</td>}</tr>}</tbody></table>
+@if(ViewData["Imagen"] is string imagen){<img class="formato-th-imagen" src="@Url.Content("~"+imagen)" alt="Imagen que acompaña el formato"/>}
+<table class="formato-th"><tbody>@for(var n=0;n<Model.Filas.Count;n++){var fila=Model.Filas[n];
+if(fila.Count==1){<tr class="seccion"><td colspan="2">@fila[0]</td></tr>}
+else if(tablas.TryGetValue(n,out var t)){<tr class="con-tabla"><td colspan="2"><strong>@fila[0]</strong><table><thead><tr>@foreach(var c in t.Columnas){<th>@c</th>}</tr></thead><tbody>@foreach(var x in t.Filas){<tr>@for(var c=0;c<t.Columnas.Length;c++){<td>@(c<x.Length?x[c]:"")</td>}</tr>}@if(t.Filas.Length==0){<tr><td colspan="@t.Columnas.Length">Sin registros</td></tr>}</tbody></table></td></tr>}
+else{<tr>@foreach(var dato in fila){<td>@dato</td>}</tr>}
+}</tbody></table>
 <p class="formato-th-nota">@Model.Nota</p>

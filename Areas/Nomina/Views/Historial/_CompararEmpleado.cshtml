@@ -1,0 +1,12 @@
+@model System.Data.DataSet
+@using System.Data
+@{
+    var h=Model.Tables[0].Rows[0];var lineas=Model.Tables[1].Rows.Cast<DataRow>().ToList();string M(decimal v)=>(v<0?"−$ ":"$ ")+Math.Abs(v).ToString("N0");
+    decimal T(string x,string campo)=>lineas.Where(l=>(string)l["Naturaleza"]==x).Sum(l=>(decimal)l[campo]);var sigav=T("Devengo","Sigav")-T("Deduccion","Sigav");var anterior=T("Devengo","Anterior")-T("Deduccion","Anterior");
+}
+<div class="modal-header"><div><h2 class="modal-title fs-5" id="fichaRapidaTitulo">@h["Nombre"]</h2><p class="ficha-subtitulo">Contrato @(h["Numero"] is string num?num:"no registrado en SIGAV") · mes completo</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<div class="modal-body" data-listado="manual">
+<div class="pago-resumen"><div class="pago-neto"><span>Neto en SIGAV</span><strong>@M(sigav)</strong></div><div><span>Neto en Sisma</span><strong>@M(anterior)</strong></div><div><span>Diferencia</span><strong>@M(sigav-anterior)</strong></div></div>
+@foreach(var (naturaleza,titulo,total) in new[]{("Devengo","Devengos","Total devengos"),("Deduccion","Descuentos","Total descuentos")}){var grupo=lineas.Where(l=>(string)l["Naturaleza"]==naturaleza).ToList();
+if(grupo.Count>0){<section class="ficha-grupo"><h3>@titulo</h3><div class="table-responsive"><table class="table pago-tabla"><thead><tr><th>Concepto</th><th class="text-end">SIGAV</th><th class="text-end">Sisma</th><th class="text-end">Diferencia</th></tr></thead><tbody>@foreach(var l in grupo){var d=(decimal)l["Diferencia"];<tr><td>@l["Nombre"]</td><td class="text-end">@M((decimal)l["Sigav"])</td><td class="text-end">@M((decimal)l["Anterior"])</td><td class="text-end">@if(Math.Abs(d)<1000){<span class="text-muted">@M(d)</span>}else{<strong>@M(d)</strong>}</td></tr>}</tbody><tfoot><tr><th>@total</th><th class="text-end">@M(T(naturaleza,"Sigav"))</th><th class="text-end">@M(T(naturaleza,"Anterior"))</th><th class="text-end">@M(T(naturaleza,"Diferencia"))</th></tr></tfoot></table></div></section>}}
+</div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button></div>

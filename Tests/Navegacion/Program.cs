@@ -75,12 +75,12 @@ try
 {
     Check(!await db.Modulos.AnyAsync(m=>m.Codigo=="test.fixture"),"Sin residuos de una prueba anterior");
     Check((await Login(admin,"admin","123")).StatusCode==HttpStatusCode.Redirect,"Admin autenticado");
-    foreach(var path in new[]{"/","/Configuracion/Usuarios","/Configuracion/Roles","/Configuracion/TiposIdentificacion","/Configuracion/Modulos","/Configuracion/Submodulos","/Configuracion/Permisos","/Configuracion/Institucion","/Configuracion/Auditoria","/TalentoHumano/Panel","/Calidad/Panel","/ActivoFijo/Panel","/Cuenta/Perfil","/Cuenta/CambiarClave"})
+    foreach(var path in new[]{"/Home/Panel","/Configuracion/Usuarios","/Configuracion/Roles","/Configuracion/TiposIdentificacion","/Configuracion/Modulos","/Configuracion/Submodulos","/Configuracion/Permisos","/Configuracion/Institucion","/Configuracion/Auditoria","/TalentoHumano/Panel","/Calidad/Panel","/ActivoFijo/Sistemas","/Cuenta/Perfil","/Cuenta/CambiarClave"})
     {
         var r=await admin.GetAsync(path);Check(r.StatusCode==HttpStatusCode.OK,"Vista operativa: "+path);
     }
     foreach(var asset in new[]{"/css/site.css","/js/site.js","/icons/lucide.svg","/lib/bootstrap/dist/js/bootstrap.bundle.min.js"})Check((await admin.GetAsync(asset)).StatusCode==HttpStatusCode.OK,"Recurso local disponible: "+asset);
-    var initial=await admin.GetStringAsync("/");Check(initial.Contains("sidebar")&&initial.Contains("moduleSearch")&&initial.Contains("module-rail")&&initial.Contains("sidebarPanel")&&initial.Contains("themeToggle"),"Doble navegación institucional renderizada");
+    var initial=await admin.GetStringAsync("/Home/Panel");Check(initial.Contains("sidebar")&&initial.Contains("moduleSearch")&&initial.Contains("module-switch")&&initial.Contains("sidebarPanel")&&initial.Contains("themeToggle"),"Menú institucional y selector de módulos renderizados");
     var r1=await Post(admin,"/Configuracion/Roles/Registrar",new(){["nombre"]=roleName,["estado"]="true"});Check(r1.StatusCode==HttpStatusCode.Redirect,"Rol temporal creado");
     roleId=await db.Roles.Where(r=>r.nombre==roleName).Select(r=>r.idRol).SingleAsync();
     var tipo=await db.TiposIdentificacion.Where(t=>t.codigo=="CC").Select(t=>t.idTipoIdentificacion).SingleAsync();
@@ -88,7 +88,7 @@ try
     Check(r1.StatusCode==HttpStatusCode.Redirect,"Usuario temporal creado");userId=await db.Usuarios.Where(u=>u.usuario==userName).Select(u=>u.idCliente).SingleAsync();
     var homeId=await db.Modulos.Where(m=>m.Codigo=="inicio.panel").Select(m=>m.Id).SingleAsync();Check((await Grant(roleId,homeId,"Consultar")).StatusCode==HttpStatusCode.Redirect,"Permiso inicial asignado por interfaz");
     await Login(normal,userName,"Prueba123!");
-    Check(!(await normal.GetStringAsync("/")).Contains("data-code=\"cfg.usuarios\""),"Menú excluye módulos no autorizados");
+    Check(!(await normal.GetStringAsync("/Home/Panel")).Contains("data-code=\"cfg.usuarios\""),"Menú excluye módulos no autorizados");
     r1=await Post(admin,"/Configuracion/Modulos/Registrar",new(){["Codigo"]=groupCode,["Nombre"]=name,["Icono"]="folder",["Orden"]="80",["Activo"]="true",["Visible"]="true",["Implementado"]="true"});
     Check(r1.StatusCode==HttpStatusCode.Redirect,"Módulo dinámico creado");groupId=await db.Modulos.Where(m=>m.Codigo==groupCode).Select(m=>m.Id).SingleAsync();
     r1=await Post(admin,"/Configuracion/Submodulos/Registrar",new(){["Codigo"]="test.fixture",["Nombre"]="Función dinámica "+tag,["Icono"]="folder",["PadreId"]=groupId.ToString(),["Orden"]="0",["Activo"]="true",["Visible"]="true",["Implementado"]="true",["Area"]="Pruebas",["Controlador"]="EndpointPrueba",["Accion"]="Index"});
@@ -96,8 +96,8 @@ try
     Check(Denied(await normal.GetAsync("/Pruebas/EndpointPrueba")),"URL bloqueada sin permiso");
     Check((await Grant(roleId,fixtureId,"Consultar")).StatusCode==HttpStatusCode.Redirect,"Permiso Consultar asignado");
     Check((await normal.GetAsync("/Pruebas/EndpointPrueba")).StatusCode==HttpStatusCode.OK,"Consultar autoriza el endpoint");
-    Check((await normal.GetStringAsync("/")).Contains("data-module=\""+groupCode+"\""),"Barra principal incorpora un módulo nuevo sin cambiar vistas");
-    Check((await normal.GetStringAsync("/")).Contains("data-code=\"test.fixture\""),"Menú incorpora submódulo desde SQL sin cambiar HTML");
+    Check((await normal.GetStringAsync("/Home/Panel")).Contains("data-module=\""+groupCode+"\""),"Barra principal incorpora un módulo nuevo sin cambiar vistas");
+    Check((await normal.GetStringAsync("/Home/Panel")).Contains("data-code=\"test.fixture\""),"Menú incorpora submódulo desde SQL sin cambiar HTML");
     r1=await Post(admin,"/Configuracion/Submodulos/Registrar",new(){["Codigo"]="test.nivel3."+tag,["Nombre"]="Tercer nivel",["Icono"]="folder",["PadreId"]=fixtureId.ToString(),["Orden"]="0",["Activo"]="true",["Visible"]="true",["Implementado"]="false"});
     Check(r1.StatusCode==HttpStatusCode.Redirect,"Submenú de tercer nivel creado");
     grandchildId=await db.Modulos.Where(m=>m.Codigo=="test.nivel3."+tag).Select(m=>m.Id).SingleAsync();
@@ -117,13 +117,13 @@ try
     Check((await ModuleEdit(groupId,f=>f["Nombre"]="Nombre actualizado "+tag)).StatusCode==HttpStatusCode.Redirect,"Edición de módulo con auditoría");
     r1=await ModuleEdit(groupId,f=>f["Nombre"]="Conflicto",stale);Check((await Html(r1)).Contains("Otro usuario modificó"),"Concurrencia impide sobrescribir edición reciente");
     Check((await ModuleEdit(groupId,f=>f["Activo"]="false")).StatusCode==HttpStatusCode.Redirect,"Desactivación de módulo padre");
-    Check(Denied(await normal.GetAsync("/Pruebas/EndpointPrueba"))&&!(await normal.GetStringAsync("/")).Contains("data-code=\"test.fixture\""),"Padre inactivo bloquea URL y menú de descendientes");
+    Check(Denied(await normal.GetAsync("/Pruebas/EndpointPrueba"))&&!(await normal.GetStringAsync("/Home/Panel")).Contains("data-code=\"test.fixture\""),"Padre inactivo bloquea URL y menú de descendientes");
     await ModuleEdit(groupId,f=>f["Activo"]="true");
     await ModuleEdit(fixtureId,f=>f["Implementado"]="false");
     Check(Denied(await normal.GetAsync("/Pruebas/EndpointPrueba")),"Pendiente no accesible por URL");await ModuleEdit(fixtureId,f=>f["Implementado"]="true");
     Check((await Post(normal,"/Preferencias/Favorito",new(){["moduloId"]=fixtureId.ToString()},"/Cuenta/Perfil")).StatusCode==HttpStatusCode.Redirect&&await db.Favoritos.AnyAsync(f=>f.UsuarioId==userId&&f.ModuloId==fixtureId),"Favorito persistido por usuario");
     await Grant(roleId,fixtureId);
-    Check(Denied(await normal.GetAsync("/Pruebas/EndpointPrueba"))&&!(await normal.GetStringAsync("/")).Contains("data-code=\"test.fixture.resumen\""),"Revocar permiso aplica sin cerrar sesión y retira enlace de padre con hijos autorizados");
+    Check(Denied(await normal.GetAsync("/Pruebas/EndpointPrueba"))&&!(await normal.GetStringAsync("/Home/Panel")).Contains("data-code=\"test.fixture.resumen\""),"Revocar permiso aplica sin cerrar sesión y retira enlace de padre con hijos autorizados");
     var userModule=await db.Modulos.Where(m=>m.Codigo=="cfg.usuarios").Select(m=>m.Id).SingleAsync();await Grant(roleId,userModule,"Consultar");
     var usuarios=await normal.GetStringAsync("/Configuracion/Usuarios");Check(!usuarios.Contains("asp-action=\"Registrar\"")&&!usuarios.Contains(">Registrar usuario</a>"),"Consultar no presenta botón de creación");
     Check(Denied(await normal.GetAsync("/Configuracion/Usuarios/Registrar"))&&Denied(await Post(normal,"/Configuracion/Usuarios/Registrar",new(),"/Cuenta/Perfil")),"Crear protegido en GET y POST");
@@ -173,7 +173,7 @@ finally
     await db.CalRegistros.Where(r=>r.Id==calRegistroId).ExecuteDeleteAsync();
     await db.Favoritos.Where(f=>f.UsuarioId==userId||f.ModuloId==fixtureId).ExecuteDeleteAsync();
     await db.Permisos.Where(p=>p.RolId==roleId||p.ModuloId==fixtureId||p.ModuloId==groupId||p.ModuloId==grandchildId).ExecuteDeleteAsync();
-    await db.Usuarios.Where(u=>u.usuario==userName).ExecuteDeleteAsync();await db.Roles.Where(r=>r.nombre==roleName).ExecuteDeleteAsync();
+    await db.Usuarios.Where(u=>u.usuario==userName).ExecuteDeleteAsync();await db.Database.ExecuteSqlAsync($"DELETE dbo.TkPoliticaRol WHERE RolId IN(SELECT idRol FROM dbo.Roles WHERE nombre={roleName});DELETE dbo.TkRolArea WHERE RolId IN(SELECT idRol FROM dbo.Roles WHERE nombre={roleName});DELETE dbo.NavPermisos WHERE RolId IN(SELECT idRol FROM dbo.Roles WHERE nombre={roleName});");await db.Roles.Where(r=>r.nombre==roleName).ExecuteDeleteAsync();
     await db.Modulos.Where(m=>m.Id==grandchildId).ExecuteDeleteAsync();await db.Modulos.Where(m=>m.Id==fixtureId).ExecuteDeleteAsync();await db.Modulos.Where(m=>m.Id==groupId).ExecuteDeleteAsync();
     using var scope=app.Services.CreateScope();scope.ServiceProvider.GetRequiredService<NavegacionService>().Invalidar();
     Console.WriteLine("Datos temporales eliminados; se conserva la trazabilidad de las pruebas.");

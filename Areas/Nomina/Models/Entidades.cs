@@ -167,6 +167,8 @@ public class NmParametroAnual : IRegistroNm
     [Range(typeof(decimal),"0","100",ParseLimitsInInvariantCulture=true,ConvertValueInInvariantCulture=true), Display(Name="Salud empleador (%)")] public decimal SaludEmpleador { get; set; }
     [Range(typeof(decimal),"0","100",ParseLimitsInInvariantCulture=true,ConvertValueInInvariantCulture=true), Display(Name="Pensión empleado (%)")] public decimal PensionEmpleado { get; set; }
     [Range(typeof(decimal),"0","100",ParseLimitsInInvariantCulture=true,ConvertValueInInvariantCulture=true), Display(Name="Pensión empleador (%)")] public decimal PensionEmpleador { get; set; }
+    /// <summary>S: cada quincena lleva sus descuentos. N: la primera se paga plena y la segunda descuenta todo el mes.</summary>
+    [Required, RegularExpression("^[SN]$",ErrorMessage="Selecciona S o N."), StringLength(1), Display(Name="Se descuenta en ambos periodos")] public string DescuentaAmbosPeriodos { get; set; } = "N";
     [Required, StringLength(500), Display(Name="Fuente de los valores / soporte de revisión")] public string Fuente { get; set; } = "";
     [Timestamp] public byte[] Version { get; set; } = [];
 }

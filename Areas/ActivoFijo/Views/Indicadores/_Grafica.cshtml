@@ -1,0 +1,37 @@
+@model (IndicadorSistemas I,int Mes)
+@functions{
+ // Razor reserva la etiqueta <text>; se escribe codificada por aquí.
+ static Microsoft.AspNetCore.Html.IHtmlContent Texto(string clase,double x,double y,string ancla,string contenido)=>new Microsoft.AspNetCore.Html.HtmlString(FormattableString.Invariant($"<text class=\"{clase}\" x=\"{x:0.##}\" y=\"{y:0.##}\" text-anchor=\"{ancla}\">{System.Net.WebUtility.HtmlEncode(contenido)}</text>"));
+}
+@{
+ // Una sola escala. Barras de máximo 24 px y meta como línea de referencia con su nombre y valor.
+ var i=Model.I;var ancha=ViewData["Ancha"] is true;double W=ancha?760:580,H=ancha?430:250;const double izq=52,der=100,sup=26,inf=32;double alto=H-sup-inf,paso=(W-izq-der)/12;
+ var inv=System.Globalization.CultureInfo.InvariantCulture;string N(double v)=>v.ToString("0.##",inv);
+ var datos=Enumerable.Range(1,12).Select(m=>i.En(m)).ToList();var metaLinea=i.En(Model.Mes)?.Meta??i.Meta;
+ var maximo=(double)Math.Max(datos.Max(d=>d?.Resultado??0),Math.Max(metaLinea,datos.Max(d=>d?.Meta??0)));
+ double salto;if(i.EsPorcentaje&&maximo<=100)salto=25;else{var bruto=maximo/4;var p10=Math.Pow(10,Math.Floor(Math.Log10(Math.Max(bruto,0.0001))));salto=new[]{1,2,2.5,5,10}.Select(f=>f*p10).First(s=>s>=bruto-1e-9);}
+ var tope=salto*Math.Max(1,Math.Ceiling(maximo/salto-1e-9));double Y(double v)=>sup+alto-v/tope*alto;var co=System.Globalization.CultureInfo.GetCultureInfo("es-CO");
+ var ancho=Math.Min(ancha?34:24,paso*.55);
+}
+<svg class="ti-grafica" viewBox="0 0 @N(W) @N(H)" role="group" aria-label="@i.Nombre: resultado mensual frente a la meta">
+ @for(var v=0.0;v<=tope+1e-9;v+=salto){<line class="ti-guia" x1="@N(izq)" x2="@N(W-der)" y1="@N(Y(v))" y2="@N(Y(v))"/>@Texto("ti-eje",izq-8,Y(v)+4,"end",v.ToString("0.##",co)+(i.EsPorcentaje?" %":""))}
+ @for(var m=1;m<=12;m++)
+ {
+  var d=datos[m-1];var cx=izq+paso*(m-.5);var x=cx-ancho/2;
+  @Texto(m==Model.Mes?"ti-eje ti-mes ti-actual":"ti-eje ti-mes",cx,H-10,"middle",TableroIndicadoresVista.Corto(m))
+  @if(d!=null)
+  {
+   var detalle=$"{i.Valor(d.Resultado)} · {d.Estado}. {d.Numerador.ToString("0.##",co)} de {d.Denominador.ToString("0.##",co)}. Meta: {i.TextoMeta(d.Meta)}";
+   <g class="ti-barra ti-@d.Clase" tabindex="0" role="img" aria-label="@TableroIndicadoresVista.Meses[m-1]: @detalle" data-numero="@m" data-mes="@TableroIndicadoresVista.Meses[m-1]" data-valor="@i.Valor(d.Resultado)" data-detalle="@detalle.Split(" · ",2)[1]">
+    <rect class="ti-zona" x="@N(cx-paso/2)" y="@N(sup)" width="@N(paso)" height="@N(alto)"/>
+    @if(d.Resultado is >0){var y=Y((double)d.Resultado);var r=Math.Min(4,Y(0)-y);var trazo=FormattableString.Invariant($"M{x:0.##} {Y(0):0.##}V{y+r:0.##}Q{x:0.##} {y:0.##} {x+r:0.##} {y:0.##}H{x+ancho-r:0.##}Q{x+ancho:0.##} {y:0.##} {x+ancho:0.##} {y+r:0.##}V{Y(0):0.##}Z");<path d="@trazo"/>}
+    @if(d.Resultado==null){@Texto("ti-eje",cx,Y(0)-6,"middle","s/c")}
+    else if(ancha||m==Model.Mes||d.Cumple==false){var yc=Y((double)d.Resultado);var dentro=Y(0)-yc>=36;var yt=yc+15;var ym=Y((double)metaLinea);if(ym>yc&&ym<yt+18)yt=ym+15;var cifra=d.Resultado.Value.ToString(i.EsPorcentaje?"0":ancha||d.Resultado<0.1m?"0.##":"0.#",co);
+     // Dentro de la barra para que la cifra nunca quede sobre la línea de meta.
+     @Texto(dentro?"ti-cifra ti-dentro":"ti-cifra",cx,dentro?yt:yc-7,"middle",cifra)
+     @if(d.Cumple==false&&dentro){@Texto("ti-cifra ti-dentro",cx,yt+14,"middle","✕")}}
+   </g>
+  }
+ }
+ <line class="ti-meta" x1="@N(izq)" x2="@N(W-der)" y1="@N(Y((double)metaLinea))" y2="@N(Y((double)metaLinea))"/>@Texto("ti-meta-texto",W-der+8,Y((double)metaLinea)+4,"start","Meta "+i.Valor(metaLinea))
+</svg>

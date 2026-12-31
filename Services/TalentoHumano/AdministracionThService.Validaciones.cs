@@ -47,10 +47,12 @@ public partial class AdministracionThService
     if(v.CausacionFin<v.CausacionInicio||v.Fin<v.Inicio||v.Reintegro<=v.Fin||v.DiasHabiles<=0||v.DiasHabiles>v.Fin.DayNumber-v.Inicio.DayNumber+1)throw new ReglaThException("Revisa causación, descanso, días hábiles y reintegro.");
     if(v.Estado!=EstadoNovedad.Anulada&&await db.ThVacaciones.AnyAsync(o=>o.Id!=v.Id&&o.EmpleadoId==v.EmpleadoId&&o.Estado!=EstadoNovedad.Anulada&&o.Inicio<=v.Fin&&o.Fin>=v.Inicio))throw new ReglaThException("Las vacaciones se superponen con otro período.");break;
    case ThPrestamo p:
+    if(decimal.Round(p.MontoTotal,0)!=p.MontoTotal||decimal.Round(p.ValorCuota,0)!=p.ValorCuota)throw new ReglaThException("Los préstamos se registran en pesos, sin centavos.");
     var abonado=await db.ThAbonosPrestamo.Where(a=>a.PrestamoId==p.Id&&!a.Anulado).SumAsync(a=>(decimal?)a.Valor)??0;
     if(abonado>p.MontoTotal||abonado>0&&p.Estado!=EstadoNovedad.Aprobada)throw new ReglaThException("El monto no puede ser menor a los abonos ni se puede anular una obligación con abonos vigentes.");
     if(await db.ThAbonosPrestamo.AnyAsync(a=>a.PrestamoId==p.Id&&!a.Anulado&&a.FechaPago<p.InicioDescuento))throw new ReglaThException("El inicio del descuento no puede ser posterior a sus abonos.");break;
    case ThAbonoPrestamo a:
+    if(a.DeNomina)throw new ReglaThException("Este abono viene de Nómina y se corrige allá.");if(decimal.Round(a.Valor,0)!=a.Valor)throw new ReglaThException("Los abonos se registran en pesos, sin centavos.");
     var prestamo=await db.ThPrestamos.SingleAsync(p=>p.Id==a.PrestamoId);var otros=await db.ThAbonosPrestamo.Where(o=>o.Id!=a.Id&&o.PrestamoId==a.PrestamoId&&!o.Anulado).SumAsync(o=>(decimal?)o.Valor)??0;
     if(a.FechaPago>RelojTh.Hoy||a.FechaPago<prestamo.InicioDescuento||!a.Anulado&&(prestamo.Estado!=EstadoNovedad.Aprobada||otros+a.Valor>prestamo.MontoTotal))throw new ReglaThException("Revisa fecha, estado del préstamo y saldo disponible.");break;
    case ThCertificado c:if(c.SolicitudId.HasValue&&!await db.ThSolicitudes.AnyAsync(s=>s.Id==c.SolicitudId&&s.EmpleadoId==c.EmpleadoId))throw new ReglaThException("La solicitud debe pertenecer al colaborador del certificado.");break;

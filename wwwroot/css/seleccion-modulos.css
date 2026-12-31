@@ -97,3 +97,5 @@
  .seleccion-pie{padding-block:.8rem}
 }
 @media(prefers-reduced-motion:reduce){.seleccion-modulo{transition:none}.seleccion-modulo:hover,.seleccion-modulo:focus-visible{transform:none}}
+
+.seleccion-lema{margin:-.35rem 0 .7rem;font-size:1.1rem;font-style:italic;color:var(--ink)}

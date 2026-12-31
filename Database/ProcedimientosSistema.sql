@@ -299,17 +299,17 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[SistemaParametros] WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT @@ROWCOUNT AS Filas;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThAbonoPrestamo_Insertar @Anulado bit,@FechaPago date,@Observacion nvarchar(500),@PrestamoId int,@Referencia nvarchar(80),@RegistradoPorId int,@Valor decimal(16,2)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThAbonoPrestamo_Insertar @Anulado bit,@DeNomina bit,@FechaPago date,@Observacion nvarchar(500),@PrestamoId int,@Referencia nvarchar(80),@RegistradoPorId int,@Valor decimal(16,2)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
- INSERT dbo.[ThAbonoPrestamo] ([Anulado],[FechaPago],[Observacion],[PrestamoId],[Referencia],[RegistradoPorId],[Valor]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Anulado,@FechaPago,@Observacion,@PrestamoId,@Referencia,@RegistradoPorId,@Valor); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+ INSERT dbo.[ThAbonoPrestamo] ([Anulado],[DeNomina],[FechaPago],[Observacion],[PrestamoId],[Referencia],[RegistradoPorId],[Valor]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Anulado,@DeNomina,@FechaPago,@Observacion,@PrestamoId,@Referencia,@RegistradoPorId,@Valor); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThAbonoPrestamo_Actualizar @Id int,@Anulado bit,@FechaPago date,@Observacion nvarchar(500),@PrestamoId int,@Referencia nvarchar(80),@RegistradoPorId int,@Valor decimal(16,2),@Version_Original binary(8)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThAbonoPrestamo_Actualizar @Id int,@Anulado bit,@DeNomina bit,@FechaPago date,@Observacion nvarchar(500),@PrestamoId int,@Referencia nvarchar(80),@RegistradoPorId int,@Valor decimal(16,2),@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
- UPDATE dbo.[ThAbonoPrestamo] SET [Anulado]=@Anulado,[FechaPago]=@FechaPago,[Observacion]=@Observacion,[PrestamoId]=@PrestamoId,[Referencia]=@Referencia,[RegistradoPorId]=@RegistradoPorId,[Valor]=@Valor OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+ UPDATE dbo.[ThAbonoPrestamo] SET [Anulado]=@Anulado,[DeNomina]=@DeNomina,[FechaPago]=@FechaPago,[Observacion]=@Observacion,[PrestamoId]=@PrestamoId,[Referencia]=@Referencia,[RegistradoPorId]=@RegistradoPorId,[Valor]=@Valor OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThAbonoPrestamo_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN
@@ -700,17 +700,17 @@ AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DELETE dbo.[ThPregunta] WHERE [Id]=@Id; SELECT @@ROWCOUNT AS Filas;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThPrestamo_Insertar @Cuotas int,@EmpleadoId int,@Entidad nvarchar(150),@Estado nvarchar(30),@Fecha datetimeoffset,@InicioDescuento date,@MontoTotal decimal(16,2),@Observaciones nvarchar(1000),@Referencia nvarchar(80),@RegistradoPorId int,@Tipo nvarchar(30),@ValorCuota decimal(16,2)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThPrestamo_Insertar @ConceptoId int,@Cuotas int,@EmpleadoId int,@Entidad nvarchar(150),@Estado nvarchar(30),@Fecha datetimeoffset,@Frecuencia nvarchar(30),@InicioDescuento date,@MontoTotal decimal(16,2),@Observaciones nvarchar(1000),@Referencia nvarchar(80),@RegistradoPorId int,@Tipo nvarchar(30),@ValorCuota decimal(16,2)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Id] int,[Version] binary(8));
- INSERT dbo.[ThPrestamo] ([Cuotas],[EmpleadoId],[Entidad],[Estado],[Fecha],[InicioDescuento],[MontoTotal],[Observaciones],[Referencia],[RegistradoPorId],[Tipo],[ValorCuota]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@Cuotas,@EmpleadoId,@Entidad,@Estado,@Fecha,@InicioDescuento,@MontoTotal,@Observaciones,@Referencia,@RegistradoPorId,@Tipo,@ValorCuota); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
+ INSERT dbo.[ThPrestamo] ([ConceptoId],[Cuotas],[EmpleadoId],[Entidad],[Estado],[Fecha],[Frecuencia],[InicioDescuento],[MontoTotal],[Observaciones],[Referencia],[RegistradoPorId],[Tipo],[ValorCuota]) OUTPUT INSERTED.[Id],INSERTED.[Version] INTO @SigavResultadoGenerado VALUES (@ConceptoId,@Cuotas,@EmpleadoId,@Entidad,@Estado,@Fecha,@Frecuencia,@InicioDescuento,@MontoTotal,@Observaciones,@Referencia,@RegistradoPorId,@Tipo,@ValorCuota); SELECT [Id],[Version] FROM @SigavResultadoGenerado;
 END;');
-EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThPrestamo_Actualizar @Id int,@Cuotas int,@EmpleadoId int,@Entidad nvarchar(150),@Estado nvarchar(30),@Fecha datetimeoffset,@InicioDescuento date,@MontoTotal decimal(16,2),@Observaciones nvarchar(1000),@Referencia nvarchar(80),@RegistradoPorId int,@Tipo nvarchar(30),@ValorCuota decimal(16,2),@Version_Original binary(8)
+EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThPrestamo_Actualizar @Id int,@ConceptoId int,@Cuotas int,@EmpleadoId int,@Entidad nvarchar(150),@Estado nvarchar(30),@Fecha datetimeoffset,@Frecuencia nvarchar(30),@InicioDescuento date,@MontoTotal decimal(16,2),@Observaciones nvarchar(1000),@Referencia nvarchar(80),@RegistradoPorId int,@Tipo nvarchar(30),@ValorCuota decimal(16,2),@Version_Original binary(8)
 AS BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
  DECLARE @SigavResultadoGenerado TABLE ([Version] binary(8));
- UPDATE dbo.[ThPrestamo] SET [Cuotas]=@Cuotas,[EmpleadoId]=@EmpleadoId,[Entidad]=@Entidad,[Estado]=@Estado,[Fecha]=@Fecha,[InicioDescuento]=@InicioDescuento,[MontoTotal]=@MontoTotal,[Observaciones]=@Observaciones,[Referencia]=@Referencia,[RegistradoPorId]=@RegistradoPorId,[Tipo]=@Tipo,[ValorCuota]=@ValorCuota OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
+ UPDATE dbo.[ThPrestamo] SET [ConceptoId]=@ConceptoId,[Cuotas]=@Cuotas,[EmpleadoId]=@EmpleadoId,[Entidad]=@Entidad,[Estado]=@Estado,[Fecha]=@Fecha,[Frecuencia]=@Frecuencia,[InicioDescuento]=@InicioDescuento,[MontoTotal]=@MontoTotal,[Observaciones]=@Observaciones,[Referencia]=@Referencia,[RegistradoPorId]=@RegistradoPorId,[Tipo]=@Tipo,[ValorCuota]=@ValorCuota OUTPUT INSERTED.[Version] INTO @SigavResultadoGenerado WHERE [Id]=@Id AND [Version]=@Version_Original; SELECT [Version] FROM @SigavResultadoGenerado;
 END;');
 EXEC(N'CREATE OR ALTER PROCEDURE dbo.usp_ThPrestamo_Eliminar @Id int,@Version_Original binary(8)
 AS BEGIN

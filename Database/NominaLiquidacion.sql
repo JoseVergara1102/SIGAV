@@ -3,7 +3,7 @@ SET XACT_ABORT ON;
 IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 51000,N'Los procesos de Nómina pertenecen a SigavSeguridad.',1;
 IF OBJECT_ID(N'dbo.NmReglaCalculo',N'U') IS NULL
 CREATE TABLE dbo.NmReglaCalculo(Id int IDENTITY PRIMARY KEY,EmpresaId int NOT NULL REFERENCES dbo.NmEmpresa(Id),ConceptoId int NOT NULL REFERENCES dbo.NmConcepto(Id),Desde date NOT NULL,Hasta date NULL,Metodo nvarchar(40) NOT NULL,Factor decimal(18,6) NOT NULL,Divisor decimal(18,6) NOT NULL,Fuente nvarchar(1000) NOT NULL,Activa bit NOT NULL,Version rowversion NOT NULL,
-CONSTRAINT CK_NmRegla_Fechas CHECK(Hasta IS NULL OR Hasta>=Desde),CONSTRAINT CK_NmRegla_Metodo CHECK(Metodo IN(N'Salario',N'Horas',N'Fijo',N'Novedad',N'PorcentajeSalario',N'PorcentajeDevengado',N'PorcentajeIBC',N'PorcentajePrestaciones',N'SaludEmpleado2027',N'AuxilioTransporte2027',N'SaludPatronal2027',N'Icbf2027',N'Sena2027',N'Pension2027',N'Arl2027',N'Caja2027',N'Vacaciones2027')),CONSTRAINT CK_NmRegla_Factor CHECK(Factor>=0 AND Divisor>0));
+CONSTRAINT CK_NmRegla_Fechas CHECK(Hasta IS NULL OR Hasta>=Desde),CONSTRAINT CK_NmRegla_Metodo CHECK(Metodo IN(N'Salario',N'Horas',N'Fijo',N'Novedad',N'PorcentajeSalario',N'PorcentajeDevengado',N'PorcentajeIBC',N'PorcentajePrestaciones',N'SaludEmpleado2027',N'AuxilioTransporte2027',N'SaludPatronal2027',N'Icbf2027',N'Sena2027',N'Pension2027',N'Arl2027',N'Caja2027',N'Vacaciones2027',N'SaludEmpleado2026',N'AuxilioTransporte2026',N'SaludPatronal2026',N'Icbf2026',N'Sena2026',N'Pension2026',N'Arl2026',N'Caja2026',N'Vacaciones2026')),CONSTRAINT CK_NmRegla_Factor CHECK(Factor>=0 AND Divisor>0));
 IF OBJECT_ID(N'dbo.NmBasePeriodo',N'U') IS NULL
 CREATE TABLE dbo.NmBasePeriodo(Id int IDENTITY PRIMARY KEY,PeriodoId int NOT NULL REFERENCES dbo.NmPeriodo(Id),ContratoId int NOT NULL REFERENCES dbo.NmContrato(Id),DiasSalario decimal(8,4) NOT NULL,IBC decimal(18,4) NOT NULL,BasePrestaciones decimal(18,4) NOT NULL,Fuente nvarchar(1000) NOT NULL,Version rowversion NOT NULL,
 CONSTRAINT UQ_NmBase_Periodo UNIQUE(PeriodoId,ContratoId),CONSTRAINT CK_NmBase_Valores CHECK(DiasSalario BETWEEN 0 AND 31 AND IBC>=0 AND BasePrestaciones>=0));
@@ -17,6 +17,9 @@ CONSTRAINT UQ_NmLqEmpleado UNIQUE(LiquidacionId,ContratoId));
 IF OBJECT_ID(N'dbo.NmLiquidacionLinea',N'U') IS NULL
 CREATE TABLE dbo.NmLiquidacionLinea(Id int IDENTITY PRIMARY KEY,LiquidacionEmpleadoId int NOT NULL REFERENCES dbo.NmLiquidacionEmpleado(Id),ConceptoId int NOT NULL REFERENCES dbo.NmConcepto(Id),ReglaId int NOT NULL REFERENCES dbo.NmReglaCalculo(Id),Codigo nvarchar(30) NOT NULL,Nombre nvarchar(150) NOT NULL,Naturaleza nvarchar(20) NOT NULL,Metodo nvarchar(40) NOT NULL,Base decimal(18,4) NOT NULL,Cantidad decimal(18,4) NOT NULL,Factor decimal(18,6) NOT NULL,Divisor decimal(18,6) NOT NULL,Valor decimal(18,2) NOT NULL,DetalleRegla nvarchar(max) NOT NULL,
 CONSTRAINT UQ_NmLqLinea UNIQUE(LiquidacionEmpleadoId,ConceptoId));
+-- Descuentos aplazados a la última quincena: en la que se aplazan queda el valor en Diferido; al cobrarlos queda en negativo.
+IF COL_LENGTH(N'dbo.NmLiquidacionEmpleado',N'Diferida') IS NULL ALTER TABLE dbo.NmLiquidacionEmpleado ADD Diferida bit NOT NULL CONSTRAINT DF_NmLqEmpleado_Diferida DEFAULT 0;
+IF COL_LENGTH(N'dbo.NmLiquidacionLinea',N'Diferido') IS NULL ALTER TABLE dbo.NmLiquidacionLinea ADD Diferido decimal(18,2) NOT NULL CONSTRAINT DF_NmLqLinea_Diferido DEFAULT 0;
 IF OBJECT_ID(N'dbo.NmAccionLiquidacion',N'U') IS NULL
 CREATE TABLE dbo.NmAccionLiquidacion(Id bigint IDENTITY PRIMARY KEY,LiquidacionId int NOT NULL REFERENCES dbo.NmLiquidacion(Id),Fecha datetimeoffset NOT NULL,UsuarioId int NOT NULL,Accion nvarchar(20) NOT NULL,Motivo nvarchar(1000) NOT NULL,Solicitud uniqueidentifier NOT NULL UNIQUE);
 GO
@@ -44,7 +47,7 @@ GO
 CREATE OR ALTER PROCEDURE dbo.usp_Nm_GuardarBase @UsuarioId int,@PeriodoId int,@ContratoId int,@DiasSalario decimal(8,4),@IBC decimal(18,4),@BasePrestaciones decimal(18,4),@Fuente nvarchar(1000),@Id int=0,@Version binary(8)=NULL,@SinResultado bit=0
 AS
 BEGIN
- SET NOCOUNT ON;SET XACT_ABORT ON;DECLARE @Accion nvarchar(20)=CASE WHEN @Id=0 THEN N'Crear' ELSE N'Editar' END;EXEC dbo.usp_Nm_ExigirAcceso @UsuarioId,N'nom.bases',@Accion;
+ SET NOCOUNT ON;SET @IBC=ROUND(@IBC,0);SET @BasePrestaciones=ROUND(@BasePrestaciones,0);SET XACT_ABORT ON;DECLARE @Accion nvarchar(20)=CASE WHEN @Id=0 THEN N'Crear' ELSE N'Editar' END;EXEC dbo.usp_Nm_ExigirAcceso @UsuarioId,N'nom.bases',@Accion;
  BEGIN TRY
  BEGIN TRAN;EXEC dbo.usp_Nm_Bloqueo;
  IF @DiasSalario IS NULL OR @DiasSalario NOT BETWEEN 0 AND 31 OR @IBC IS NULL OR @IBC<0 OR @BasePrestaciones IS NULL OR @BasePrestaciones<0 OR ISNULL(LTRIM(RTRIM(@Fuente)),N'')=N'' THROW 51003,N'Completa días, bases y fuente de revisión válidos.',1;
@@ -86,11 +89,11 @@ BEGIN
  END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
 END;
 GO
-CREATE OR ALTER PROCEDURE dbo.usp_Nm_Liquidar @UsuarioId int,@PeriodoId int,@Version binary(8),@Solicitud uniqueidentifier,@EsPrueba bit=1
+CREATE OR ALTER PROCEDURE dbo.usp_Nm_Liquidar @UsuarioId int,@PeriodoId int,@Version binary(8),@Solicitud uniqueidentifier,@EsPrueba bit=0,@Solo int=NULL
 AS
 BEGIN
  SET NOCOUNT ON;SET XACT_ABORT ON;EXEC dbo.usp_Nm_ExigirAcceso @UsuarioId,N'nom.liquidaciones',N'Crear';
- IF @EsPrueba<>1 OR @EsPrueba IS NULL THROW 51020,N'La liquidación oficial requiere configurar y validar el régimen, reglas normativas e integraciones. Actualmente se habilitan pruebas internas.',1;
+ IF @EsPrueba IS NULL THROW 51003,N'Indica la modalidad del cálculo.',1;
  IF @Solicitud IS NULL OR @Solicitud='00000000-0000-0000-0000-000000000000' THROW 51003,N'La solicitud requiere una clave de operación.',1;
  BEGIN TRY
  BEGIN TRAN;EXEC dbo.usp_Nm_Bloqueo;
@@ -105,22 +108,28 @@ BEGIN
  IF EXISTS(SELECT 1 FROM dbo.NmLiquidacion WHERE PeriodoId=@PeriodoId AND Estado IN(N'Revisada',N'Aprobada',N'Cerrada')) THROW 51007,N'Hay una liquidación revisada, aprobada o cerrada. Debe revertirse antes de recalcular.',1;
  IF NOT EXISTS(SELECT 1 FROM dbo.vw_Nm_Empresa WHERE Id=@Empresa AND Activa=1) THROW 51003,N'La empresa está inactiva.',1;
  IF NOT EXISTS(SELECT 1 FROM dbo.NmParametroAnual WHERE Anio=YEAR(@Inicio)) THROW 51003,N'Faltan los parámetros de la vigencia.',1;
- SELECT c.Id INTO #Contratos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE c.EmpresaId=@Empresa AND c.Activo=1 AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio);
+ SELECT c.Id INTO #Contratos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE c.EmpresaId=@Empresa AND c.Activo=1 AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio) AND (@Solo IS NULL OR c.EmpleadoId=@Solo);
  IF NOT EXISTS(SELECT 1 FROM #Contratos) THROW 51003,N'No hay contratos elegibles para calcular.',1;
+ IF EXISTS(SELECT 1 FROM dbo.NmLiquidacion l JOIN dbo.NmPeriodo q ON q.Id=l.PeriodoId JOIN dbo.NmLiquidacionEmpleado le ON le.LiquidacionId=l.Id JOIN #Contratos x ON x.Id=le.ContratoId WHERE q.Id<>@PeriodoId AND q.EmpresaId=@Empresa AND YEAR(q.Inicio)=YEAR(@Inicio) AND MONTH(q.Inicio)=MONTH(@Inicio) AND l.EsPrueba<>@EsPrueba AND l.Estado NOT IN(N'Reversada',N'Sustituida')) THROW 51020,N'El mes tiene un resultado anterior que no se puede combinar con este. Reversa primero ese resultado.',1;
  IF EXISTS(SELECT 1 FROM #Contratos c WHERE NOT EXISTS(SELECT 1 FROM dbo.NmBasePeriodo WHERE PeriodoId=@PeriodoId AND ContratoId=c.Id)) THROW 51003,N'Cada contrato requiere días y bases explícitos con fuente de revisión.',1;
- IF EXISTS(SELECT 1 FROM dbo.NmNovedad n WHERE n.PeriodoId=@PeriodoId AND NOT EXISTS(SELECT 1 FROM #Contratos WHERE Id=n.ContratoId)) THROW 51003,N'Hay novedades de contratos que ya no están activos o vigentes.',1;
+ IF @Solo IS NULL AND EXISTS(SELECT 1 FROM dbo.NmNovedad n WHERE n.PeriodoId=@PeriodoId AND NOT EXISTS(SELECT 1 FROM #Contratos WHERE Id=n.ContratoId)) THROW 51003,N'Hay novedades de contratos que ya no están activos o vigentes.',1;
  -- No se mezclan reglas de dos vigencias dentro de un mismo periodo.
  IF EXISTS(SELECT 1 FROM dbo.NmReglaCalculo r WHERE r.EmpresaId=@Empresa AND r.Activa=1 AND r.Desde<=@Fin AND (r.Hasta IS NULL OR r.Hasta>=@Inicio) AND (r.Desde>@Inicio OR (r.Hasta IS NOT NULL AND r.Hasta<@Fin))) THROW 51021,N'El periodo atraviesa un cambio de reglas. Divide el periodo antes de calcular.',1;
- SELECT r.*,c.Codigo,c.Nombre,c.Naturaleza,c.Salarial,c.BaseSeguridadSocial,c.BasePrestaciones INTO #Reglas FROM dbo.NmReglaCalculo r JOIN dbo.NmConcepto c ON c.Id=r.ConceptoId AND c.Activo=1 WHERE r.EmpresaId=@Empresa AND r.Activa=1 AND r.Desde<=@Inicio AND (r.Hasta IS NULL OR r.Hasta>=@Fin);
+ SELECT r.*,r.Metodo MetodoRegla,c.Codigo,c.Nombre,c.Naturaleza,c.Salarial,c.BaseSeguridadSocial,c.BasePrestaciones INTO #Reglas FROM dbo.NmReglaCalculo r JOIN dbo.NmConcepto c ON c.Id=r.ConceptoId AND c.Activo=1 WHERE r.EmpresaId=@Empresa AND r.Activa=1 AND r.Desde<=@Inicio AND (r.Hasta IS NULL OR r.Hasta>=@Fin);
+ -- Los métodos legales llevan su año. Dentro del cálculo se tratan igual y la fórmula se elige por la vigencia del periodo.
+ DECLARE @Anio int=YEAR(@Inicio);
+ IF EXISTS(SELECT 1 FROM #Reglas WHERE Metodo LIKE N'%202[67]' AND (RIGHT(Metodo,4)<>CONVERT(nvarchar(4),@Anio) OR YEAR(@Fin)<>@Anio)) THROW 51021,N'Las reglas legales de un año no pueden aplicarse fuera de su vigencia.',1;
+ UPDATE #Reglas SET Metodo=STUFF(Metodo,LEN(Metodo)-3,4,N'2027') WHERE Metodo LIKE N'%2026';
  EXEC dbo.usp_Nm_ExigirMesAjustable @PeriodoId;
  CREATE TABLE #Previos(ContratoId int PRIMARY KEY,IBC decimal(18,4) NOT NULL,Parafiscal decimal(18,4) NOT NULL,Dias decimal(8,4) NOT NULL);
+ SELECT d.ContratoId,SUM(b.IBC) IBC,SUM(d.BaseParafiscal) Parafiscal,SUM(d.DiasTransporte) Dias,SUM(ISNULL(d.BaseArl,b.IBC)) Arl,SUM(ISNULL(d.BaseVacaciones,0)) Vacaciones INTO #Mes FROM dbo.NmDatoLegalPeriodo d JOIN dbo.NmBasePeriodo b ON b.PeriodoId=d.PeriodoId AND b.ContratoId=d.ContratoId JOIN dbo.NmPeriodo p ON p.Id=d.PeriodoId JOIN #Contratos x ON x.Id=d.ContratoId
+ WHERE p.EmpresaId=@Empresa AND YEAR(p.Inicio)=YEAR(@Inicio) AND MONTH(p.Inicio)=MONTH(@Inicio) AND p.Inicio<@Inicio GROUP BY d.ContratoId;
  DECLARE @Minimo decimal(18,4),@Auxilio decimal(18,4),@Exonerado bit;
  SELECT @Minimo=SalarioMinimo,@Auxilio=AuxilioTransporte FROM dbo.NmParametroAnual WHERE Anio=YEAR(@Inicio);
  SELECT @Exonerado=Exonerado1141 FROM dbo.NmPerfilLegalEmpresa WHERE EmpresaId=@Empresa;
  IF EXISTS(SELECT 1 FROM dbo.NmSalarioVigencia s JOIN #Contratos c ON c.Id=s.ContratoId WHERE s.Desde>@Inicio AND s.Desde<=@Fin) THROW 51021,N'El periodo atraviesa un cambio salarial. Divide el periodo para conservar la vigencia.',1;
  IF EXISTS(SELECT 1 FROM #Reglas WHERE Metodo LIKE N'%2027')
  BEGIN
-  IF YEAR(@Inicio)<>2027 OR YEAR(@Fin)<>2027 THROW 51021,N'Las reglas legales de 2027 no pueden aplicarse fuera de su vigencia.',1;
   IF EXISTS(SELECT 1 FROM #Contratos c WHERE NOT EXISTS(SELECT 1 FROM dbo.NmDatoLegalPeriodo d WHERE d.PeriodoId=@PeriodoId AND d.ContratoId=c.Id)) THROW 51021,N'Completa la revisión legal de transporte y bases mensuales para cada contrato.',1;
   IF @Exonerado IS NULL AND EXISTS(SELECT 1 FROM #Reglas WHERE Metodo IN(N'SaludPatronal2027',N'Icbf2027',N'Sena2027')) THROW 51021,N'Confirma el régimen tributario de la clínica antes de calcular los aportes patronales.',1;
   IF EXISTS(SELECT c.EmpleadoId FROM dbo.NmDatoLegalPeriodo d JOIN dbo.NmContrato c ON c.Id=d.ContratoId WHERE d.PeriodoId=@PeriodoId GROUP BY c.EmpleadoId HAVING MIN(d.IbcMensual)<>MAX(d.IbcMensual) OR MIN(d.DevengoMensual)<>MAX(d.DevengoMensual) OR MIN(d.BaseParafiscalMensual)<>MAX(d.BaseParafiscalMensual)) THROW 51021,N'Las referencias mensuales de una persona deben coincidir entre los contratos del periodo.',1;
@@ -135,10 +144,11 @@ BEGIN
   IF EXISTS(SELECT 1 FROM #Previos v JOIN dbo.NmDatoLegalPeriodo d ON d.ContratoId=v.ContratoId JOIN dbo.NmPeriodo p ON p.Id=d.PeriodoId WHERE p.EmpresaId=@Empresa AND YEAR(p.Inicio)=YEAR(@Inicio) AND MONTH(p.Inicio)=MONTH(@Inicio) AND p.Inicio<@Inicio AND NOT EXISTS(SELECT 1 FROM dbo.NmLiquidacion l JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=l.Id AND e.ContratoId=d.ContratoId WHERE l.PeriodoId=p.Id AND l.Estado NOT IN(N'Reversada',N'Sustituida'))) THROW 51021,N'Las bases del mes cambiaron. Calcula primero los periodos anteriores del mes para ajustar la diferencia.',1;
   IF EXISTS(SELECT 1 FROM #Previos v JOIN dbo.NmDatoLegalPeriodo d ON d.PeriodoId=@PeriodoId AND d.ContratoId=v.ContratoId JOIN dbo.NmBasePeriodo b ON b.PeriodoId=@PeriodoId AND b.ContratoId=v.ContratoId WHERE d.IbcMensual<v.IBC+b.IBC OR d.BaseParafiscalMensual<v.Parafiscal+d.BaseParafiscal) THROW 51021,N'Las bases mensuales deben cubrir la suma de los periodos del mes.',1;
   IF EXISTS(SELECT 1 FROM #Reglas WHERE Metodo=N'Arl2027') AND EXISTS(SELECT 1 FROM #Contratos c JOIN dbo.vw_Nm_CondicionContrato k ON k.ContratoId=c.Id WHERE k.RiesgoArl IS NULL) THROW 51021,N'Define la clase de riesgo ARL de todos los contratos en Condiciones de cotización.',1;
-  IF EXISTS(SELECT 1 FROM #Contratos x JOIN dbo.NmContrato c ON c.Id=x.Id OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=@Inicio ORDER BY s.Desde DESC)s WHERE (c.TipoSalario=N'Integral' AND COALESCE(s.Salario,c.Salario)<13*@Minimo) OR (c.TipoSalario=N'Ordinario' AND c.HorasMes=210 AND COALESCE(s.Salario,c.Salario)<@Minimo)) THROW 51021,N'Revisa los contratos por debajo del mínimo de su modalidad, incluidos los integrales. Se conserva el histórico y no se cambia su clasificación automáticamente.',1;
+  -- Un salario por debajo del mínimo impide calcular.
+  IF @EsPrueba=0 AND EXISTS(SELECT 1 FROM #Contratos x JOIN dbo.NmContrato c ON c.Id=x.Id OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=@Inicio ORDER BY s.Desde DESC)s WHERE (c.TipoSalario=N'Integral' AND COALESCE(s.Salario,c.Salario)<13*@Minimo) OR (c.TipoSalario=N'Ordinario' AND c.HorasMes=210 AND COALESCE(s.Salario,c.Salario)<@Minimo)) THROW 51021,N'Revisa los contratos por debajo del mínimo de su modalidad, incluidos los integrales. Se conserva el histórico y no se cambia su clasificación automáticamente.',1;
   IF EXISTS(SELECT 1 FROM dbo.NmDatoLegalPeriodo d JOIN dbo.NmBasePeriodo b ON b.PeriodoId=d.PeriodoId AND b.ContratoId=d.ContratoId WHERE d.PeriodoId=@PeriodoId AND (d.BaseVersion<>b.Version OR d.DiasTransporte>b.DiasSalario OR d.IbcMensual<b.IBC OR d.IbcMensual>25*@Minimo OR d.BaseParafiscalMensual<d.BaseParafiscal)) THROW 51021,N'Revisa los días, los topes y las versiones de las bases mensuales legales.',1;
   IF EXISTS(SELECT 1 FROM dbo.NmDatoLegalPeriodo d JOIN dbo.NmNovedad n ON n.PeriodoId=d.PeriodoId AND n.ContratoId=d.ContratoId JOIN dbo.NmConcepto c ON c.Id=n.ConceptoId WHERE d.PeriodoId=@PeriodoId AND d.DiasTransporte>0 AND c.Codigo IN(N'DV03',N'DV17')) THROW 51021,N'El auxilio automático no puede duplicar transporte o conectividad capturados como novedad.',1;
-  IF NOT EXISTS(SELECT 1 FROM dbo.NmParametroAnual WHERE Anio=2027 AND Uvt>0) THROW 51021,N'La UVT oficial de 2027 está pendiente de verificación. Puedes preparar la captura; el neto definitivo requiere revisar las retenciones con el valor oficial.',1;
+  IF NOT EXISTS(SELECT 1 FROM dbo.NmParametroAnual WHERE Anio=@Anio AND Uvt>0) THROW 51021,N'La UVT oficial del año está pendiente de verificación. Puedes preparar la captura; el neto definitivo requiere revisar las retenciones con el valor oficial.',1;
  END;
  IF (SELECT COUNT(*) FROM #Reglas WHERE Metodo=N'Salario')<>1 THROW 51021,N'Configura exactamente un concepto de salario para la empresa y vigencia.',1;
  IF EXISTS(SELECT ConceptoId FROM #Reglas GROUP BY ConceptoId HAVING COUNT(*)>1) THROW 51021,N'Hay reglas duplicadas para un concepto.',1;
@@ -148,36 +158,48 @@ BEGIN
  SELECT @Secuencia=ISNULL(MAX(Secuencia),0)+1 FROM dbo.NmLiquidacion WHERE PeriodoId=@PeriodoId;
  SELECT @Entrada=(SELECT (SELECT * FROM dbo.NmPeriodo WHERE Id=@PeriodoId FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) Periodo,(SELECT * FROM dbo.vw_Nm_Empresa WHERE Id=@Empresa FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) Empresa,(SELECT * FROM dbo.NmParametroAnual WHERE Anio=YEAR(@Inicio) FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) Parametros,(SELECT * FROM dbo.NmPerfilLegalEmpresa WHERE EmpresaId=@Empresa FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) PerfilLegal,(SELECT * FROM dbo.NmDatoLegalPeriodo WHERE PeriodoId=@PeriodoId FOR JSON PATH) RevisionLegal,(SELECT * FROM dbo.NmBasePeriodo WHERE PeriodoId=@PeriodoId FOR JSON PATH) Bases,(SELECT * FROM dbo.NmNovedad WHERE PeriodoId=@PeriodoId FOR JSON PATH) Novedades FOR JSON PATH,WITHOUT_ARRAY_WRAPPER);
  UPDATE dbo.NmLiquidacion SET Estado=N'Sustituida' WHERE PeriodoId=@PeriodoId AND Estado=N'Calculada';
- INSERT dbo.NmLiquidacion(PeriodoId,Secuencia,Estado,EsPrueba,Creada,UsuarioId,Solicitud,PeriodoVersion,Entrada,Devengos,Deducciones,Aportes,Provisiones,Neto) VALUES(@PeriodoId,@Secuencia,N'Calculada',1,SYSDATETIMEOFFSET(),@UsuarioId,@Solicitud,@Version,@Entrada,0,0,0,0,0);SET @Id=CONVERT(int,SCOPE_IDENTITY());
+ INSERT dbo.NmLiquidacion(PeriodoId,Secuencia,Estado,EsPrueba,Creada,UsuarioId,Solicitud,PeriodoVersion,Entrada,Devengos,Deducciones,Aportes,Provisiones,Neto) VALUES(@PeriodoId,@Secuencia,N'Calculada',@EsPrueba,SYSDATETIMEOFFSET(),@UsuarioId,@Solicitud,@Version,@Entrada,0,0,0,0,0);SET @Id=CONVERT(int,SCOPE_IDENTITY());
  INSERT dbo.NmLiquidacionEmpleado(LiquidacionId,ContratoId,EmpleadoId,Identificacion,Nombre,Contrato,Salario,HorasMes,DiasSalario,IBC,BasePrestaciones,DatosContrato,Devengos,Deducciones,Aportes,Provisiones,Neto)
- SELECT @Id,c.Id,e.Id,e.Identificacion,e.Nombres+N' '+e.Apellidos,c.Numero,COALESCE(s.Salario,c.Salario),c.HorasMes,b.DiasSalario,b.IBC,b.BasePrestaciones,(SELECT c.*,s.Salario SalarioVigenteDesdeRegistro FOR JSON PATH,WITHOUT_ARRAY_WRAPPER),0,0,0,0,0 FROM #Contratos elegidos JOIN dbo.NmContrato c ON c.Id=elegidos.Id JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId JOIN dbo.NmBasePeriodo b ON b.PeriodoId=@PeriodoId AND b.ContratoId=c.Id OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=@Inicio ORDER BY s.Desde DESC)s;
+ SELECT @Id,c.Id,e.Id,e.Identificacion,e.Nombres+N' '+e.Apellidos,c.Numero,COALESCE(s.Salario,c.Salario),dbo.fn_Nm_HorasMes(c.HorasMes,@Inicio),b.DiasSalario,b.IBC,b.BasePrestaciones,(SELECT c.*,s.Salario SalarioVigenteDesdeRegistro FOR JSON PATH,WITHOUT_ARRAY_WRAPPER),0,0,0,0,0 FROM #Contratos elegidos JOIN dbo.NmContrato c ON c.Id=elegidos.Id JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId JOIN dbo.NmBasePeriodo b ON b.PeriodoId=@PeriodoId AND b.ContratoId=c.Id OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=@Inicio ORDER BY s.Desde DESC)s;
+ -- La nómina no maneja centavos: cada concepto se redondea al peso y los totales suman valores enteros.
  INSERT dbo.NmLiquidacionLinea(LiquidacionEmpleadoId,ConceptoId,ReglaId,Codigo,Nombre,Naturaleza,Metodo,Base,Cantidad,Factor,Divisor,Valor,DetalleRegla)
- SELECT e.Id,r.ConceptoId,r.Id,r.Codigo,r.Nombre,r.Naturaleza,r.Metodo,
+ SELECT e.Id,r.ConceptoId,r.Id,r.Codigo,r.Nombre,r.Naturaleza,r.MetodoRegla,
  CASE r.Metodo WHEN N'Salario' THEN e.Salario WHEN N'Horas' THEN e.Salario/e.HorasMes WHEN N'PorcentajeSalario' THEN e.Salario ELSE 0 END,
  CASE r.Metodo WHEN N'Salario' THEN e.DiasSalario WHEN N'Horas' THEN ISNULL(n.Cantidad,0) ELSE 1 END,r.Factor,r.Divisor,
- ROUND(CASE r.Metodo WHEN N'Salario' THEN e.Salario/r.Divisor*e.DiasSalario*r.Factor WHEN N'Horas' THEN e.Salario/e.HorasMes*ISNULL(n.Cantidad,0)*r.Factor/r.Divisor WHEN N'Fijo' THEN r.Factor/r.Divisor WHEN N'Novedad' THEN ISNULL(n.Valor,0) WHEN N'PorcentajeSalario' THEN e.Salario*r.Factor/100/r.Divisor END,2),
+ ROUND(CASE r.Metodo WHEN N'Salario' THEN dbo.fn_Nm_ValorDias(e.Salario,dbo.fn_Nm_DiasPreviosMes(e.ContratoId,@PeriodoId),e.DiasSalario,r.Factor,r.Divisor) WHEN N'Horas' THEN e.Salario*ISNULL(n.Cantidad,0)*r.Factor/(e.HorasMes*r.Divisor) WHEN N'Fijo' THEN r.Factor/r.Divisor WHEN N'Novedad' THEN ISNULL(n.Valor,0) WHEN N'PorcentajeSalario' THEN e.Salario*r.Factor/100/r.Divisor END,0),
  (SELECT r.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
  FROM dbo.NmLiquidacionEmpleado e CROSS JOIN #Reglas r OUTER APPLY(SELECT SUM(Cantidad) Cantidad,SUM(Valor) Valor FROM dbo.NmNovedad WHERE PeriodoId=@PeriodoId AND ContratoId=e.ContratoId AND ConceptoId=r.ConceptoId)n
  WHERE e.LiquidacionId=@Id AND r.Metodo IN(N'Salario',N'Horas',N'Fijo',N'Novedad',N'PorcentajeSalario');
  INSERT dbo.NmLiquidacionLinea(LiquidacionEmpleadoId,ConceptoId,ReglaId,Codigo,Nombre,Naturaleza,Metodo,Base,Cantidad,Factor,Divisor,Valor,DetalleRegla)
- SELECT e.Id,r.ConceptoId,r.Id,r.Codigo,r.Nombre,r.Naturaleza,r.Metodo,CASE WHEN r.Metodo=N'AuxilioTransporte2027' THEN @Auxilio WHEN r.Metodo IN(N'Icbf2027',N'Sena2027',N'Caja2027') THEN d.BaseParafiscal WHEN r.Metodo=N'Arl2027' THEN g.Arl WHEN r.Metodo=N'Vacaciones2027' THEN g.Vacaciones ELSE e.IBC END,CASE WHEN r.Metodo=N'AuxilioTransporte2027' THEN d.DiasTransporte ELSE 1 END,
+ SELECT e.Id,r.ConceptoId,r.Id,r.Codigo,r.Nombre,r.Naturaleza,r.MetodoRegla,CASE WHEN r.Metodo=N'AuxilioTransporte2027' THEN @Auxilio WHEN r.Metodo IN(N'Icbf2027',N'Sena2027',N'Caja2027') THEN d.BaseParafiscal WHEN r.Metodo=N'Arl2027' THEN g.Arl WHEN r.Metodo=N'Vacaciones2027' THEN g.Vacaciones ELSE e.IBC END,CASE WHEN r.Metodo=N'AuxilioTransporte2027' THEN d.DiasTransporte ELSE 1 END,
  CASE r.Metodo WHEN N'Pension2027' THEN r.Factor*k.CotizaPension WHEN N'Caja2027' THEN r.Factor WHEN N'Arl2027' THEN dbo.fn_Nm_TarifaArl(k.RiesgoArl) WHEN N'Vacaciones2027' THEN r.Factor*g.Alto ELSE 1 END,CASE WHEN r.Metodo=N'AuxilioTransporte2027' THEN 30 ELSE 1 END,
- CASE r.Metodo WHEN N'AuxilioTransporte2027' THEN dbo.fn_Nm_AuxilioTransporte2027(d.DiasTransporte+g.Dias,d.DevengoMensual,@Minimo,@Auxilio) WHEN N'SaludEmpleado2027' THEN dbo.fn_Nm_SaludDependiente2027(e.IBC+g.IBC,d.IbcMensual,@Minimo) WHEN N'SaludPatronal2027' THEN dbo.fn_Nm_Patronal2027(e.IBC+g.IBC,d.IbcMensual,d.DevengoMensual,@Minimo,@Exonerado,N'Salud') WHEN N'Icbf2027' THEN dbo.fn_Nm_Patronal2027(d.BaseParafiscal+g.Parafiscal,d.BaseParafiscalMensual,d.DevengoMensual,@Minimo,@Exonerado,N'ICBF') WHEN N'Sena2027' THEN dbo.fn_Nm_Patronal2027(d.BaseParafiscal+g.Parafiscal,d.BaseParafiscalMensual,d.DevengoMensual,@Minimo,@Exonerado,N'SENA')
- WHEN N'Pension2027' THEN ROUND(e.IBC*r.Factor*k.CotizaPension/100,2) WHEN N'Arl2027' THEN ROUND(g.Arl*dbo.fn_Nm_TarifaArl(k.RiesgoArl)/100,2) WHEN N'Caja2027' THEN ROUND(d.BaseParafiscal*r.Factor/100,2) WHEN N'Vacaciones2027' THEN ROUND(g.Vacaciones*r.Factor*g.Alto/100,2) END-ISNULL(y.Valor,0),
+ f.Valor-ISNULL(y.Valor,0),
  (SELECT r.Id,r.Fuente,d.DiasTransporte,d.DevengoMensual,d.IbcMensual,d.BaseParafiscal,d.BaseParafiscalMensual,@Exonerado Exonerado1141,k.CotizaPension,k.RiesgoArl,k.AltoRiesgo,y.Valor YaLiquidadoEnElMes FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
  FROM dbo.NmLiquidacionEmpleado e JOIN dbo.NmDatoLegalPeriodo d ON d.PeriodoId=@PeriodoId AND d.ContratoId=e.ContratoId JOIN dbo.vw_Nm_CondicionContrato k ON k.ContratoId=e.ContratoId CROSS JOIN #Reglas r LEFT JOIN #Previos v ON v.ContratoId=e.ContratoId
- CROSS APPLY(SELECT ISNULL(v.IBC,0) IBC,ISNULL(v.Parafiscal,0) Parafiscal,ISNULL(v.Dias,0) Dias,ISNULL(d.BaseArl,e.IBC) Arl,ISNULL(d.BaseVacaciones,ROUND(e.Salario/30*e.DiasSalario,4)) Vacaciones,CASE WHEN k.AltoRiesgo=1 THEN 2 ELSE 1 END Alto)g
- OUTER APPLY(SELECT SUM(li.Valor) Valor FROM dbo.NmLiquidacionLinea li JOIN dbo.NmLiquidacionEmpleado le ON le.Id=li.LiquidacionEmpleadoId JOIN dbo.NmLiquidacion ll ON ll.Id=le.LiquidacionId JOIN dbo.NmPeriodo lp ON lp.Id=ll.PeriodoId WHERE v.ContratoId IS NOT NULL AND r.Metodo IN(N'AuxilioTransporte2027',N'SaludEmpleado2027',N'SaludPatronal2027',N'Icbf2027',N'Sena2027') AND le.ContratoId=e.ContratoId AND li.ConceptoId=r.ConceptoId AND ll.Estado NOT IN(N'Reversada',N'Sustituida') AND lp.EmpresaId=@Empresa AND YEAR(lp.Inicio)=YEAR(@Inicio) AND MONTH(lp.Inicio)=MONTH(@Inicio) AND lp.Inicio<@Inicio)y
+ LEFT JOIN #Mes m ON m.ContratoId=e.ContratoId AND (v.ContratoId IS NOT NULL OR (e.IBC+m.IBC<=d.IbcMensual AND d.BaseParafiscal+m.Parafiscal<=d.BaseParafiscalMensual))
+ CROSS APPLY(SELECT ISNULL(d.BaseArl,e.IBC) Arl,ISNULL(d.BaseVacaciones,dbo.fn_Nm_ValorDias(e.Salario,dbo.fn_Nm_DiasPreviosMes(e.ContratoId,@PeriodoId),e.DiasSalario,1,30)) Vacaciones,CASE WHEN k.AltoRiesgo=1 THEN 2 ELSE 1 END Alto)g
+ OUTER APPLY(SELECT SUM(li.Valor+li.Diferido) Valor FROM dbo.NmLiquidacionLinea li JOIN dbo.NmLiquidacionEmpleado le ON le.Id=li.LiquidacionEmpleadoId JOIN dbo.NmLiquidacion ll ON ll.Id=le.LiquidacionId JOIN dbo.NmPeriodo lp ON lp.Id=ll.PeriodoId WHERE v.ContratoId IS NOT NULL AND r.Metodo IN(N'AuxilioTransporte2027',N'SaludEmpleado2027',N'SaludPatronal2027',N'Icbf2027',N'Sena2027') AND le.ContratoId=e.ContratoId AND li.ConceptoId=r.ConceptoId AND ll.Estado NOT IN(N'Reversada',N'Sustituida') AND lp.EmpresaId=@Empresa AND YEAR(lp.Inicio)=YEAR(@Inicio) AND MONTH(lp.Inicio)=MONTH(@Inicio) AND lp.Inicio<@Inicio)y
+ -- Acumulado del mes con este periodo menos el acumulado sin él: el redondeo de cada quincena no suma ni quita pesos al mes. Si las bases del mes cambiaron se resta lo ya liquidado.
+ CROSS APPLY(SELECT SUM(w.V) Valor FROM(SELECT z.Signo*CASE r.Metodo WHEN N'AuxilioTransporte2027' THEN dbo.fn_Nm_AuxilioTransporte2027(z.Dias,d.DevengoMensual-dbo.fn_Nm_PrestacionesPagadasMes(d.ContratoId,@Inicio),@Minimo,@Auxilio) WHEN N'SaludEmpleado2027' THEN dbo.fn_Nm_SaludDependiente(@Anio,z.IBC,d.IbcMensual,@Minimo) WHEN N'SaludPatronal2027' THEN dbo.fn_Nm_Patronal(@Anio,z.IBC,d.IbcMensual,d.DevengoMensual,@Minimo,@Exonerado,N'Salud') WHEN N'Icbf2027' THEN dbo.fn_Nm_Patronal(@Anio,z.Parafiscal,d.BaseParafiscalMensual,d.DevengoMensual,@Minimo,@Exonerado,N'ICBF') WHEN N'Sena2027' THEN dbo.fn_Nm_Patronal(@Anio,z.Parafiscal,d.BaseParafiscalMensual,d.DevengoMensual,@Minimo,@Exonerado,N'SENA')
+  WHEN N'Pension2027' THEN ROUND(z.IBC*r.Factor*k.CotizaPension/100,0) WHEN N'Arl2027' THEN ROUND(z.Arl*dbo.fn_Nm_TarifaArl(k.RiesgoArl)/100,0) WHEN N'Caja2027' THEN ROUND(z.Parafiscal*r.Factor/100,0) WHEN N'Vacaciones2027' THEN ROUND(z.Vacaciones*r.Factor*g.Alto/100,0) END V
+  FROM(VALUES(1,e.IBC+ISNULL(m.IBC,0),d.BaseParafiscal+ISNULL(m.Parafiscal,0),g.Arl+ISNULL(m.Arl,0),g.Vacaciones+ISNULL(m.Vacaciones,0),d.DiasTransporte+ISNULL(m.Dias,0)),(-1,ISNULL(m.IBC,0),ISNULL(m.Parafiscal,0),ISNULL(m.Arl,0),ISNULL(m.Vacaciones,0),ISNULL(m.Dias,0)))z(Signo,IBC,Parafiscal,Arl,Vacaciones,Dias)
+  WHERE z.Signo=1 OR v.ContratoId IS NULL OR r.Metodo NOT IN(N'AuxilioTransporte2027',N'SaludEmpleado2027',N'SaludPatronal2027',N'Icbf2027',N'Sena2027'))w)f
  WHERE e.LiquidacionId=@Id AND r.Metodo LIKE N'%2027';
  INSERT dbo.NmLiquidacionLinea(LiquidacionEmpleadoId,ConceptoId,ReglaId,Codigo,Nombre,Naturaleza,Metodo,Base,Cantidad,Factor,Divisor,Valor,DetalleRegla)
- SELECT e.Id,r.ConceptoId,r.Id,r.Codigo,r.Nombre,r.Naturaleza,r.Metodo,b.Base,1,r.Factor,r.Divisor,ROUND(b.Base*r.Factor/100/r.Divisor,2),(SELECT r.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
+ SELECT e.Id,r.ConceptoId,r.Id,r.Codigo,r.Nombre,r.Naturaleza,r.MetodoRegla,b.Base,1,r.Factor,r.Divisor,ROUND(b.Base*r.Factor/100/r.Divisor,0),(SELECT r.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
  FROM dbo.NmLiquidacionEmpleado e CROSS JOIN #Reglas r CROSS APPLY(SELECT CASE r.Metodo WHEN N'PorcentajeIBC' THEN e.IBC WHEN N'PorcentajePrestaciones' THEN e.BasePrestaciones ELSE ISNULL((SELECT SUM(l.Valor) FROM dbo.NmLiquidacionLinea l WHERE l.LiquidacionEmpleadoId=e.Id AND l.Naturaleza=N'Devengo'),0) END Base)b
  WHERE e.LiquidacionId=@Id AND r.Metodo IN(N'PorcentajeDevengado',N'PorcentajeIBC',N'PorcentajePrestaciones');
+ -- La liquidación definitiva aprobada ya reconoció las prestaciones: la nómina final no vuelve a provisionarlas.
+ IF @EsPrueba=0 DELETE d FROM dbo.NmLiquidacionLinea d JOIN dbo.NmLiquidacionEmpleado e ON e.Id=d.LiquidacionEmpleadoId WHERE e.LiquidacionId=@Id AND d.Codigo IN(N'PR-PRIMA',N'PR-CESANTIAS',N'PR-INTCES',N'PR-VACACIONES') AND EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion p ON p.Id=pe.PrestacionId WHERE pe.ContratoId=e.ContratoId AND p.Tipo=N'Retiro' AND p.EsPrueba=0 AND p.Estado=N'Aprobada');
+ -- Parámetro anual «Se descuenta en ambos periodos»: en N, quien sigue trabajando en el mes recibe este periodo pleno y sus descuentos pasan al último.
+ UPDATE e SET Diferida=1 FROM dbo.NmLiquidacionEmpleado e JOIN dbo.NmContrato c ON c.Id=e.ContratoId WHERE e.LiquidacionId=@Id AND @Fin<DATEADD(day,-1,EOMONTH(@Fin)) AND (c.Fin IS NULL OR c.Fin>@Fin) AND EXISTS(SELECT 1 FROM dbo.NmParametroAnual WHERE Anio=@Anio AND DescuentaAmbosPeriodos=N'N');
+ UPDATE d SET Diferido=d.Valor,Valor=0 FROM dbo.NmLiquidacionLinea d JOIN dbo.NmLiquidacionEmpleado e ON e.Id=d.LiquidacionEmpleadoId WHERE e.LiquidacionId=@Id AND e.Diferida=1 AND d.Naturaleza=N'Deduccion' AND d.Valor<>0;
+ UPDATE d SET Diferido=-p.Valor,Valor=d.Valor+p.Valor FROM dbo.NmLiquidacionLinea d JOIN dbo.NmLiquidacionEmpleado e ON e.Id=d.LiquidacionEmpleadoId CROSS APPLY(SELECT SUM(li.Diferido) Valor FROM dbo.NmLiquidacionLinea li JOIN dbo.NmLiquidacionEmpleado le ON le.Id=li.LiquidacionEmpleadoId JOIN dbo.NmLiquidacion ll ON ll.Id=le.LiquidacionId JOIN dbo.NmPeriodo lp ON lp.Id=ll.PeriodoId WHERE le.ContratoId=e.ContratoId AND li.ConceptoId=d.ConceptoId AND ll.Estado NOT IN(N'Reversada',N'Sustituida') AND lp.EmpresaId=@Empresa AND YEAR(lp.Inicio)=YEAR(@Inicio) AND MONTH(lp.Inicio)=MONTH(@Inicio) AND lp.Inicio<@Inicio)p WHERE e.LiquidacionId=@Id AND e.Diferida=0 AND d.Naturaleza=N'Deduccion' AND p.Valor<>0;
  UPDATE e SET Devengos=s.Devengos,Deducciones=s.Deducciones,Aportes=s.Aportes,Provisiones=s.Provisiones,Neto=s.Devengos-s.Deducciones FROM dbo.NmLiquidacionEmpleado e CROSS APPLY(SELECT SUM(CASE WHEN Naturaleza=N'Devengo' THEN Valor ELSE 0 END) Devengos,SUM(CASE WHEN Naturaleza=N'Deduccion' THEN Valor ELSE 0 END) Deducciones,SUM(CASE WHEN Naturaleza=N'Aporte' THEN Valor ELSE 0 END) Aportes,SUM(CASE WHEN Naturaleza=N'Provision' THEN Valor ELSE 0 END) Provisiones FROM dbo.NmLiquidacionLinea WHERE LiquidacionEmpleadoId=e.Id)s WHERE e.LiquidacionId=@Id;
  IF EXISTS(SELECT 1 FROM dbo.NmLiquidacionEmpleado WHERE LiquidacionId=@Id AND Neto<0) THROW 51022,N'La liquidación produce netos negativos. Revisa las novedades y reglas.',1;
  UPDATE l SET Devengos=s.Devengos,Deducciones=s.Deducciones,Aportes=s.Aportes,Provisiones=s.Provisiones,Neto=s.Neto FROM dbo.NmLiquidacion l CROSS APPLY(SELECT SUM(Devengos) Devengos,SUM(Deducciones) Deducciones,SUM(Aportes) Aportes,SUM(Provisiones) Provisiones,SUM(Neto) Neto FROM dbo.NmLiquidacionEmpleado WHERE LiquidacionId=l.Id)s WHERE l.Id=@Id;
- INSERT dbo.NmAccionLiquidacion(LiquidacionId,Fecha,UsuarioId,Accion,Motivo,Solicitud) VALUES(@Id,SYSDATETIMEOFFSET(),@UsuarioId,N'Calcular',N'Prueba interna de las reglas configuradas. No habilita pagos ni declaraciones.',@Solicitud);
- INSERT dbo.NmTrazaProceso(Fecha,UsuarioId,Entidad,RegistroId,Operacion,Despues,Motivo) SELECT SYSDATETIMEOFFSET(),@UsuarioId,N'NmLiquidacion',@Id,N'Calcular',(SELECT l.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER),N'Prueba interna' FROM dbo.NmLiquidacion l WHERE Id=@Id;
+ INSERT dbo.NmAccionLiquidacion(LiquidacionId,Fecha,UsuarioId,Accion,Motivo,Solicitud) VALUES(@Id,SYSDATETIMEOFFSET(),@UsuarioId,N'Calcular',N'Cálculo con las reglas vigentes del periodo.',@Solicitud);
+ INSERT dbo.NmTrazaProceso(Fecha,UsuarioId,Entidad,RegistroId,Operacion,Despues,Motivo) SELECT SYSDATETIMEOFFSET(),@UsuarioId,N'NmLiquidacion',@Id,N'Calcular',(SELECT l.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER),N'Cálculo de la nómina' FROM dbo.NmLiquidacion l WHERE Id=@Id;
  COMMIT;SELECT @Id Id;
  END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
 END;
@@ -204,6 +226,8 @@ BEGIN
  IF @Accion=N'Reversar' BEGIN DECLARE @PeriodoMes int=(SELECT PeriodoId FROM dbo.NmLiquidacion WHERE Id=@Id);EXEC dbo.usp_Nm_ExigirMesAjustable @PeriodoMes;END;
  UPDATE dbo.NmLiquidacion SET Estado=@Estado WHERE Id=@Id;
  IF @Accion=N'Reversar' EXEC dbo.usp_Nm_ReversarAsientoInterno @UsuarioId,@Id,@Motivo;
+ -- Saldos de prestaciones, cuotas y retiros: solo los resultados oficiales los mueven.
+ IF @Accion IN(N'Aprobar',N'Reversar') EXEC dbo.usp_Nm_EfectosLiquidacion @UsuarioId,@Id,@Accion,@Motivo;
  INSERT dbo.NmAccionLiquidacion(LiquidacionId,Fecha,UsuarioId,Accion,Motivo,Solicitud) VALUES(@Id,SYSDATETIMEOFFSET(),@UsuarioId,@Accion,@Motivo,@Solicitud);
  SELECT @Despues=(SELECT * FROM dbo.NmLiquidacion WHERE Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER);
  INSERT dbo.NmTrazaProceso(Fecha,UsuarioId,Entidad,RegistroId,Operacion,Antes,Despues,Motivo) VALUES(SYSDATETIMEOFFSET(),@UsuarioId,N'NmLiquidacion',@Id,@Accion,@Antes,@Despues,@Motivo);
@@ -223,7 +247,7 @@ BEGIN
  IF @Vista=N'Detalle'
  BEGIN
   IF NOT EXISTS(SELECT 1 FROM dbo.NmLiquidacion WHERE Id=@Id) THROW 51004,N'Liquidación no encontrada.',1;
-  SELECT l.Id,l.PeriodoId,l.Secuencia,l.Estado,l.EsPrueba,l.Creada,l.Devengos,l.Deducciones,l.Aportes,l.Provisiones,l.Neto,l.Version,p.Codigo Periodo,e.Nombre Empresa FROM dbo.NmLiquidacion l JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId JOIN dbo.vw_Nm_Empresa e ON e.Id=p.EmpresaId WHERE l.Id=@Id;
+  SELECT l.Id,l.PeriodoId,l.Secuencia,l.Estado,l.EsPrueba,l.Creada,l.Devengos,l.Deducciones,l.Aportes,l.Provisiones,l.Neto,l.Version,p.Codigo Periodo,e.Nombre Empresa,ISNULL((SELECT SUM(d.Diferido) FROM dbo.NmLiquidacionLinea d JOIN dbo.NmLiquidacionEmpleado x ON x.Id=d.LiquidacionEmpleadoId WHERE x.LiquidacionId=l.Id),0) Diferido FROM dbo.NmLiquidacion l JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId JOIN dbo.vw_Nm_Empresa e ON e.Id=p.EmpresaId WHERE l.Id=@Id;
   SELECT Id,Identificacion,Nombre,Contrato,Salario,DiasSalario,IBC,BasePrestaciones,Devengos,Deducciones,Aportes,Provisiones,Neto FROM dbo.NmLiquidacionEmpleado WHERE LiquidacionId=@Id ORDER BY Nombre,Contrato;
   SELECT e.Nombre Empleado,e.Contrato,l.Codigo,l.Nombre,l.Naturaleza,l.Metodo,l.Base,l.Cantidad,l.Factor,l.Divisor,l.Valor FROM dbo.NmLiquidacionLinea l JOIN dbo.NmLiquidacionEmpleado e ON e.Id=l.LiquidacionEmpleadoId WHERE e.LiquidacionId=@Id ORDER BY e.Nombre,l.Id;
   SELECT Fecha,UsuarioId,Accion,Motivo FROM dbo.NmAccionLiquidacion WHERE LiquidacionId=@Id ORDER BY Id;
@@ -255,3 +279,11 @@ GRANT EXECUTE ON dbo.usp_Nm_Liquidar TO NmEjecutorProcesos;
 GRANT EXECUTE ON dbo.usp_Nm_AccionLiquidacion TO NmEjecutorProcesos;
 GRANT EXECUTE ON dbo.usp_Nm_ConsultarProceso TO NmEjecutorProcesos;
 GO
+-- La nómina ya no distingue ensayos: lo calculado y sin aprobar pasa a ser el resultado real del periodo.
+IF EXISTS(SELECT 1 FROM dbo.NmLiquidacion WHERE EsPrueba=1 AND Estado IN(N'Calculada',N'Revisada'))
+BEGIN
+ INSERT dbo.NmTrazaProceso(Fecha,UsuarioId,Entidad,RegistroId,Operacion,Antes,Motivo) SELECT SYSDATETIMEOFFSET(),UsuarioId,N'NmLiquidacion',Id,N'PasarAReal',N'{"EsPrueba":true}',N'La nómina se trabaja como en producción, por decisión del usuario.' FROM dbo.NmLiquidacion WHERE EsPrueba=1 AND Estado IN(N'Calculada',N'Revisada');
+ UPDATE dbo.NmAccionLiquidacion SET Motivo=N'Cálculo con las reglas vigentes del periodo.' WHERE Accion=N'Calcular' AND Motivo LIKE N'Prueba interna%' AND LiquidacionId IN(SELECT Id FROM dbo.NmLiquidacion WHERE EsPrueba=1 AND Estado IN(N'Calculada',N'Revisada'));
+ UPDATE dbo.NmLiquidacion SET EsPrueba=0 WHERE EsPrueba=1 AND Estado IN(N'Calculada',N'Revisada');
+END;
+IF OBJECT_ID(N'dbo.NavModulos') IS NOT NULL EXEC(N'UPDATE dbo.NavModulos SET Nombre=N''Comprobantes de nómina'' WHERE Codigo=N''nom.comprobantes'' AND Nombre=N''Comprobantes internos''');

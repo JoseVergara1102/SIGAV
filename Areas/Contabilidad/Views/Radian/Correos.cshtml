@@ -1,0 +1,10 @@
+@model RadianCn
+@{ViewData["Title"]="Correos revisados";var exportar=await Nav.PuedeAsync("con.radian",AccionPermiso.Exportar);var s=Model.Resumen;}
+<partial name="_Pestanas" model="Model"/>
+@if(s!=null){<div class="iv-kpis cn-resumen"><div><span>Correos y cargas</span><strong>@s.I("Correos").ToString("N0",Cn.Es)</strong></div><div><span>Con error</span><strong class="@(s.I("Errores")>0?"iv-negative":"")">@s.I("Errores").ToString("N0",Cn.Es)</strong></div><div><span>Sin factura electrónica</span><strong>@s.I("SinFactura").ToString("N0",Cn.Es)</strong></div></div>}
+<form method="get" class="iv-filters surface-card cn-filtros"><label class="iv-date">Recibido desde<input type="date" name="desde" value="@Model.Desde?.ToString("yyyy-MM-dd")" class="form-control"/></label><label class="iv-date">Hasta<input type="date" name="hasta" value="@Model.Hasta?.ToString("yyyy-MM-dd")" class="form-control"/></label>
+<select name="estado" class="form-select" aria-label="Resultado"><option value="">Todos los resultados</option>@foreach(var e in RadianCn.EstadosCorreo){<option selected="@(e==Model.Estado)">@e</option>}</select>
+<div class="iv-query"><partial name="_Icon" model='@("search")'/><input type="search" name="q" value="@Model.Q" class="form-control" maxlength="100" placeholder="Remitente, asunto, factura o detalle…" aria-label="Buscar"/></div>
+<button class="btn btn-primary">Consultar</button><a class="btn btn-outline-secondary" asp-action="Correos">Limpiar</a>
+@if(exportar){<a class="btn btn-outline-secondary" data-download asp-action="Exportar" asp-route-vista="Recepciones" asp-route-desde="@Model.Desde?.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta?.ToString("yyyy-MM-dd")" asp-route-estado="@Model.Estado" asp-route-q="@Model.Q">Exportar CSV</a>}</form>
+<section class="surface-card iv-card"><partial name="_TablaCn" model='new TablaCn{Filas=Model.Filas,Columna="Factura",Enlace=r=>r["_FacturaId"]==DBNull.Value?null:Url.Action("Detalle",new{id=r.I("_FacturaId")}),Vacio="Los correos sin adjuntos de factura no se guardan ni aparecen aquí."}'/><partial name="_PaginacionCn" model="Model"/></section>

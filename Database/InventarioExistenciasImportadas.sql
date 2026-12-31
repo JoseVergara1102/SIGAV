@@ -81,7 +81,7 @@ BEGIN
   INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'CopiaExistencias',@Id,N'Importar',CONCAT(N'Captura ',CONVERT(nvarchar(40),@Capturado),N'; filas ',@Filas,N'; posiciones ',@Posiciones,N'; existencia ',@Cantidad,N'; huella ',@Huella));
   IF @Aplicar=1 COMMIT;ELSE ROLLBACK;
   SELECT @Id Id,@Filas Filas,@Cantidad Cantidad,@Posiciones Posiciones,CONVERT(bit,0) Reutilizado;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Iv_ExistenciasImportadas

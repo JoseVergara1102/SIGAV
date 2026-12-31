@@ -1,7 +1,12 @@
 using System.Globalization;
 using Sigav.Areas.TalentoHumano.Models;
 namespace Sigav.Services.TalentoHumano;
-public record CampoIntegralTh(string Clave,string Nombre,string Ayuda,string Tipo="text",bool Obligatorio=true);
+public record CampoIntegralTh(string Clave,string Nombre,string Ayuda,string Tipo="text",bool Obligatorio=true,string Seccion="")
+{
+ /// <summary>Columnas de un campo de cuadrícula. Cada fila se guarda en una línea y las celdas se separan con « | ».</summary>
+ public string[] Columnas=>Tipo.StartsWith("tabla:",StringComparison.Ordinal)?Tipo[6..].Split('|'):[];
+ public string[][] Filas(string? valor)=>(valor??"").Split('\n',StringSplitOptions.RemoveEmptyEntries).Select(f=>f.Split('|').Select(c=>c.Trim()).ToArray()).ToArray();
+}
 public record ProcesoIntegralTh(string Codigo,string Nombre,string Modulo,string Objetivo,string[] Pasos,CampoIntegralTh[] Campos,bool Reservado=false,bool Individual=false);
 public static class ProcesosTalentoIntegral
 {
@@ -43,7 +48,9 @@ public static class ProcesosTalentoIntegral
   foreach(var c in proceso.Campos)
   {
    var v=datos.GetValueOrDefault(c.Clave)?.Trim()??"";
-   if(v.Length>2000||c.Obligatorio&&v.Length==0)throw new ReglaThException($"Revisa {c.Nombre}; hasta 2000 caracteres.");
+   if(c.Columnas.Length>0)v=Tabla(c,v);
+   var maximo=c.Columnas.Length>0?40000:c.Tipo=="linea"?300:2000;
+   if(v.Length>maximo||c.Obligatorio&&v.Length==0)throw new ReglaThException($"Revisa {c.Nombre}; hasta {maximo} caracteres.");
    if(c.Tipo=="number"&&v.Length>0&&(!decimal.TryParse(v,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var n)||n<0||n>999999999999m||decimal.Round(n,2)!=n))throw new ReglaThException($"{c.Nombre}: utiliza un valor positivo o cero, con hasta dos decimales.");
    if(c.Tipo=="date"&&v.Length>0&&(!DateOnly.TryParseExact(v,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var d)||d.Year is <1900 or >2100))throw new ReglaThException($"{c.Nombre}: fecha inválida.");
    if(c.Tipo=="month"&&v.Length>0&&(!DateOnly.TryParseExact(v+"-01","yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var m)||m.Year is <1900 or >2100))throw new ReglaThException("Período inválido.");
@@ -55,6 +62,13 @@ public static class ProcesosTalentoIntegral
   if(proceso.Codigo=="asistencia"&&DateTime.Parse(result["salida"],CultureInfo.InvariantCulture)<=DateTime.Parse(result["entrada"],CultureInfo.InvariantCulture))throw new ReglaThException("La salida debe ser posterior a la entrada.");
   FormatosInstitucionalesTh.Validar(proceso.Codigo,result);
   return result;
+ }
+ private static string Tabla(CampoIntegralTh c,string valor)
+ {
+  var filas=c.Filas(valor.Replace("\r","")).Where(f=>f.Any(x=>x.Length>0)).ToArray();
+  if(filas.Any(f=>f.Length>c.Columnas.Length))throw new ReglaThException($"{c.Nombre}: hay filas con más columnas de las del formato.");
+  if(filas.Length>300)throw new ReglaThException($"{c.Nombre}: registra hasta trescientas filas.");
+  return string.Join('\n',filas.Select(f=>string.Join(" | ",f.Concat(Enumerable.Repeat("",c.Columnas.Length-f.Length)))));
  }
  public static void ValidarTransicion(EstadoGestionTh anterior,EstadoGestionTh siguiente,bool evidencia,bool esAutor,bool retiroCompleto)
  {

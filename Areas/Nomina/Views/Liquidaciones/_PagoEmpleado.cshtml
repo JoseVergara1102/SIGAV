@@ -1,0 +1,33 @@
+@model System.Data.DataSet
+@using System.Data
+@using Sigav.Models
+@inject Sigav.Services.NavegacionService Nav
+@functions{
+    private static string Detalle(DataRow l,decimal cotizado)
+    {
+        var (cantidad,detalle)=ComprobantePago.Medida([l],cotizado);
+        return cantidad==""?"Valor registrado":detalle==""?((string)l["Metodo"] is "Novedad" or "Fijo"&&!cantidad.Contains(' ')?"Cantidad "+cantidad:cantidad):cantidad+" "+char.ToLower(detalle[0])+detalle[1..];
+    }
+}
+@{
+    var pagos=Model.Tables[0].Rows.Cast<DataRow>().ToList();var lineas=Model.Tables[1].Rows.Cast<DataRow>().ToList();var contratos=Model.Tables[2].Rows.Cast<DataRow>().ToList();
+    var p0=pagos[0];var varios=pagos.Count>1;var estados=pagos.Select(p=>(string)p["Estado"]).Distinct().ToList();
+    decimal S(string campo)=>pagos.Sum(p=>(decimal)p[campo]);string M(decimal v)=>"$ "+v.ToString("N0");string F(object v)=>((DateTime)v).ToString("dd/MM/yyyy");
+    var comprobante=await Nav.PuedeAsync("nom.comprobantes");var variosContratos=contratos.Count>1;
+}
+<div class="modal-header"><div><h2 class="modal-title fs-5" id="fichaRapidaTitulo">@p0["Nombre"]</h2><p class="ficha-subtitulo">@p0["Identificacion"] · @contratos[0]["Cargo"] @foreach(var e in estados){<span class="ficha-estado @(e is "Aprobada" or "Cerrada"?"es-vigente":"")">@e</span>}</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<div class="modal-body" data-listado="manual">
+<div class="pago-resumen"><div class="pago-neto"><span>@(varios?"Total del mes a pagar":"Total a pagar")</span><strong>@M(S("Neto"))</strong></div><div><span>Devengos</span><strong>@M(S("Devengos"))</strong></div><div><span>Descuentos</span><strong>− @M(S("Deducciones"))</strong></div></div>
+@foreach(var (naturaleza,titulo,total,campo) in new[]{("Devengo","Devengos","Total devengos","Devengos"),("Deduccion","Descuentos","Total descuentos","Deducciones")}){
+var grupo=lineas.Where(l=>(string)l["Naturaleza"]==naturaleza).GroupBy(l=>((string)l["Codigo"],(string)l["Nombre"])).ToList();
+<section class="ficha-grupo"><h3>@titulo</h3>@if(grupo.Count==0){<p class="mb-0 text-muted small">Sin valores en @(varios?"el mes":"el periodo").</p>}else{<div class="table-responsive"><table class="table pago-tabla"><thead><tr><th>Concepto</th>@foreach(var p in pagos){<th class="text-end">@(varios?p["Codigo"]:"Valor")@if(variosContratos){<small>Contrato @p["Contrato"]</small>}</th>}@if(varios){<th class="text-end">Total</th>}</tr></thead><tbody>
+@foreach(var g in grupo){<tr><td>@g.Key.Item2</td>@foreach(var p in pagos){var l=g.FirstOrDefault(x=>(int)x["LiquidacionEmpleadoId"]==(int)p["Id"]);<td class="text-end">@if(l==null){<span class="text-muted">—</span>}else{@M((decimal)l["Valor"])<small>@Detalle(l,ComprobantePago.Cotizado(lineas.Where(x=>(int)x["LiquidacionEmpleadoId"]==(int)p["Id"])))</small>}</td>}@if(varios){<td class="text-end"><strong>@M(g.Sum(x=>(decimal)x["Valor"]))</strong></td>}</tr>}
+</tbody><tfoot><tr><th>@total</th>@foreach(var p in pagos){<th class="text-end">@M((decimal)p[campo])</th>}@if(varios){<th class="text-end">@M(S(campo))</th>}</tr>
+@if(naturaleza=="Deduccion"){<tr class="pago-total"><th>Neto a pagar</th>@foreach(var p in pagos){<th class="text-end">@M((decimal)p["Neto"])</th>}@if(varios){<th class="text-end">@M(S("Neto"))</th>}</tr>}</tfoot></table></div>}</section>}
+<section class="ficha-grupo"><h3>Periodos y pago</h3><div class="table-responsive"><table class="table pago-tabla"><thead><tr><th>Periodo</th><th>Fechas</th><th class="text-end">Días</th><th class="text-end">Base de cotización</th><th>Pago</th>@if(comprobante){<th></th>}</tr></thead><tbody>
+@foreach(var p in pagos){<tr><td>@p["Codigo"]</td><td>@F(p["Inicio"]) — @F(p["Fin"])</td><td class="text-end">@(((decimal)p["DiasSalario"]).ToString("0.##"))</td><td class="text-end">@M((decimal)p["IBC"])</td><td>@(p["PagoEstado"] as string=="Pagado"?$"Pagado el {F(p["PagoFecha"])}":p["PagoEstado"] is string?"Preparado, sin confirmar":$"Previsto el {F(p["Pago"])}")</td>@if(comprobante){<td class="text-end"><a asp-area="Nomina" asp-controller="Comprobantes" asp-action="Detalle" asp-route-liquidacionId="@p["LiquidacionId"]" asp-route-empleadoLiquidacionId="@p["Id"]">Comprobante</a></td>}</tr>}
+</tbody></table></div></section>
+@foreach(var c in contratos){<section class="ficha-grupo"><h3>Contrato @c["Numero"]</h3><dl>@foreach(var (n,v) in new (string,string?)[]{("Salario mensual",FichaRapida.Cop((decimal)pagos.First(p=>(string)p["Contrato"]==(string)c["Numero"]||!variosContratos)["Salario"])),("Cargo",c["Cargo"] as string),("Centro de costo",c["CentroCosto"] as string),("EPS",c["Eps"] as string),("Pensión",c["Pension"] as string),("Medio de pago",c["Medio"] as string),("Banco",c["Banco"] as string),("Cuenta",FichaRapida.Cuenta(c["Cuenta"] as string))}){<div><dt>@n</dt><dd class="@(string.IsNullOrWhiteSpace(v)?"es-vacio":"")">@(string.IsNullOrWhiteSpace(v)?"Sin registrar":v)</dd></div>}</dl></section>}
+<details class="ficha-grupo"><summary>Costo para la empresa: @M(S("Devengos")+S("Aportes")+S("Provisiones"))</summary><p class="small text-muted mt-2">Aportes y provisiones que asume la empresa. No se le descuentan al colaborador.</p><div class="table-responsive"><table class="table pago-tabla"><tbody>@foreach(var g in lineas.Where(l=>(string)l["Naturaleza"] is "Aporte" or "Provision").GroupBy(l=>(string)l["Nombre"])){<tr><td>@g.Key</td><td class="text-end">@M(g.Sum(x=>(decimal)x["Valor"]))</td></tr>}</tbody><tfoot><tr><th>Total de aportes y provisiones</th><th class="text-end">@M(S("Aportes")+S("Provisiones"))</th></tr></tfoot></table></div></details>
+</div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>@if(!varios&&comprobante){<a class="btn btn-primary" asp-area="Nomina" asp-controller="Comprobantes" asp-action="Detalle" asp-route-liquidacionId="@p0["LiquidacionId"]" asp-route-empleadoLiquidacionId="@p0["Id"]">Ver comprobante</a>}@if(varios&&comprobante){<a class="btn btn-primary" asp-area="Nomina" asp-controller="Comprobantes" asp-action="Mes" asp-route-liquidacionId="@p0["LiquidacionId"]" asp-route-empleadoLiquidacionId="@p0["Id"]">Comprobante del mes</a>}</div>

@@ -32,7 +32,7 @@ static string Token(string html)=>WebUtility.HtmlDecode(Regex.Match(html,"name=\
 static bool Redirige(HttpResponseMessage r,string ruta)=>r.StatusCode==HttpStatusCode.Redirect&&r.Headers.Location!.ToString().Contains(ruta,StringComparison.Ordinal);
 static bool Denegado(HttpResponseMessage r)=>r.StatusCode==HttpStatusCode.Forbidden||Redirige(r,"AccesoDenegado");
 static string[] Tarjetas(string html)=>Regex.Matches(html,"data-module-card=\"([^\"]+)\"").Select(m=>m.Groups[1].Value).ToArray();
-static string[] Barra(string html)=>Regex.Matches(Regex.Match(html,@"<div class=""module-rail-scroll"">(.*?)</div>",RegexOptions.Singleline).Groups[1].Value,@"data-module=""([^""]+)""").Select(m=>m.Groups[1].Value).ToArray();
+static string[] Barra(string html)=>Regex.Matches(Regex.Match(html,@"<div class=""module-switch-list"">(.*?)</div>",RegexOptions.Singleline).Groups[1].Value,@"data-module=""([^""]+)""").Select(m=>m.Groups[1].Value).ToArray();
 try
 {
  var todos=await db.Modulos.AsNoTracking().ToListAsync();var cal=todos.First(m=>m.Area=="Calidad"&&m.Controlador=="Panel"&&m.Accion=="Index"&&m.Activo&&m.Implementado);var tk=todos.Single(m=>m.Codigo=="tk.mis");
@@ -62,7 +62,7 @@ try
   foreach(var codigo in new[]{"cal","tk"}){
    var destinoModulo=await multi.GetAsync("/Home/Abrir?modulo="+codigo);var pantalla=await multi.GetStringAsync(destinoModulo.Headers.Location);
    Check(Barra(pantalla).Order().SequenceEqual(new[]{"cal","tk"}),"Con dos módulos la barra muestra ambos desde "+codigo);
-   Check(Regex.IsMatch(pantalla,@"class=""rail-link is-selected""\s+data-module="""+codigo+@""""),"La barra resalta únicamente el módulo actual: "+codigo);
+   Check(Regex.IsMatch(pantalla,@"class=""module-option is-selected""\s+data-module="""+codigo+@""""),"La barra resalta únicamente el módulo actual: "+codigo);
   }
  }
  using(var cero=Client()){await Login(cero,vacio);var html=await cero.GetStringAsync("/Cuenta/SeleccionarModulo");Check(Tarjetas(html).Length==0&&html.Contains("aún no tiene módulos"),"Una cuenta sin módulos no recibe accesos por defecto");}
@@ -84,7 +84,7 @@ try
   var cookie=opciones.TicketDataFormat.Protect(new AuthenticationTicket(principal,new AuthenticationProperties{ExpiresUtc=DateTimeOffset.UtcNow.AddMinutes(5)},CookieAuthenticationDefaults.AuthenticationScheme));admin.DefaultRequestHeaders.Add("Cookie",opciones.Cookie.Name+"="+cookie);
   var html=await admin.GetStringAsync("/Cuenta/SeleccionarModulo");Check(new[]{"af","th","cal","tk","inv","nom","con"}.All(c=>Tarjetas(html).Contains(c)),"Administrador conserva todos los módulos operativos, incluida Contabilidad");
   var abrirInicio=await admin.GetAsync("/Home/Abrir?modulo=inicio");Check(abrirInicio.StatusCode==HttpStatusCode.Redirect&&abrirInicio.Headers.Location!.ToString()=="/Home/Panel","El panel principal no forma un bucle con el login");
-  var abrirTickets=await admin.GetAsync("/Home/Abrir?modulo=tk");Check(Barra(await admin.GetStringAsync(abrirTickets.Headers.Location)).SequenceEqual(new[]{"tk"}),"Con más de tres módulos la barra conserva solo el actual");
+  var abrirTickets=await admin.GetAsync("/Home/Abrir?modulo=tk");Check(Barra(await admin.GetStringAsync(abrirTickets.Headers.Location)).Order().SequenceEqual(new[]{"af","cal","cfg","con","inv","nom","th","tk"}.Intersect(Tarjetas(html).Append("tk")).Order()),"El selector ofrece los mismos módulos que el ingreso");
  }
  var salida=await limitado.PostAsync("/Cuenta/Salir",new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=Token(await limitado.GetStringAsync("/Cuenta/SeleccionarModulo"))}));Check(Redirige(salida,"/Cuenta/Login")&&Redirige(await limitado.GetAsync("/Cuenta/SeleccionarModulo"),"/Cuenta/Login"),"Cerrar sesión vuelve al login y protege el selector");
  if(args.Contains("--servidor"))

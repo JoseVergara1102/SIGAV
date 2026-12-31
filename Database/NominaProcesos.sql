@@ -63,6 +63,12 @@ BEGIN
  IF @r<0 THROW 51002,N'Hay otro proceso de Nómina en curso. Intenta nuevamente.',1;
 END;
 GO
+-- Código y nombre salen de las fechas: 202612 mensual, 202612-1 y 202612-2 por quincena, 202612-S1 por semana. El grupo se agrega al final.
+CREATE OR ALTER FUNCTION dbo.fn_Nm_NombrePeriodo(@Inicio date,@Periodicidad nvarchar(20),@GrupoId int)
+RETURNS TABLE AS RETURN
+ SELECT CONVERT(nvarchar(40),CONVERT(char(6),@Inicio,112)+CASE @Periodicidad WHEN N'Quincenal' THEN CASE WHEN DAY(@Inicio)<16 THEN N'-1' ELSE N'-2' END WHEN N'Semanal' THEN N'-S'+CONVERT(nvarchar(2),(DAY(@Inicio)-1)/7+1) ELSE N'' END+ISNULL(N'-'+LEFT((SELECT Codigo FROM dbo.NmCatalogo WHERE Id=@GrupoId),24),N'')) Codigo,
+ CONVERT(nvarchar(120),CHOOSE(MONTH(@Inicio),N'Enero',N'Febrero',N'Marzo',N'Abril',N'Mayo',N'Junio',N'Julio',N'Agosto',N'Septiembre',N'Octubre',N'Noviembre',N'Diciembre')+N' '+CONVERT(nvarchar(4),YEAR(@Inicio))+CASE @Periodicidad WHEN N'Quincenal' THEN CASE WHEN DAY(@Inicio)<16 THEN N' · primera quincena' ELSE N' · segunda quincena' END WHEN N'Semanal' THEN N' · semana '+CONVERT(nvarchar(2),(DAY(@Inicio)-1)/7+1) ELSE N'' END+ISNULL(N' · '+LEFT((SELECT Nombre FROM dbo.NmCatalogo WHERE Id=@GrupoId),70),N'')) Nombre;
+GO
 CREATE OR ALTER PROCEDURE dbo.usp_Nm_GuardarRegistro
  @UsuarioId int,@Entidad nvarchar(80),@Datos nvarchar(max),@Id int=0 OUTPUT,@Version binary(8)=NULL,@SinResultado bit=0
 AS
@@ -92,6 +98,22 @@ BEGIN
  DECLARE @Nombre nvarchar(4000)=LTRIM(RTRIM(JSON_VALUE(@Datos,'$.Nombre'))),@Codigo nvarchar(4000)=UPPER(LTRIM(RTRIM(JSON_VALUE(@Datos,'$.Codigo')))),@Tipo nvarchar(40)=JSON_VALUE(@Datos,'$.Tipo');
  IF JSON_VALUE(@Datos,'$.Nombre') IS NOT NULL SET @Datos=JSON_MODIFY(@Datos,'$.Nombre',@Nombre);
  IF JSON_VALUE(@Datos,'$.Codigo') IS NOT NULL SET @Datos=JSON_MODIFY(@Datos,'$.Codigo',@Codigo);
+ -- El dinero se guarda en pesos enteros.
+ IF @Entidad=N'NmNovedad' AND TRY_CONVERT(decimal(18,4),JSON_VALUE(@Datos,'$.Valor')) IS NOT NULL SET @Datos=JSON_MODIFY(@Datos,'$.Valor',CONVERT(bigint,ROUND(TRY_CONVERT(decimal(18,4),JSON_VALUE(@Datos,'$.Valor')),0)));
+ IF @Entidad=N'NmContrato' AND TRY_CONVERT(decimal(18,4),JSON_VALUE(@Datos,'$.Salario')) IS NOT NULL SET @Datos=JSON_MODIFY(@Datos,'$.Salario',CONVERT(bigint,ROUND(TRY_CONVERT(decimal(18,4),JSON_VALUE(@Datos,'$.Salario')),0)));
+ -- Un periodo sin código o sin nombre los recibe según sus fechas; si el código ya existe se numera.
+ IF @Entidad=N'NmPeriodo' AND (ISNULL(@Codigo,N'')=N'' OR ISNULL(@Nombre,N'')=N'') AND TRY_CONVERT(date,JSON_VALUE(@Datos,'$.Inicio'),23) IS NOT NULL
+ BEGIN
+  DECLARE @CodigoBase nvarchar(40),@NombreBase nvarchar(120),@Orden int=1;
+  SELECT @CodigoBase=UPPER(Codigo),@NombreBase=Nombre FROM dbo.fn_Nm_NombrePeriodo(TRY_CONVERT(date,JSON_VALUE(@Datos,'$.Inicio'),23),JSON_VALUE(@Datos,'$.Periodicidad'),TRY_CONVERT(int,JSON_VALUE(@Datos,'$.GrupoId')));
+  IF ISNULL(@Codigo,N'')=N''
+  BEGIN
+   SET @Codigo=@CodigoBase;
+   WHILE EXISTS(SELECT 1 FROM dbo.NmPeriodo WHERE Id<>@Id AND EmpresaId=TRY_CONVERT(int,JSON_VALUE(@Datos,'$.EmpresaId')) AND Codigo=@Codigo) BEGIN SET @Orden+=1;SET @Codigo=LEFT(@CodigoBase,36)+N'.'+CONVERT(nvarchar(3),@Orden);END;
+   SET @Datos=JSON_MODIFY(@Datos,'$.Codigo',@Codigo);
+  END;
+  IF ISNULL(@Nombre,N'')=N'' BEGIN SET @Nombre=@NombreBase;SET @Datos=JSON_MODIFY(@Datos,'$.Nombre',@Nombre);END;
+ END;
  IF @Entidad IN(N'NmCatalogo',N'NmConcepto',N'NmPeriodo') AND ISNULL(@Nombre,N'')=N'' THROW 51003,N'Ingresa el nombre.',1;
  IF @Entidad IN(N'NmCatalogo',N'NmConcepto',N'NmPeriodo') AND ISNULL(@Codigo,N'')=N'' THROW 51003,N'Ingresa el código.',1;
  DECLARE @Empresa int=TRY_CONVERT(int,JSON_VALUE(@Datos,'$.EmpresaId')),@Empleado int=TRY_CONVERT(int,JSON_VALUE(@Datos,'$.EmpleadoId')),@Grupo int=TRY_CONVERT(int,JSON_VALUE(@Datos,'$.GrupoId')),

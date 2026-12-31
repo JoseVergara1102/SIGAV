@@ -6,7 +6,7 @@ public class ObligacionEntrada
 {
     public int ContratoId{get;set;} public int ConceptoId{get;set;}
     public string Tipo{get;set;}="";public string Tercero{get;set;}="";public string Referencia{get;set;}="";
-    public decimal Capital{get;set;} public decimal Cuota{get;set;}
+    public decimal Capital{get;set;} public decimal Cuota{get;set;}public string Frecuencia{get;set;}="CadaNomina";
     public DateOnly Desde{get;set;} public DateOnly? Hasta{get;set;}
     public string Soporte{get;set;}="";
 }
@@ -24,5 +24,5 @@ public class VacacionEntrada
 public class MapaContableEntrada
 {
     public int Id{get;set;}public byte[]? Version{get;set;}public int EmpresaId{get;set;}public int? ConceptoId{get;set;}
-    public string? CuentaDebito{get;set;}public string? CuentaCredito{get;set;}public string Soporte{get;set;}="";
+    public string? CuentaDebito{get;set;}public string? CuentaCredito{get;set;}public string TerceroCredito{get;set;}="Empleado";public string? TerceroFijo{get;set;}public string Soporte{get;set;}="";
 }

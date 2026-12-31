@@ -1,5 +1,5 @@
 @inject Sigav.Services.NavegacionService NavThAdmin
-@if(Context.GetRouteValue("area")?.ToString()=="TalentoHumano")
+@if(Context.GetRouteValue("area")?.ToString()=="TalentoHumano"&&(Context.Items["Sigav.ModuloActual"] as string)?.StartsWith("af.")!=true)
 {
  var controller=Context.GetRouteValue("controller")?.ToString();
  var formatos=controller!="Formatos";
@@ -7,7 +7,7 @@
  var manual=controller!="Documentacion"&&await NavThAdmin.PuedeAsync("th.documentacion");
  var admin=controller!="Administracion"&&User.IsInRole("Administrador")&&await NavThAdmin.PuedeAsync("th.administracion");
  var comunicaciones=controller!="Comunicaciones"&&await NavThAdmin.PuedeAsync("th.comunicaciones");
- if(manual||admin||formatos||comunicaciones){<div class="dropdown page-tools"><button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Herramientas</button><nav class="dropdown-menu dropdown-menu-end" aria-label="Herramientas de Talento Humano">
+ if(manual||admin||formatos||comunicaciones){<div class="dropdown page-tools"><button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Herramientas"><partial name="_Icon" model='@("wrench")'/><span>Herramientas</span></button><nav class="dropdown-menu dropdown-menu-end" aria-label="Herramientas de Talento Humano">
  @if(comunicaciones){<a asp-area="TalentoHumano" asp-controller="Comunicaciones" asp-action="Index" class="dropdown-item">Comunicaciones por correo</a>}
  @if(formatos){<a asp-area="TalentoHumano" asp-controller="Formatos" asp-action="Index" class="dropdown-item">Formatos institucionales</a>}
  @if(manual){<a asp-area="TalentoHumano" asp-controller="Documentacion" asp-action="Index" class="dropdown-item">Documentación y manual</a>}

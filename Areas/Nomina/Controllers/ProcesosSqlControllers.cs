@@ -60,10 +60,64 @@ public class LiquidacionesController(NominaSp sql,SigavNominaContext db,ILogger<
         empresaId??=await db.Empresas.Where(e=>e.Activa).Select(e=>(int?)e.Id).FirstOrDefaultAsync();
         if(!empresaId.HasValue)return RedirectToAction("Index","Empresas");
         if(fecha.Year is <2000 or >2100)return BadRequest();
-        try{return View("Index",new MesNominaVista{Anio=fecha.Year,Mes=fecha.Month,EmpresaId=empresaId.Value,Datos=await Mes(empresaId.Value,fecha.Year,fecha.Month)});}
+        try{ViewData["Contable"]=await Contable(empresaId,fecha.Year,fecha.Month);return View("Index",new MesNominaVista{Anio=fecha.Year,Mes=fecha.Month,EmpresaId=empresaId.Value,Datos=await Mes(empresaId.Value,fecha.Year,fecha.Month)});}
         catch(ReglaNominaException ex){return BadRequest(ex.Message);}
     }
     private Task<DataSet> Mes(int empresaId,int anio,int mes)=>Sql.Ejecutar("usp_Nm_ConsultarMes",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,anio),NominaSp.P("@Mes",SqlDbType.Int,mes));
+    private async Task<EstadoContableVista> Contable(int? empresaId,int? anio,int? mes,int? liquidacionId=null)=>new(await Sql.Ejecutar("usp_Nm_EstadoContable",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,anio),NominaSp.P("@Mes",SqlDbType.Int,mes),NominaSp.P("@LiquidacionId",SqlDbType.Int,liquidacionId)));
+    /// <summary>Contabiliza una sola parte: nómina, provisiones o parafiscales. El proceso vive en usp_Nm_ContabilizarParte.</summary>
+    [HttpPost,Permiso(AccionPermiso.Aprobar)]public async Task<IActionResult> Contabilizar(string parte,int empresaId,int anio,int mes,int? liquidacionId)
+    {
+        var elegida=EstadoContableVista.Partes.FirstOrDefault(p=>p.Hecho==parte);
+        if(!ModelState.IsValid||elegida.Hecho==null)return BadRequest();
+        try
+        {
+            var filas=(await Sql.Ejecutar("usp_Nm_ContabilizarParte",NominaSp.P("@Parte",SqlDbType.NVarChar,parte,20),NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,anio),NominaSp.P("@Mes",SqlDbType.Int,mes),NominaSp.P("@LiquidacionId",SqlDbType.Int,liquidacionId))).Tables.Cast<DataTable>().Last().Rows.Cast<DataRow>().ToList();
+            var hechas=filas.Where(f=>(bool)f["Contabilizado"]).Select(f=>$"{f["Periodo"]} en el comprobante {f["Documento"]}").ToList();
+            var fallas=filas.Where(f=>!(bool)f["Contabilizado"]).Select(f=>$"{f["Periodo"]}: {f["Mensaje"]}").ToList();
+            if(hechas.Count>0)TempData["Mensaje"]=$"{elegida.Titulo} en el libro contable: {string.Join(", ",hechas)}.";
+            if(fallas.Count>0)TempData["Error"]=$"{elegida.Titulo} sin contabilizar. {string.Join(" ",fallas)}";
+        }
+        catch(ReglaNominaException ex){TempData["Error"]=ex.Message;}
+        catch(Exception ex)when(ErroresDatos.EsError(ex)){logger.LogError(ex,"Error contabilizando la nómina.");TempData["Error"]="No fue posible completar la contabilización. Consulta el estado de cada periodo antes de repetirla.";}
+        return liquidacionId.HasValue?RedirectToAction(nameof(Detalle),null,new{id=liquidacionId},"panel-"+elegida.Pestana):RedirectToAction(nameof(Index),null,new{empresaId,mes=$"{anio:D4}-{mes:D2}"},"panel-"+elegida.Pestana);
+    }
+    /// <summary>Quita del libro los comprobantes de una sola parte. El proceso vive en usp_Nm_RevertirContabilizacion.</summary>
+    [HttpPost,Permiso(AccionPermiso.Anular)]public async Task<IActionResult> RevertirContabilizacion(string parte,int empresaId,int anio,int mes,int? liquidacionId,string? motivo)
+    {
+        var elegida=EstadoContableVista.Partes.FirstOrDefault(p=>p.Hecho==parte);
+        if(!ModelState.IsValid||elegida.Hecho==null||motivo?.Length>500)return BadRequest();
+        try
+        {
+            var filas=(await Sql.Ejecutar("usp_Nm_RevertirContabilizacion",NominaSp.P("@Parte",SqlDbType.NVarChar,parte,20),NominaSp.P("@Motivo",SqlDbType.NVarChar,motivo,500),NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,anio),NominaSp.P("@Mes",SqlDbType.Int,mes),NominaSp.P("@LiquidacionId",SqlDbType.Int,liquidacionId))).Tables.Cast<DataTable>().Last().Rows.Cast<DataRow>();
+            TempData["Mensaje"]=$"{elegida.Titulo} fuera del libro contable: {string.Join(", ",filas.Select(f=>$"{f["Periodo"]}, comprobante {f["Documento"]}"))}. Ya se puede contabilizar de nuevo.";
+        }
+        catch(ReglaNominaException ex){TempData["Error"]=ex.Message;}
+        catch(Exception ex)when(ErroresDatos.EsError(ex)){logger.LogError(ex,"Error revirtiendo la contabilización de la nómina.");TempData["Error"]="No fue posible revertir la contabilización. Consulta el estado de cada periodo antes de repetirla.";}
+        return liquidacionId.HasValue?RedirectToAction(nameof(Detalle),null,new{id=liquidacionId},"panel-"+elegida.Pestana):RedirectToAction(nameof(Index),null,new{empresaId,mes=$"{anio:D4}-{mes:D2}"},"panel-"+elegida.Pestana);
+    }
+    /// <summary>Un solo reporte con las cuentas de nómina, provisiones y parafiscales.</summary>
+    [HttpGet]public async Task<IActionResult> ReporteContable(int? empresaId,int? anio,int? mes,int? liquidacionId)
+    {
+        if(!ModelState.IsValid)return BadRequest();
+        try{return View(await Contable(empresaId,anio,mes,liquidacionId));}catch(ReglaNominaException){return NotFound();}
+    }
+    [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> ExportarReporteContable(int? empresaId,int? anio,int? mes,int? liquidacionId)
+    {
+        if(!ModelState.IsValid)return BadRequest();
+        try
+        {
+            var estado=await Contable(empresaId,anio,mes,liquidacionId);var lineas=new List<string>{"Parte;Comprobantes;Cuenta;Nombre;Débito;Crédito"};
+            static string Celda(string s)=>"\""+((s.TrimStart().FirstOrDefault() is '=' or '+' or '-' or '@'?"'":"")+s).Replace("\"","\"\"")+"\"";
+            foreach(var (hecho,titulo,_) in EstadoContableVista.Partes)
+            {
+                var documentos=string.Join(", ",estado.De(hecho).Where(f=>(string)f["Estado"]=="Contabilizado").Select(f=>f["Documento"]));
+                foreach(var r in estado.Cuentas(hecho))lineas.Add(string.Join(";",Celda(titulo),Celda(documentos),Celda((string)r["Cuenta"]),Celda((string)r["Nombre"]),((decimal)r["Debito"]).ToString("0",CultureInfo.InvariantCulture),((decimal)r["Credito"]).ToString("0",CultureInfo.InvariantCulture)));
+            }
+            return File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(string.Join("\r\n",lineas))).ToArray(),"text/csv; charset=utf-8",$"Reporte-contable-nomina-{estado.Cabecera["Anio"]:0000}-{estado.Cabecera["Mes"]:00}.csv");
+        }
+        catch(ReglaNominaException){return NotFound();}
+    }
     [HttpGet]public Task<IActionResult> Historial()=>Consultar("Liquidaciones");
     [HttpGet,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Registrar()=>Index(null);
     [HttpGet]public async Task<IActionResult> Preparar(int periodoId)
@@ -98,17 +152,67 @@ public class LiquidacionesController(NominaSp sql,SigavNominaContext db,ILogger<
         if(anio is <2000 or >2100||mes is <1 or >12)return BadRequest();
         var tabla=(await Mes(empresaId,anio,mes)).Tables[2];
         static string Celda(string s)=>"\""+((s.TrimStart().FirstOrDefault() is '=' or '+' or '-' or '@' or '\t' or '\r' or '\n'?"'":"")+s).Replace("\"","\"\"")+"\"";
-        var lineas=new List<string>{"Identificación;Colaborador;Periodos;Devengos;Deducciones;Neto calculado;Neto aprobado"};
-        foreach(DataRow r in tabla.Rows)lineas.Add(string.Join(";",new[]{Celda((string)r["Identificacion"]),Celda((string)r["Nombre"]),r["Periodos"].ToString()!,((decimal)r["Devengos"]).ToString("0.00",CultureInfo.InvariantCulture),((decimal)r["Deducciones"]).ToString("0.00",CultureInfo.InvariantCulture),((decimal)r["Neto"]).ToString("0.00",CultureInfo.InvariantCulture),((decimal)r["NetoAprobado"]).ToString("0.00",CultureInfo.InvariantCulture)}));
+        var lineas=new List<string>{"Identificación;Colaborador;Periodos;Devengos;Descuentos;Neto calculado;Neto aprobado"};
+        foreach(DataRow r in tabla.Rows)lineas.Add(string.Join(";",new[]{Celda((string)r["Identificacion"]),Celda((string)r["Nombre"]),r["Periodos"].ToString()!,((decimal)r["Devengos"]).ToString("0",CultureInfo.InvariantCulture),((decimal)r["Deducciones"]).ToString("0",CultureInfo.InvariantCulture),((decimal)r["Neto"]).ToString("0",CultureInfo.InvariantCulture),((decimal)r["NetoAprobado"]).ToString("0",CultureInfo.InvariantCulture)}));
         return File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(string.Join("\r\n",lineas))).ToArray(),"text/csv; charset=utf-8",$"Nomina-{anio:D4}-{mes:D2}.csv");
     }
-    [HttpGet]public async Task<IActionResult> Detalle(int id)
+    /// <summary>Ventana flotante con lo devengado y descontado a una persona en un periodo.</summary>
+    [HttpGet]public Task<IActionResult> Empleado(int id)=>Pago(NominaSp.P("@Id",SqlDbType.Int,id));
+    /// <summary>Ventana flotante con todos los periodos del mes de una persona.</summary>
+    [HttpGet]public async Task<IActionResult> EmpleadoMes(int empleadoId,int empresaId,int anio,int mes)=>await Pago(NominaSp.P("@EmpleadoId",SqlDbType.Int,empleadoId),NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,anio),NominaSp.P("@Mes",SqlDbType.Int,mes));
+    private async Task<IActionResult> Pago(params Microsoft.Data.SqlClient.SqlParameter[] filtro)
     {
-        try{return View(new ProcesoSqlVista{Tipo="Detalle",Datos=await Sql.Ejecutar("usp_Nm_ConsultarProceso",NominaSp.P("@Vista",SqlDbType.NVarChar,"Detalle",30),NominaSp.P("@Id",SqlDbType.Int,id))});}
+        if(!ModelState.IsValid)return BadRequest();
+        try{return PartialView("_PagoEmpleado",await Sql.Ejecutar("usp_Nm_PagoEmpleado",filtro));}
+        catch(ReglaNominaException){return NotFound();}
+    }
+    /// <summary>Compara el periodo con las ausencias, las vacaciones y los turnos de Talento Humano.</summary>
+    private async Task<RecalculoVista> Alineacion(int periodoId,Sigav.Services.TalentoHumano.TurnosService turnos)
+    {
+        var d=await Sql.Ejecutar("usp_Nm_ConsultarAlineacion",NominaSp.P("@PeriodoId",SqlDbType.Int,periodoId));var p=d.Tables[0].Rows[0];
+        return new(d,await turnos.ParaNomina(DateOnly.FromDateTime((DateTime)p["Inicio"]),DateOnly.FromDateTime((DateTime)p["Fin"])));
+    }
+    [HttpGet,Permiso(AccionPermiso.Anular)]public async Task<IActionResult> Recalcular(int periodoId,[FromServices]Sigav.Services.TalentoHumano.TurnosService turnos)
+    {
+        if(!ModelState.IsValid)return BadRequest();
+        try{return PartialView("_Recalcular",await Alineacion(periodoId,turnos));}catch(ReglaNominaException){return NotFound();}
+    }
+    /// <summary>Reversa, prepara y calcula otra vez en una sola operación. Con soloReabrir deja la captura abierta.</summary>
+    [HttpPost,Permiso(AccionPermiso.Anular)]public async Task<IActionResult> Recalcular(int periodoId,byte[] version,string motivo,Guid solicitud,string? turnos,bool soloReabrir,[FromServices]Sigav.Services.TalentoHumano.TurnosService cuadro)
+    {
+        if(!ModelState.IsValid){TempData["Error"]="Escribe el motivo del recálculo.";return RedirectToAction(nameof(Index),new{periodoId});}
+        try
+        {
+            string? horas=null;
+            if(turnos!=null&&!soloReabrir)
+            {
+                var pendientes=(await Alineacion(periodoId,cuadro)).Turnos;
+                if(pendientes?.Huella!=turnos){TempData["Error"]="El cuadro de turnos cambió desde que abriste la ventana. Revisa las horas y vuelve a recalcular.";return RedirectToAction(nameof(Index),new{periodoId});}
+                horas=System.Text.Json.JsonSerializer.Serialize(pendientes.Filas);
+            }
+            var r=(await Sql.Ejecutar("usp_Nm_RecalcularPeriodo",NominaSp.P("@PeriodoId",SqlDbType.Int,periodoId),NominaSp.P("@Version",SqlDbType.Binary,version is {Length:8}?version:null,8),NominaSp.P("@Motivo",SqlDbType.NVarChar,motivo,1000),NominaSp.P("@Solicitud",SqlDbType.UniqueIdentifier,solicitud),NominaSp.P("@SoloReabrir",SqlDbType.Bit,soloReabrir),NominaSp.P("@Turnos",SqlDbType.NVarChar,horas,-1))).Tables.Cast<DataTable>().Last().Rows[0];
+            if(soloReabrir){TempData["Mensaje"]=$"{r["Codigo"]} quedó con la captura abierta. Corrige lo que falte, prepáralo y calcúlalo de nuevo.";return RedirectToAction(nameof(Index),new{periodoId});}
+            string M(object v)=>"$ "+((decimal)v).ToString("N0",CultureInfo.GetCultureInfo("es-CO"));var personas=(int)r["Personas"];
+            TempData["Mensaje"]=$"{r["Codigo"]} recalculado: neto {((decimal)r["Anterior"]==0?"":"de "+M(r["Anterior"])+" a ")}{M(r["Neto"])}. "+(personas==0?"Ningún pago cambió. ":personas==1?"Cambió el pago de una persona. ":$"Cambió el pago de {personas} personas. ")+"Revísalo y apruébalo.";
+            return RedirectToAction(nameof(Detalle),new{id=r["Id"]});
+        }
+        catch(ReglaNominaException ex){TempData["Error"]=ex.Message;}
+        catch(Exception ex)when(ErroresDatos.EsError(ex)){logger.LogError(ex,"Error recalculando la nómina.");TempData["Error"]="No fue posible recalcular. No se cambió nada: revisa los datos y vuelve a intentarlo.";}
+        return RedirectToAction(nameof(Index),new{periodoId});
+    }
+    [HttpGet]public async Task<IActionResult> Detalle(int id,[FromServices]Sigav.Services.TalentoHumano.TurnosService turnos)
+    {
+        try
+        {
+            var datos=await Sql.Ejecutar("usp_Nm_ConsultarProceso",NominaSp.P("@Vista",SqlDbType.NVarChar,"Detalle",30),NominaSp.P("@Id",SqlDbType.Int,id));var c=datos.Tables[0].Rows[0];
+            if((string)c["Estado"] is not("Reversada" or "Sustituida"))ViewData["Alineacion"]=await Alineacion((int)c["PeriodoId"],turnos);
+            if((string)c["Estado"] is not("Reversada" or "Sustituida"))ViewData["Contable"]=await Contable(null,null,null,id);
+            return View(new ProcesoSqlVista{Tipo="Detalle",Datos=datos});
+        }
         catch(ReglaNominaException){return NotFound();}
     }
     [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Calcular(int periodoId,byte[] version,Guid solicitud)=>Ejecutar(async()=>{
-        var r=await Sql.Ejecutar("usp_Nm_Liquidar",NominaSp.P("@PeriodoId",SqlDbType.Int,periodoId),NominaSp.P("@Version",SqlDbType.Binary,version is {Length:8}?version:null,8),NominaSp.P("@Solicitud",SqlDbType.UniqueIdentifier,solicitud),NominaSp.P("@EsPrueba",SqlDbType.Bit,true));return (int?)r.Tables[0].Rows[0]["Id"];});
+        var r=await Sql.Ejecutar("usp_Nm_Liquidar",NominaSp.P("@PeriodoId",SqlDbType.Int,periodoId),NominaSp.P("@Version",SqlDbType.Binary,version is {Length:8}?version:null,8),NominaSp.P("@Solicitud",SqlDbType.UniqueIdentifier,solicitud));return (int?)r.Tables[0].Rows[0]["Id"];});
     [HttpPost,Permiso(AccionPermiso.Aprobar)]public Task<IActionResult> Accion(int id,byte[] version,string operacion,string motivo,Guid solicitud)=>Aplicar(id,version,operacion,motivo,solicitud);
     [HttpPost,Permiso(AccionPermiso.Anular)]public Task<IActionResult> Reversar(int id,byte[] version,string motivo,Guid solicitud)=>Aplicar(id,version,"Reversar",motivo,solicitud);
     private Task<IActionResult> Aplicar(int id,byte[] version,string operacion,string motivo,Guid solicitud)=>Ejecutar(async()=>{

@@ -13,7 +13,7 @@ public static class CargaExistenciasInventario
  public static async Task<string> Ejecutar(SigavInventarioContext db,int usuarioId,string archivo,bool aplicar)
  {
   var destino=new SqlConnectionStringBuilder(db.Database.GetConnectionString());
-  if(!destino.InitialCatalog.Equals("SigavInventario",StringComparison.OrdinalIgnoreCase)||!new[]{"lpc:DESKTOP-1PSCFFQ","DESKTOP-1PSCFFQ"}.Contains(destino.DataSource,StringComparer.OrdinalIgnoreCase))throw new InvalidOperationException("La carga requiere la base local SigavInventario.");
+  if(!destino.InitialCatalog.Equals("SigavInventario",StringComparison.OrdinalIgnoreCase)||!new[]{"lpc:DESKTOP-1PSCFFQ","DESKTOP-1PSCFFQ","(localdb)\\SigavEnsayo"}.Contains(destino.DataSource,StringComparer.OrdinalIgnoreCase))throw new InvalidOperationException("La carga requiere la base local SigavInventario.");
   var info=new FileInfo(archivo);if(!info.Exists||info.Length>100_000_000)throw new InvalidOperationException("El archivo no existe o supera 100 MB.");
   var bytes=await File.ReadAllBytesAsync(info.FullName);using var documento=JsonDocument.Parse(bytes);
   var root=documento.RootElement;

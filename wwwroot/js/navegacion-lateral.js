@@ -3,7 +3,6 @@
   const sidebar = document.getElementById('sidebar');
   if (!sidebar) return;
   const root = document.documentElement;
-  const panel = document.getElementById('sidebarPanel');
   const workspace = document.querySelector('.app-workspace');
   const toggle = document.getElementById('sidebarToggle');
   const search = document.getElementById('moduleSearch');
@@ -18,13 +17,12 @@
   const read = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Preferencias opcionales. */ } };
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const panelButtons = [toggle, ...sidebar.querySelectorAll('[data-panel-toggle]')].filter(Boolean);
   let returnFocus, branchesBeforeSearch, restoring = true;
   function expanded(value) {
     root.dataset.sidebar = value ? 'expanded' : 'collapsed';
-    panel.inert = !value;
-    panelButtons.forEach(b => b.setAttribute('aria-expanded', String(value)));
-    toggle?.setAttribute('aria-label', value ? 'Contraer panel de funciones' : 'Expandir panel de funciones');
+    toggle?.setAttribute('aria-expanded', String(value));
+    toggle?.setAttribute('aria-label', value ? 'Contraer el menú a iconos' : 'Expandir el menú');
+    sidebar.classList.remove('is-peeking');
   }
   function closeMobile(restoreFocus = true) {
     document.body.classList.remove('sidebar-open');
@@ -40,18 +38,31 @@
   }
   function resize() {
     const focusWasInSidebar = sidebar.contains(document.activeElement);
-    toggle?.setAttribute('aria-controls', desktop.matches ? 'sidebarPanel' : 'sidebar');
+    toggle?.setAttribute('aria-controls', 'sidebar');
     closeMobile(false);
     if (desktop.matches) { sidebar.inert = false; expanded(read(stateKey, 'expanded') !== 'collapsed'); }
     else { expanded(true); sidebar.inert = true; toggle?.setAttribute('aria-expanded', 'false'); if (focusWasInSidebar) toggle?.focus(); }
   }
-  panelButtons.forEach(button => button.addEventListener('click', () => {
+  // Menú contraído: elegir un grupo lo muestra por encima del contenido, sin cambiar la preferencia.
+  const collapsed = () => desktop.matches && root.dataset.sidebar === 'collapsed' && !sidebar.classList.contains('is-peeking');
+  function endPeek(restoreFocus) {
+    if (!sidebar.classList.contains('is-peeking')) return;
+    sidebar.classList.remove('is-peeking'); if (restoreFocus) returnFocus?.focus();
+  }
+  sidebar.addEventListener('click', event => {
+    const summary = event.target.closest('.nav-group > summary');
+    if (!summary || !collapsed()) return;
+    event.preventDefault(); returnFocus = summary; sidebar.classList.add('is-peeking'); selectTab('functions');
+    restoring = true; summary.parentElement.open = true; requestAnimationFrame(() => { restoring = false; summary.scrollIntoView({ block: 'nearest' }); });
+  }, true);
+  document.addEventListener('pointerdown', event => { if (!sidebar.contains(event.target)) endPeek(false); });
+  sidebar.addEventListener('focusout', event => { if (event.relatedTarget && !sidebar.contains(event.relatedTarget)) endPeek(false); });
+  toggle?.addEventListener('click', () => {
     if (desktop.matches) {
       const value = root.dataset.sidebar === 'collapsed';
-      if (!value && panel.contains(document.activeElement)) sidebar.querySelector('.module-rail-tools [data-panel-toggle]').focus();
       expanded(value); write(stateKey, value ? 'expanded' : 'collapsed');
     } else if (document.body.classList.contains('sidebar-open')) closeMobile(); else openMobile();
-  }));
+  });
   sidebar.querySelector('.sidebar-close').addEventListener('click', () => closeMobile());
   document.querySelector('.sidebar-overlay').addEventListener('click', () => closeMobile());
   desktop.addEventListener('change', resize); resize();
@@ -64,11 +75,6 @@
       saved[group.dataset.node] = group.open;
       write(branchKey, JSON.stringify(saved));
     });
-  });
-  sidebar.querySelector('.sidebar-collapse-all').addEventListener('click', () => {
-    search.value = ''; filter();
-    groups.forEach(g => { g.open = g.classList.contains('has-current'); });
-    document.getElementById('navStatus').textContent = 'Categorías contraídas. La categoría de la página actual permanece abierta.';
   });
   function filter() {
     const term = normalize(search.value.trim());
@@ -119,9 +125,13 @@
     if (current?.getClientRects().length) { const a = current.getBoundingClientRect(), b = scroll.getBoundingClientRect(); if (a.top < b.top) scroll.scrollTop -= b.top - a.top + 12; else if (a.bottom > b.bottom) scroll.scrollTop += a.bottom - b.bottom + 12; }
     restoring = false;
   });
+  // Escape cierra primero el selector de módulos y, si ya está cerrado, el menú.
+  let selectorAbierto = false;
+  document.addEventListener('keydown', () => { selectorAbierto = !!sidebar.querySelector('.module-switch-menu.show'); }, true);
   document.addEventListener('keydown', event => {
     if (document.querySelector('dialog[open]')) return;
-    if (event.key === 'Escape' && !desktop.matches && document.body.classList.contains('sidebar-open')) closeMobile();
+    if (event.key === 'Escape' && !selectorAbierto) endPeek(true);
+    if (event.key === 'Escape' && !selectorAbierto && !desktop.matches && document.body.classList.contains('sidebar-open')) closeMobile();
     if (event.key === '/' && !event.ctrlKey && !event.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && !document.activeElement?.isContentEditable) {
       event.preventDefault(); if (desktop.matches) { expanded(true); write(stateKey, 'expanded'); } else if (!document.body.classList.contains('sidebar-open')) openMobile(); search.focus();
     }
@@ -132,5 +142,4 @@
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
   });
-  sidebar.querySelectorAll('.rail-link[title]').forEach(link => { if (window.bootstrap?.Tooltip) new bootstrap.Tooltip(link, { container: document.body, placement: 'right', trigger: 'hover focus', customClass: 'module-tooltip' }); });
 })();

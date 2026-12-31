@@ -30,7 +30,7 @@ public class InstitucionController(SigavSeguridadContext db, ILogger<Institucion
             if(ModelState.IsValid)
             {
                 db.Entry(actual).Property(i=>i.Version).OriginalValue=version;
-                actual.Nombre=x.Nombre.Trim();actual.Sigla=x.Sigla.Trim();actual.Lema=x.Lema;actual.Logo=x.Logo;
+                actual.Nombre=x.Nombre.Trim();actual.Sigla=x.Sigla.Trim();actual.Lema=string.IsNullOrWhiteSpace(x.Lema)?null:x.Lema.Trim();actual.Logo=x.Logo;
                 if(x.ArchivoLogo!=null)actual.Logo=await archivos.GuardarLogo(x.ArchivoLogo);
                 if(!string.IsNullOrEmpty(actual.Logo))await archivos.Logo(actual.Logo);
                 actual.CodigoPrestador=x.CodigoPrestador;actual.Nit=x.Nit;actual.Direccion=x.Direccion;actual.Telefono=x.Telefono;actual.Web=x.Web;actual.Email=x.Email;

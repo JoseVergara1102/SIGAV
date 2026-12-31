@@ -1,0 +1,5 @@
+@model ConsultaMesVista
+@{ViewData["Title"]="Comparativos y acumulados";var mes=Model.Mes.ToString("yyyy-MM");var d=Model.Datos;}
+<header class="page-heading nm-page-heading"><div><span class="eyebrow">NÓMINA · CONTROL</span><h1>Comparativos y acumulados</h1><p>Diferencias contra el mes anterior y acumulado del año hasta el mes elegido.</p></div></header><partial name="_Mensajes"/><partial name="_FiltroMes"/>
+@if(d.Tables.Count>4){
+@foreach(var (t,n) in new[]{("Por concepto",1),("Por colaborador: primero los cambios por revisar",2),("Acumulado del año",3)}){<section class="surface-card nm-data-card mb-4"><header class="nm-card-heading"><h2>@t</h2><a class="btn btn-sm btn-outline-primary" asp-action="Exportar" asp-route-empresaId="@Model.EmpresaId" asp-route-mes="@mes" asp-route-tabla="@n">Exportar CSV</a></header><partial name="_TablaDatos" model="d.Tables[n]"/></section>}}

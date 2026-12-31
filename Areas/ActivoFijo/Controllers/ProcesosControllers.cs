@@ -103,15 +103,49 @@ public class IncidenciasController(SigavSeguridadContext db,NavegacionService na
 [Modulo("af.sistemas.licencias")]
 public class LicenciasController(SigavSeguridadContext db,NavegacionService nav,ActivoFijoService af,TalentoHumanoService r,ILogger<LicenciasController> log):AfController(db,nav,af,r,log)
 {
- [HttpGet]public async Task<IActionResult> Index(){ViewBag.Uso=await Db.AfInstalaciones.Where(i=>!i.Retirada).GroupBy(i=>i.LicenciaId).Select(g=>new{Id=g.Key,Total=g.Count()}).ToDictionaryAsync(g=>g.Id,g=>g.Total);return View(await Db.AfLicencias.AsNoTracking().OrderBy(l=>l.Producto).Take(500).ToListAsync());}
- [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(){await Opciones();return View(new AfLicencia{Inicio=ActivoFijoService.Hoy,Cupos=1});}
- [HttpGet,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Editar(int id){var l=await Db.AfLicencias.AsNoTracking().SingleOrDefaultAsync(l=>l.Id==id);if(l==null)return NotFound();await Opciones();return View("Registrar",l);}
- [HttpPost,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Editar([Bind("Id,Producto,VersionProducto,Fabricante,Referencia,Tipo,Cupos,Inicio,Vence,ProveedorId,Observaciones")]AfLicencia x,string versionEntrada){if(ModelState.IsValid)try{await Af.GuardarLicencia(x,true,versionEntrada);TempData["Mensaje"]="Datos de licencia actualizados.";return RedirectToAction(nameof(Detalle),new{id=x.Id});}catch(Exception ex)when(Controlado(ex)){Error(ex);}await Opciones();return View("Registrar",x);}
- [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar([Bind("Producto,VersionProducto,Fabricante,Referencia,Tipo,Cupos,Inicio,Vence,ProveedorId,Observaciones")]AfLicencia x){if(ModelState.IsValid)try{await Af.GuardarLicencia(x);TempData["Mensaje"]="Licencia registrada.";return RedirectToAction(nameof(Index));}catch(Exception ex)when(Controlado(ex)){Error(ex);}await Opciones();return View(x);}
- [HttpGet]public async Task<IActionResult> Detalle(int id){var l=await Db.AfLicencias.AsNoTracking().SingleOrDefaultAsync(l=>l.Id==id);if(l==null)return NotFound();return View(new LicenciaDetalleAf{Licencia=l,Instalaciones=await Db.AfInstalaciones.AsNoTracking().Include(i=>i.Equipo).Where(i=>i.LicenciaId==id).OrderByDescending(i=>i.Id).ToListAsync()});}
+ [HttpGet]public async Task<IActionResult> Index(string? q,string? estado,int pagina=1)
+ {
+  q=string.IsNullOrWhiteSpace(q)?null:q.Trim();var hoy=ActivoFijoService.Hoy;var limite=hoy.AddDays(LicenciasAf.DiasAviso);
+  var todas=Db.AfLicencias.AsNoTracking();var vigentes=todas.Where(l=>l.Activa&&(l.Vence==null||l.Vence>=hoy));var vencidas=todas.Where(l=>l.Activa&&l.Vence<hoy);var proximas=todas.Where(l=>l.Activa&&l.Vence>=hoy&&l.Vence<=limite);
+  var uso=Db.AfInstalaciones.Where(i=>!i.Retirada);var llenas=vigentes.Where(l=>l.Cupos>0&&uso.Count(i=>i.LicenciaId==l.Id)>=l.Cupos);
+  ViewBag.Vigentes=await vigentes.CountAsync();ViewBag.Vencidas=await vencidas.CountAsync();ViewBag.Proximas=await proximas.CountAsync();ViewBag.Llenas=await llenas.CountAsync();
+  var consulta=estado switch{"vigentes"=>vigentes,"vencidas"=>vencidas,"proximas"=>proximas,"sin-cupos"=>llenas,"inactivas"=>todas.Where(l=>!l.Activa),_=>todas};
+  if(q!=null)consulta=consulta.Where(l=>l.Producto.Contains(q)||l.Referencia.Contains(q)||l.Fabricante!=null&&l.Fabricante.Contains(q)||l.VersionProducto!=null&&l.VersionProducto.Contains(q)||l.Proveedor!=null&&l.Proveedor.Nombre.Contains(q)||uso.Any(i=>i.LicenciaId==l.Id&&(i.Equipo.Codigo.Contains(q)||i.Equipo.Nombre.Contains(q))));
+  var total=await consulta.CountAsync();pagina=Math.Clamp(pagina,1,Math.Max(1,(total+14)/15));
+  // Primero lo que exige atención: activas por fecha de vencimiento, luego las que no vencen y las inactivas.
+  var filas=await consulta.Include(l=>l.Proveedor).OrderByDescending(l=>l.Activa).ThenBy(l=>l.Vence==null).ThenBy(l=>l.Vence).ThenBy(l=>l.Producto).ThenBy(l=>l.Id).Skip((pagina-1)*15).Take(15).ToListAsync();
+  var ids=filas.Select(l=>l.Id).ToList();ViewBag.Uso=await uso.Where(i=>ids.Contains(i.LicenciaId)).GroupBy(i=>i.LicenciaId).Select(g=>new{Id=g.Key,Total=g.Count()}).ToDictionaryAsync(g=>g.Id,g=>g.Total);
+  ViewBag.Q=q;ViewBag.Estado=estado;ViewBag.Total=total;ViewBag.Pagina=pagina;return View(filas);
+ }
+ private async Task OpcionesLicencia()
+ {
+  await Opciones();ViewBag.Productos=await Db.AfLicencias.Select(l=>l.Producto).Distinct().OrderBy(p=>p).ToListAsync();ViewBag.Fabricantes=await Db.AfLicencias.Where(l=>l.Fabricante!=null).Select(l=>l.Fabricante!).Distinct().OrderBy(f=>f).ToListAsync();
+ }
+ [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(){await OpcionesLicencia();return View(new AfLicencia{Inicio=ActivoFijoService.Hoy,Cupos=1});}
+ [HttpGet,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Editar(int id){var l=await Db.AfLicencias.AsNoTracking().SingleOrDefaultAsync(l=>l.Id==id);if(l==null)return NotFound();await OpcionesLicencia();return View("Registrar",l);}
+ [HttpPost,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Editar([Bind("Id,Producto,VersionProducto,Fabricante,Referencia,Tipo,Cupos,Inicio,Vence,ProveedorId,Observaciones")]AfLicencia x,string versionEntrada){if(ModelState.IsValid)try{await Af.GuardarLicencia(x,true,versionEntrada);TempData["Mensaje"]="Datos de licencia actualizados.";return RedirectToAction(nameof(Detalle),new{id=x.Id});}catch(Exception ex)when(Controlado(ex)){Error(ex);}await OpcionesLicencia();return View("Registrar",x);}
+ [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar([Bind("Producto,VersionProducto,Fabricante,Referencia,Tipo,Cupos,Inicio,Vence,ProveedorId,Observaciones")]AfLicencia x){if(ModelState.IsValid)try{await Af.GuardarLicencia(x);TempData["Mensaje"]="Licencia registrada. Ahora puedes asignarla a los equipos.";var nueva=await Db.AfLicencias.Where(l=>l.Producto==x.Producto.Trim()&&l.Referencia==x.Referencia.Trim()).Select(l=>l.Id).SingleAsync();return RedirectToAction(nameof(Detalle),new{id=nueva});}catch(Exception ex)when(Controlado(ex)){Error(ex);}await OpcionesLicencia();return View(x);}
+ [HttpGet]public async Task<IActionResult> Detalle(int id,string? q=null,int pagina=1)
+ {
+  var l=await Db.AfLicencias.AsNoTracking().Include(l=>l.Proveedor).SingleOrDefaultAsync(l=>l.Id==id);if(l==null)return NotFound();
+  var m=new LicenciaDetalleAf{Licencia=l,Instalaciones=await Db.AfInstalaciones.AsNoTracking().Include(i=>i.Equipo).ThenInclude(e=>e.Ubicacion).Where(i=>i.LicenciaId==id).OrderBy(i=>i.Equipo.Codigo).ThenByDescending(i=>i.Id).ToListAsync(),Q=string.IsNullOrWhiteSpace(q)?null:q.Trim()};
+  if(m.Asignable&&await Nav.PuedeAsync("af.sistemas.licencias",AccionPermiso.Editar))
+  {
+   var libres=Af.Equipos().AsNoTracking().Where(e=>e.Activo&&e.Estado!=EstadoEquipo.Baja&&!Db.AfInstalaciones.Any(i=>i.EquipoId==e.Id&&i.LicenciaId==id&&!i.Retirada));
+   if(m.Q!=null)libres=libres.Where(e=>e.Codigo.Contains(m.Q)||e.Nombre.Contains(m.Q)||e.Serie!=null&&e.Serie.Contains(m.Q)||e.Hostname!=null&&e.Hostname.Contains(m.Q)||e.Ubicacion.Nombre.Contains(m.Q));
+   m.TotalEquipos=await libres.CountAsync();m.Pagina=Math.Clamp(pagina,1,Math.Max(1,(m.TotalEquipos+14)/15));m.Equipos=await libres.Include(e=>e.Ubicacion).OrderBy(e=>e.Codigo).Skip((m.Pagina-1)*15).Take(15).ToListAsync();
+  }
+  return View(m);
+ }
+ [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Asignar(int licenciaId,int[] equipos,string? versionInstalada)=>Ejecutar(()=>Af.Instalar(licenciaId,equipos,versionInstalada),equipos.Length==1?"Licencia asignada a 1 equipo.":$"Licencia asignada a {equipos.Length} equipos.",nameof(Detalle),new{id=licenciaId});
+ [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Renovar(int id,string version,DateOnly? vence,string? nota)=>Ejecutar(()=>Af.RenovarLicencia(id,version,vence,nota),"Licencia renovada. Las instalaciones se conservan.",nameof(Detalle),new{id});
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Instalar(int licenciaId,int equipoId,string? versionInstalada)=>Ejecutar(()=>Af.Instalar(licenciaId,equipoId,versionInstalada),"Instalación registrada.",nameof(Detalle),new{id=licenciaId});
- [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Retirar(int id,string version)=>Ejecutar(async()=>{var i=await Db.AfInstalaciones.SingleOrDefaultAsync(i=>i.Id==id&&!i.Retirada)??throw new ReglaThException("Instalación no encontrada.");Af.Version(i,version);i.Retirada=true;i.FechaRetiro=ActivoFijoService.Hoy;await Db.SaveChangesAsync();},"Instalación retirada; cupo liberado.");
- [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Estado(int id,string version,bool activa)=>Ejecutar(async()=>{var l=await Db.AfLicencias.SingleOrDefaultAsync(l=>l.Id==id)??throw new ReglaThException("Licencia no encontrada.");Af.Version(l,version);l.Activa=activa;await Db.SaveChangesAsync();},"Estado actualizado.");
+ [HttpPost,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Retirar(int id,string version)
+ {
+  var licencia=await Db.AfInstalaciones.Where(i=>i.Id==id).Select(i=>(int?)i.LicenciaId).SingleOrDefaultAsync();if(licencia==null)return NotFound();
+  return await Ejecutar(async()=>{var i=await Db.AfInstalaciones.SingleOrDefaultAsync(i=>i.Id==id&&!i.Retirada)??throw new ReglaThException("La instalación ya estaba retirada.");Af.Version(i,version);i.Retirada=true;i.FechaRetiro=ActivoFijoService.Hoy;await Db.SaveChangesAsync();},"Instalación retirada; cupo liberado.",nameof(Detalle),new{id=licencia});
+ }
+ [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Estado(int id,string version,bool activa)=>Ejecutar(async()=>{var l=await Db.AfLicencias.SingleOrDefaultAsync(l=>l.Id==id)??throw new ReglaThException("Licencia no encontrada.");Af.Version(l,version);l.Activa=activa;await Db.SaveChangesAsync();},"Estado actualizado.",nameof(Detalle),new{id});
 }
 [Modulo("af.sistemas.conteos")]
 public class InventariosController(SigavSeguridadContext db,NavegacionService nav,ActivoFijoService af,TalentoHumanoService r,ILogger<InventariosController> log):AfController(db,nav,af,r,log)

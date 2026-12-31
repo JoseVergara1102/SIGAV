@@ -26,7 +26,7 @@ BEGIN
  ELSE UPDATE dbo.IvRangoAmbiental SET BodegaId=@BodegaId,Punto=@Punto,TemperaturaMin=@TemperaturaMin,TemperaturaMax=@TemperaturaMax,HumedadMin=@HumedadMin,HumedadMax=@HumedadMax,Activo=@Activo WHERE Id=@Id;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'RangoAmbiental',@Id,@Accion,(SELECT * FROM dbo.IvRangoAmbiental WHERE Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Iv_LecturaAmbiental @UsuarioId int,@Accion nvarchar(20)=N'Registrar',@Id int=0,@RangoId int=NULL,@Fecha datetimeoffset=NULL,@Temperatura decimal(9,4)=NULL,@Humedad decimal(9,4)=NULL,@Equipo nvarchar(80)=NULL,@Observacion nvarchar(500)=NULL,@Solicitud uniqueidentifier=NULL,@Version binary(8)=NULL,@Gestion nvarchar(500)=NULL
@@ -63,7 +63,7 @@ BEGIN
  END;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'LecturaAmbiental',@Id,@Accion,(SELECT * FROM dbo.IvLecturaAmbiental WHERE Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER VIEW dbo.vw_Iv_Alertas

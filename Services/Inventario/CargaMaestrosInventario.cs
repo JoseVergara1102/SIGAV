@@ -13,7 +13,7 @@ public static class CargaMaestrosInventario
  public static async Task<string> Ejecutar(SigavInventarioContext db,int usuarioId,string archivo,bool aplicar,Guid lote)
  {
   var destino=new SqlConnectionStringBuilder(db.Database.GetConnectionString());
-  if(!destino.InitialCatalog.Equals("SigavInventario",StringComparison.OrdinalIgnoreCase)||!new[]{"lpc:DESKTOP-1PSCFFQ","DESKTOP-1PSCFFQ"}.Contains(destino.DataSource,StringComparer.OrdinalIgnoreCase))throw new InvalidOperationException("La carga solo puede ejecutarse en la conexión local de Inventario.");
+  if(!destino.InitialCatalog.Equals("SigavInventario",StringComparison.OrdinalIgnoreCase)||!new[]{"lpc:DESKTOP-1PSCFFQ","DESKTOP-1PSCFFQ","(localdb)\\SigavEnsayo"}.Contains(destino.DataSource,StringComparer.OrdinalIgnoreCase))throw new InvalidOperationException("La carga solo puede ejecutarse en la conexión local de Inventario.");
   var info=new FileInfo(archivo);if(!info.Exists||info.Length>50_000_000)throw new InvalidOperationException("El paquete no existe o supera el tamaño admitido.");
   var text=await File.ReadAllTextAsync(archivo);using var json=JsonDocument.Parse(text);var root=json.RootElement;
   if(root.GetProperty("Formato").GetInt32()!=1||root.GetProperty("Origen").GetString()!="CATALOGO_OPERATIVO")throw new InvalidOperationException("El formato del paquete no está permitido.");

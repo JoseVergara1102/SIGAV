@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Sigav.Data;
 
-var root=Path.GetFullPath(args.FirstOrDefault()??".");if(args.Contains("--servidor")){await HostInterfaz.Ejecutar(root);return;}var builder=WebApplication.CreateBuilder(new WebApplicationOptions{ContentRootPath=root,EnvironmentName="Development"});builder.Logging.ClearProviders();builder.Services.AddSeguridadSigav(builder.Configuration);await using var app=builder.Build();await using var scope=app.Services.CreateAsyncScope();var db=scope.ServiceProvider.GetRequiredService<SigavInventarioContext>();var cs=db.Database.GetConnectionString()!;var destination=new SqlConnectionStringBuilder(cs);if(destination.InitialCatalog!="SigavInventario"||!new[]{"lpc:DESKTOP-1PSCFFQ","DESKTOP-1PSCFFQ"}.Contains(destination.DataSource))throw new Exception("Las pruebas requieren la base local independiente.");
+var root=Path.GetFullPath(args.FirstOrDefault()??".");if(args.Contains("--servidor")){await HostInterfaz.Ejecutar(root);return;}var builder=WebApplication.CreateBuilder(new WebApplicationOptions{ContentRootPath=root,EnvironmentName="Development"});builder.Logging.ClearProviders();foreach(var b in new[]{"Seguridad","Inventario","Contabilidad"})builder.Configuration[$"ConnectionStrings:Sigav{b}Context"]=$"Server=(localdb)\\SigavEnsayo;Database=Sigav{b};Trusted_Connection=True;TrustServerCertificate=True";builder.Services.AddSeguridadSigav(builder.Configuration);await using var app=builder.Build();await using var scope=app.Services.CreateAsyncScope();var db=scope.ServiceProvider.GetRequiredService<SigavInventarioContext>();var cs=db.Database.GetConnectionString()!;var destination=new SqlConnectionStringBuilder(cs);if(destination.InitialCatalog!="SigavInventario"||!destination.DataSource.EndsWith("SigavEnsayo"))throw new Exception("Las pruebas requieren la copia aislada SigavEnsayo.");
 if(args.Contains("--estado")){await EstadoInventario.Ejecutar(cs);return;}
 int passed=0;
 async Task Test(string nombre,Func<Escenario,Task> accion){await using var s=await Escenario.Crear(cs);await accion(s);await s.Limpiar();Console.WriteLine("OK: "+nombre);passed++;}
@@ -64,6 +64,7 @@ await Test("Carga deja pendiente una unidad sin correspondencia",async s=>{var t
 foreach(var prueba in SeguimientoPruebas.Casos())await Test(prueba.Nombre,prueba.Ejecutar);
 foreach(var prueba in PrestamosPruebas.Casos())await Test(prueba.Nombre,prueba.Ejecutar);
 foreach(var prueba in AbastecimientoPruebas.Casos())await Test(prueba.Nombre,prueba.Ejecutar);
+foreach(var prueba in ComprasPruebas.Casos())await Test(prueba.Nombre,prueba.Ejecutar);
 Console.WriteLine($"RESULTADO: {passed} escenarios aprobados. Todos los registros sintéticos se revirtieron.");
 static void Check(bool ok,string mensaje){if(!ok)throw new Exception(mensaje);}
 

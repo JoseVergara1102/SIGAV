@@ -5,6 +5,6 @@ const carpeta=path.resolve('artifacts/contabilidad-interfaz');fs.mkdirSync(carpe
  try{
   let disponible=false;for(let n=0;n<100;n++){try{const r=await fetch('http://127.0.0.1:9240/json/list');if(r.ok&&fs.existsSync(path.join(carpeta,'sesion.json'))){disponible=true;break;}}catch{}await pausa(100);}
   if(!disponible)throw Error('Inicia primero ContabilidadTests con --interfaz.');
-  const prueba=spawn(process.execPath,[path.resolve('Tests/Contabilidad/Interfaz.cjs')],{windowsHide:true,stdio:'inherit'});process.exitCode=await new Promise((r,j)=>{prueba.once('error',j);prueba.once('exit',code=>r(code??1));});
+  const prueba=spawn(process.execPath,[path.resolve('Tests/Contabilidad/'+(process.argv.includes('--radian-eventos')?'InterfazRadianEventos':process.argv.includes('--radian')?'InterfazRadian':process.argv.includes('--pagos')?'InterfazPagos':process.argv.includes('--nomina')?'InterfazNomina':'Interfaz')+'.cjs')],{windowsHide:true,stdio:'inherit'});process.exitCode=await new Promise((r,j)=>{prueba.once('error',j);prueba.once('exit',code=>r(code??1));});
  }finally{chrome.kill();fs.writeFileSync(path.join(carpeta,'detener'),'fin');}
 })().catch(e=>{console.error(e);process.exitCode=1;});

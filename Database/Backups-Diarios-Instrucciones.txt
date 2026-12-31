@@ -24,3 +24,11 @@ Las altas y cambios quedan en NavAuditoria, incluyendo antes/después.
 
 Los listados del proyecto presentan páginas de 15. Las búsquedas del servidor,
 las exportaciones y los reportes conservan su alcance completo.
+
+Copias programadas y subida al NAS
+Cada origen guarda los días de la semana y la hora en que corre su copia. Los
+orígenes existentes quedan en todos los días y sin hora hasta que se configuren.
+El control diario muestra las copias que ya debieron correr y guarda todas las
+marcadas en una sola transacción. Una copia generada que no está en el NAS queda
+pendiente, sin importar la fecha, hasta usar Marcar subida al NAS.
+Los registros anteriores en NAS conservan vacía su fecha de subida.

@@ -41,5 +41,9 @@ public class HomeController(NavegacionService nav,ILogger<HomeController> logger
     }
     public IActionResult Privacy() => RedirectToAction(nameof(Index));
     [AllowAnonymous,ResponseCache(Duration=0,Location=ResponseCacheLocation.None,NoStore=true)]
-    public IActionResult Error() => View(new ErrorViewModel { RequestId=Activity.Current?.Id??HttpContext.TraceIdentifier });
+    public IActionResult Error()
+    {
+        var fallo=HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerPathFeature>();
+        return View(new ErrorViewModel { RequestId=Activity.Current?.Id??HttpContext.TraceIdentifier,Ruta=fallo!=null&&HttpMethods.IsGet(Request.Method)?Request.PathBase+fallo.Path+Request.QueryString:null });
+    }
 }

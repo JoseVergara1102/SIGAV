@@ -33,7 +33,7 @@ BEGIN
  ELSE UPDATE dbo.IvNivelBodega SET BodegaId=@BodegaId,ArticuloId=@ArticuloId,Minimo=@Minimo,Maximo=@Maximo,Activo=@Activo WHERE Id=@Id;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'NivelBodega',@Id,@Accion,(SELECT n.* FROM dbo.IvNivelBodega n WHERE n.Id=@Id FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT @Id Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Iv_Periodo @UsuarioId int,@Periodo date,@Cerrar bit,@Motivo nvarchar(500),@Version binary(8)=NULL
@@ -60,7 +60,7 @@ BEGIN
   SELECT @Periodo,s.Id,x.SaldoCantidad,x.SaldoValor,x.Id FROM dbo.IvSaldo s CROSS APPLY(SELECT TOP(1) m.Id,m.SaldoCantidad,m.SaldoValor FROM dbo.IvMovimiento m JOIN dbo.IvDocumento d ON d.Id=m.DocumentoId WHERE m.SaldoId=s.Id AND d.Fecha<=@Fin ORDER BY m.Id DESC)x;
  INSERT dbo.IvAuditoria(UsuarioId,Entidad,RegistroId,Operacion,Detalle) VALUES(@UsuarioId,N'Periodo',YEAR(@Periodo)*100+MONTH(@Periodo),CASE WHEN @Cerrar=1 THEN N'Cerrar' ELSE N'Reabrir' END,(SELECT p.*,(SELECT COUNT(*) FROM dbo.IvCierreSaldo WHERE Periodo=@Periodo) Saldos,(SELECT SUM(Valor) FROM dbo.IvCierreSaldo WHERE Periodo=@Periodo) Valor FROM dbo.IvPeriodo p WHERE p.Periodo=@Periodo FOR JSON PATH,WITHOUT_ARRAY_WRAPPER));
  COMMIT;SELECT YEAR(@Periodo)*100+MONTH(@Periodo) Id;
- END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
+ END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;EXEC dbo.usp_Iv_RegistrarError @UsuarioId;THROW;END CATCH;
 END;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Iv_Planificacion @UsuarioId int,@Vista nvarchar(20),@Q nvarchar(150)=NULL,@BodegaId int=NULL,@Id int=NULL,@Anio int=NULL,@Pagina int=1

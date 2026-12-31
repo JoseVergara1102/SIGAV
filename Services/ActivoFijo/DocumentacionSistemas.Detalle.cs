@@ -107,9 +107,9 @@ public static partial class DocumentacionSistemas
  "Revisa título, columnas, totales y notas del documento generado. Comprueba que el alcance y filtros coincidan con lo que vas a compartir. Puedes cambiar el reporte y descargar nuevamente sin reingresar.",
  "No compares directamente inventario detallado con cantidades vigentes sin revisar bajas y desactivados. La depreciación es una referencia basada en fechas y valores registrados; no implica capitalización, aprobación contable ni generación de comprobantes."),
  "backups"=>new(
- "Configura cada origen real de respaldo y sus destinos. Define qué evidencia usará el responsable para confirmar ejecución, existencia de copia, verificación y prueba de restauración.",
+ "Configura cada copia programada con los días y la hora en que corre, y sus destinos. Define qué evidencia usará el responsable para confirmar ejecución, existencia de copia, verificación y prueba de restauración.",
  "Realizada y existe copia responden preguntas distintas. Destinos NAS, nube, equipo y servidor local describen dónde hay respaldo. Verificación revisa lo indicado en el control; prueba documenta una prueba efectuada con fecha y resultado. Retención no significa eliminación ejecutada.",
- "La tarea automática puede indicar ejecución, pero el archivo no estar en el NAS. Registra ambas condiciones según lo verificado. Si haces una prueba de restauración, documenta cuándo y qué resultado obtuviste.",
+ "La tarea automática puede haber generado la copia sin que el archivo esté en el NAS: regístrala como Generada, falta subirla y márcala cuando la subas. Si haces una prueba de restauración, documenta cuándo y qué resultado obtuviste.",
  "Consulta origen y fecha del control, rutas y destinos, observaciones y resultados. Conserva evidencia institucional para respaldar una declaración de copia verificada.",
  "No marques restauración exitosa por la sola existencia de un archivo. SIGAV no ejecuta el backup desde este registro. No documentes una eliminación como completada si solamente estaba programada."),
  "gestion"=>new(
@@ -118,6 +118,18 @@ public static partial class DocumentacionSistemas
  "Programa una inducción de seguridad, inicia cuando comienza la preparación, agrega avances y adjunta evidencia de ejecución. Finaliza con resultado real para que el informe mensual no confunda planeación con cumplimiento.",
  "Revisa la agenda del período, compromisos vencidos, historial, resultado y archivos. Confirma que informe mensual y plan anual describan el período y proceso seleccionados.",
  "No finalices actividades sin resultado ni evidencia requerida. Los registros finalizados o anulados tienen restricciones de edición. Un seguimiento escrito no demuestra que se haya enviado una comunicación por correo o ejecutado una tarea externa."),
+ "indicadores"=>new(
+ "Reúne las cantidades del mes con su soporte: equipos programados y atendidos, usuarios creados y desactivados frente a lo notificado por Talento Humano, y tickets recibidos, resueltos y sus días de respuesta.",
+ "Cada indicador divide una cantidad entre otra. En los de porcentaje, cumplir es llegar a la meta o superarla; en el tiempo de espera, cumplir es no pasar de la meta. La ficha guarda objetivo, meta, fuente e interesados.",
+ "En un mes ingresaron 6 personas que necesitaban usuario y se crearon 5: el resultado es 83,3 % y no cumple una meta de 100 %. El análisis explica el caso pendiente y el plan indica quién lo resuelve y para cuándo.",
+ "Compara las cantidades con sus soportes, revisa que cada incumplimiento tenga análisis y abre la vista de impresión antes de presentar el mes.",
+ "No escribas el porcentaje en lugar de las cantidades. No cambies la meta para que un mes cumpla: los meses guardados conservan la suya. Presentar no significa que Dirección de Proyectos ya lo recibió."),
+ "formatos"=>new(
+ "Ten a la mano los datos del equipo, la persona o el servicio y confirma cuál formato corresponde. Varios comparten código, por eso cada uno muestra también su nombre.",
+ "Cada formato conserva las secciones del documento institucional. El registro guarda responsable, fechas, contenido, soportes y seguimiento; la impresión usa los datos vigentes de la empresa.",
+ "Al entregar un portátil se diligencia el acta con equipo, serie y estado, se imprime, firman quien entrega y quien recibe, y el archivo firmado se adjunta al mismo registro.",
+ "Revisa la vista de impresión, las filas de las tablas y que el soporte adjunto corresponda al registro. Consulta después el formato en Registros.",
+ "No uses el acta en lugar de Asignaciones y traslados cuando el equipo ya está inventariado. No adjuntes documentos con contraseñas ni datos de otras personas."),
  "bajas"=>new(
  "Reúne diagnóstico, soporte de daño o evaluación técnica, identificación del activo y motivo de retiro. Verifica garantías y alternativas institucionales antes de solicitar la decisión.",
  "La solicitud registra la necesidad; aprobar o rechazar es una decisión de un usuario autorizado. Disposición y saneamiento de datos deben reflejar acciones y referencias documentadas del retiro.",

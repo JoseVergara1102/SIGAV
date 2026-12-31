@@ -17,6 +17,7 @@ public class ThVacacion : IRegistroTh
  public DateTimeOffset Fecha {get;set;} [Timestamp] public byte[] Version {get;set;}=[];
  string IRegistroTh.ReferenciaAuditoria=>$"vacaciones:{EmpleadoId}:{Inicio:yyyyMMdd}";
 }
+public enum FrecuenciaDescuento{[Display(Name="En cada nómina")]CadaNomina,[Display(Name="Una vez al mes, en la última nómina")]Mensual}
 public class ThPrestamo : IRegistroTh
 {
  public int Id {get;set;} [Range(1,int.MaxValue)] public int EmpleadoId {get;set;} public ThEmpleado Empleado {get;set;}=null!;
@@ -27,6 +28,10 @@ public class ThPrestamo : IRegistroTh
  [Range(1,600)] public int Cuotas {get;set;}
  [Range(typeof(decimal),"0.01","999999999999",ParseLimitsInInvariantCulture=true)] public decimal ValorCuota {get;set;}
  [DataType(DataType.Date)] public DateOnly InicioDescuento {get;set;}
+ /// <summary>En qué nóminas se descuenta la cuota.</summary>
+ public FrecuenciaDescuento Frecuencia {get;set;}
+ /// <summary>Concepto de Nómina con el que se descuenta. Vacío: lo elige el sistema según la entidad.</summary>
+ public int? ConceptoId {get;set;}
  [StringLength(1000)] public string? Observaciones {get;set;}
  public EstadoNovedad Estado {get;set;}=EstadoNovedad.Pendiente;
  public int RegistradoPorId {get;set;} public Usuario RegistradoPor {get;set;}=null!;
@@ -44,6 +49,8 @@ public class ThAbonoPrestamo : IRegistroTh
  [Required,StringLength(80)] public string Referencia {get;set;}="";
  [StringLength(500)] public string? Observacion {get;set;}
  public int RegistradoPorId {get;set;} public Usuario RegistradoPor {get;set;}=null!;
+ /// <summary>Lo descontó o registró Nómina; se corrige allá.</summary>
+ public bool DeNomina {get;set;}
  public bool Anulado {get;set;} [Timestamp] public byte[] Version {get;set;}=[];
  string IRegistroTh.ReferenciaAuditoria=>$"abono:{PrestamoId}:{Referencia}";
 }

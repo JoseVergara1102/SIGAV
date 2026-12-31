@@ -1,0 +1,74 @@
+{
+ "planeacion": {
+  "Longitud": 301056,
+  "Sha256": "3D0D490AF94192733027A3E080C673895815680100785FB3F10EA6A2F0521D57",
+  "Archivo": "planeacion.doc",
+  "NombreOriginal": "GH-P-01 Planeacion del Talento Humano.doc"
+ },
+ "seleccion": {
+  "Longitud": 328192,
+  "Sha256": "B1FD62348DB4F17FB1B5AA95CF8E60C2D7007DF7C11C55B033136C3F3C4BF3AA",
+  "Archivo": "seleccion.doc",
+  "NombreOriginal": "GH-P-02 Selección y contratación de personal.doc"
+ },
+ "induccion": {
+  "Longitud": 305152,
+  "Sha256": "87890F8EF8BCE659AAC098FFAD2F9C976CA2AED8139BA5C6473EADC858BD3CE1",
+  "Archivo": "induccion.doc",
+  "NombreOriginal": "GH-P-03 Inducción y reinducción de personal.doc"
+ },
+ "capacitacion": {
+  "Longitud": 305152,
+  "Sha256": "40BDEA7C782B19874ADDCAE55C8B722BEEC8FAE7BB0698175DA260D096CE1E99",
+  "Archivo": "capacitacion.doc",
+  "NombreOriginal": "GH-P-04 Capacitacion del personal.doc"
+ },
+ "nomina": {
+  "Longitud": 309248,
+  "Sha256": "DA790216998A075312BD55671D7B417BE2D5FA37D10145D623961C1A2AFA6C44",
+  "Archivo": "nomina.doc",
+  "NombreOriginal": "GH-P-05 Liquidación de nomina y prestaciones.doc"
+ },
+ "entrenamiento": {
+  "Longitud": 288768,
+  "Sha256": "12165E884057B50A94E6CF64A8268011E0557F68DD8BFA33D8869F107D4184D9",
+  "Archivo": "entrenamiento.doc",
+  "NombreOriginal": "GH-P-06 Supervision de personal en entrenamiento.doc"
+ },
+ "egreso": {
+  "Longitud": 284672,
+  "Sha256": "F02E2FAB2D4B9F093F771C9D40CEF9D494057346A162016D1878A5913F223D40",
+  "Archivo": "egreso.doc",
+  "NombreOriginal": "GH-P-07 Egreso de personal.doc"
+ },
+ "evaluacion-desempeno": {
+  "Longitud": 286208,
+  "Sha256": "8E4615CA5F463735972EBF70AEB0262B712ECFAE26EEA26575F7F29C5D238B14",
+  "Archivo": "evaluacion-desempeno.doc",
+  "NombreOriginal": "GH-P-08 Evaluacion de desempeño.doc"
+ },
+ "disciplinarios": {
+  "Longitud": 288256,
+  "Sha256": "DBF7FE66FBC2BC1A896F5D0D07C96C97FF4B46F3D37C9F2A28B24269AB9BFF7A",
+  "Archivo": "disciplinarios.doc",
+  "NombreOriginal": "GH-P-09 Procesos disciplinarios.doc"
+ },
+ "analisis-mejora": {
+  "Longitud": 287232,
+  "Sha256": "D9570B5AE7283C7E258C5EEFC5E750B83A3AD0CA1AD8F2B60638AF53D9C78BBE",
+  "Archivo": "analisis-mejora.doc",
+  "NombreOriginal": "GH-P-10 Analisis y mejora.doc"
+ },
+ "docencia-servicio": {
+  "Longitud": 138768,
+  "Sha256": "453B79D21E3D4BC361801958D7273995BF846588A0E2E4317CF88FE38E7728E4",
+  "Archivo": "docencia-servicio.docx",
+  "NombreOriginal": "Manual de practicas docencia - servicio.docx"
+ },
+ "verificacion-titulos": {
+  "Longitud": 498176,
+  "Sha256": "E0451245594B0E9F87017EF38B77BD0A0A4E9CB057FBA28ADCD93C519CD85F22",
+  "Archivo": "verificacion-titulos.doc",
+  "NombreOriginal": "Procedimiento de Verificacion de titulos.doc"
+ }
+}
