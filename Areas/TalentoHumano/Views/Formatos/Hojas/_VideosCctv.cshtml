@@ -1,0 +1,20 @@
+@model HojaFormato
+@using Microsoft.AspNetCore.Html
+@functions{IHtmlContent Linea(string clave,int ancho)=>new HtmlContentBuilder().AppendHtml($"<span class=\"hf-linea\" style=\"{(Model.Editar?"":"min-")}width:{ancho}pt\">").AppendHtml(Model.C(clave)).AppendHtml("</span>");
+ IHtmlContent Fecha(string clave)=>Model.Editar?Linea(clave,95):new HtmlContentBuilder().AppendHtml(string.Join(" / ",Enumerable.Range(0,3).Select(n=>$"<span class=\"hf-linea\" style=\"min-width:{(n<2?18:36)}pt;text-align:center\">{Model.Parte(clave,n)}</span>")));}
+<div class="hoja hf-carta">
+ <svg class="hf-agua" viewBox="0 0 612 792" aria-hidden="true"><text x="306" y="446" text-anchor="middle" textLength="540" lengthAdjust="spacingAndGlyphs" transform="rotate(-45 306 411)">CONFIDENCIAL</text></svg>
+ <partial name="~/Areas/TalentoHumano/Views/Formatos/Hojas/_CabezaCarta.cshtml" model='new[]{"SOLICITUD DE VISUALIZACIÓN DE VIDEOS DE CCTV","1","GI-FOR-06"}'/>
+ <div class="hf-cuerpo hf-videos" style="font:12pt/13.8pt 'Times New Roman',serif;top:112pt">
+  <h4>1. DATOS DEL SOLICITANTE</h4>
+  <ul class="amplia"><li><b>Nombre completo:</b> @Linea("persona",264)</li><li><b>Cargo / Área / Particular:</b> @Linea("cargo",234)</li><li><b>Número de identificación:</b> @if(Model.Editar){@Linea("tipo-documento",70)@Linea("documento",110)}else{<span class="hf-linea" style="min-width:114pt">@Model.V("tipo-documento") @Model.C("documento")</span>}</li><li><b>Teléfono:</b> @Linea("telefono",132)</li></ul>
+  <hr style="margin:24pt 0 19pt"/>
+  <h4>2. DETALLES DE LA SOLICITUD</h4>
+  <ul><li><b>Fecha del incidente:</b> @Fecha("incidente")</li><li><b>Hora aproximada:</b> @Linea("hora",114)</li><li><b>Lugar / cámara solicitada:</b> @Linea("lugar",222)</li><li><b>Descripción del motivo de la solicitud:</b></li></ul>
+  <div class="hf-renglones" style="--alto:20.7pt;min-height:124.2pt;margin:6pt 4pt 0 36pt">@Model.Rayas()@Model.C("motivo")</div>
+  <hr style="margin:30pt 0 16pt 36pt"/>
+  <ul style="padding-right:18pt"><li><b>&nbsp;3. EVALUACIÓN Y RESPUESTA DE LA SOLICITUD (uso exclusivo del área de seguridad)</b></li></ul>
+  <ul style="margin-top:14pt"><li>@Model.Marca("decision","Aprobada","hf-cuadro") Aprobada</li><li>@Model.Marca("decision","Rechazada","hf-cuadro") Rechazada</li></ul>
+  <div class="hf-respuesta"><p><b>Nombre y firma del responsable:</b> @Linea("responde",126)</p><p><b>Cargo:</b> @Linea("responde-cargo",120)</p><p><b>Fecha de respuesta:</b> @Fecha("respuesta")</p></div>
+ </div>
+</div>

@@ -35,6 +35,26 @@ public class TurnosController(SigavSeguridadContext db,NavegacionService nav,Tal
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult>Patron([FromBody]PatronEntrada x)=>Lote(()=>turnos.Patron(x));
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult>Copiar([FromBody]CopiaEntrada x)=>Lote(()=>turnos.Copiar(x));
 
+ // Cuadro en Excel: se lee, se compara con lo que hay y solo se agrega lo que falta.
+ private ImportacionTurnosService Lector=>HttpContext.RequestServices.GetRequiredService<ImportacionTurnosService>();
+ [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Importar(string? mes)=>View(await Lector.Inicio(mes));
+ [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Importar(string? mes,IFormFile? archivo)
+ {
+  try{return RedirectToAction(nameof(Revisar),new{id=await Lector.Leer(archivo,mes)});}catch(Exception ex)when(Controlado(ex)){Error(ex);}
+  return View(await Lector.Inicio(mes));
+ }
+ [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Revisar(Guid id)
+ {
+  try{return View(await Lector.Revisar(id));}catch(Exception ex)when(Controlado(ex)){Error(ex);TempData["Error"]=ViewData["Error"];return RedirectToAction(nameof(Importar));}
+ }
+ [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult>Recordar(Guid id,List<NombreElegido> nombres,List<LetraElegida> letras)=>Ejecutar(()=>Lector.Recordar(id,nombres,letras),"Guardado. Los próximos archivos lo reconocerán igual.",nameof(Revisar),new{id});
+ [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Cargar(Guid id,bool actualizar=false)
+ {
+  try{var(mes,mensaje)=await Lector.Confirmar(id,actualizar);TempData["Mensaje"]=mensaje;return RedirectToAction(nameof(Index),new{fecha=mes.ToString("yyyy-MM-dd"),vista="mes"});}
+  catch(Exception ex)when(Controlado(ex)){Error(ex);TempData["Error"]=ViewData["Error"];return RedirectToAction(nameof(Revisar),new{id});}
+ }
+ [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult>Olvidar(string clase,int id)=>Ejecutar(()=>Lector.Olvidar(clase,id),"Equivalencia retirada.",nameof(Importar));
+
  // Turno individual, para horarios especiales.
  private async Task OpcionesTurno(){await Opciones();ViewBag.Tipos=ThGrupoTurno.Dividir(await turnos.Grupos(),(await turnos.Tipos()).Where(t=>t.Activo)).Where(g=>g.Tipos.Count>0).ToList();}
  [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Registrar(int? empleadoId,DateOnly? dia){var id=await ColaboradorInicial(empleadoId);await OpcionesTurno();var d=dia??RelojTh.Hoy;return View("Editar",new TurnoEntrada{EmpleadoId=id,Inicio=d.ToDateTime(new TimeOnly(7,0)),Fin=d.ToDateTime(new TimeOnly(15,0))});}

@@ -26,10 +26,23 @@ public class GestionLaboralService(SigavSeguridadContext db,TalentoHumanoService
   if(x.Observaciones?.Length>1000)throw new ReglaThException("Las observaciones admiten hasta 1000 caracteres.");
   await th.ExigirEmpleado(x.EmpleadoId);
   foreach(var f in new[]{x.CausacionInicio,x.CausacionFin,x.Inicio,x.Fin,x.Reintegro})Fecha(f);
-  if(x.CausacionFin<x.CausacionInicio||x.Fin<x.Inicio||x.Reintegro<=x.Fin||x.DiasHabiles<=0||x.DiasHabiles>x.Fin.DayNumber-x.Inicio.DayNumber+1)throw new ReglaThException("Revisa el período de causación, los días de disfrute y el reintegro posterior a la finalización.");
+  if(x.CausacionFin<x.CausacionInicio||x.Fin<x.Inicio||x.Reintegro<=x.Fin||x.Fin.DayNumber-x.Inicio.DayNumber>800)throw new ReglaThException("Revisa el período de causación, los días de disfrute y el reintegro posterior a la finalización.");
+  x.DiasHabiles=CalculoVacaciones.Dias(x.Inicio,x.Fin,x.SabadoLaboral);// Lo que envíe el formulario es solo la vista previa.
+  if(x.DiasHabiles==0)throw new ReglaThException("Esas fechas no tienen días hábiles. Revisa el descanso.");
   if(await db.ThVacaciones.AnyAsync(v=>v.EmpleadoId==x.EmpleadoId&&v.Estado!=EstadoNovedad.Anulada&&v.Inicio<=x.Fin&&v.Fin>=x.Inicio))throw new ReglaThException("El colaborador ya tiene vacaciones registradas que se superponen con estas fechas.");
-  var v=new ThVacacion{EmpleadoId=x.EmpleadoId,CausacionInicio=x.CausacionInicio,CausacionFin=x.CausacionFin,Inicio=x.Inicio,Fin=x.Fin,Reintegro=x.Reintegro,DiasHabiles=x.DiasHabiles,Observaciones=x.Observaciones,RegistradoPorId=nav.UsuarioId,Fecha=RelojTh.Ahora};
+  var v=new ThVacacion{EmpleadoId=x.EmpleadoId,CausacionInicio=x.CausacionInicio,CausacionFin=x.CausacionFin,Inicio=x.Inicio,Fin=x.Fin,Reintegro=x.Reintegro,DiasHabiles=x.DiasHabiles,SabadoLaboral=x.SabadoLaboral,Observaciones=x.Observaciones,RegistradoPorId=nav.UsuarioId,Fecha=RelojTh.Ahora};
   db.ThVacaciones.Add(v);return v;
+ }
+ /// <summary>Período propuesto al abrir el formulario: 15 días hábiles, los de un año de servicio.</summary>
+ public async Task<ThVacacion> Proponer(ThVacacion x)
+ {
+  var sabado=x.SabadoLaboral=(await nav.ParametrosAsync()).SabadoHabilVacaciones=="S";x.DiasHabiles=15;x.Fin=CalculoVacaciones.Fin(x.Inicio,15,sabado);x.Reintegro=CalculoVacaciones.Reintegro(x.Fin,sabado);return x;
+ }
+ /// <summary>Turnos que ya estaban programados en los días de descanso.</summary>
+ public async Task<int> TurnosEnVacacion(int id)
+ {
+  var v=await db.ThVacaciones.AsNoTracking().SingleOrDefaultAsync(v=>v.Id==id);if(v==null)return 0;var desde=RelojTh.Inicio(v.Inicio);var hasta=RelojTh.Inicio(v.Fin.AddDays(1));
+  return await db.ThTurnos.CountAsync(t=>t.EmpleadoId==v.EmpleadoId&&!t.Anulado&&t.Inicio<hasta&&t.Fin>desde);
  }
  public async Task EstadoVacacion(int id,string version,bool aprobar)
  {

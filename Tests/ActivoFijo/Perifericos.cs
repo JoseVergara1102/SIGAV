@@ -23,7 +23,8 @@ public partial class EscenarioAf
   var hoja=await Get("/ActivoFijo/Equipos/Hoja/"+nuevo.Id);Check(hoja.Contains("Maneja teclado")&&hoja.Contains("Maneja mouse"),"Hoja de vida incluye los dos periféricos");
   Check(hoja.Contains("Monitor asociado")&&hoja.Contains("MON-"+Tag),"Hoja de vida muestra el monitor y su serial");var panel=await Panel(Usr);
   Check(panel.Categorias.Sum(x=>x.Total)==panel.Total&&panel.Ubicaciones.Sum(x=>x.Total)==panel.Total,"Dashboard distribuye todo el inventario");
-  Check(panel.Responsables.Sum(x=>x.Total)+panel.SinResponsable==panel.Total,"Responsables concilian con el total");
+  var genericos=await Db.AfEquipos.CountAsync(e=>e.Activo&&e.Estado!=EstadoEquipo.Baja&&e.Especialidad==EspecialidadAf.Sistemas&&e.ResponsableId==null&&e.ResponsableGenerico!=null);
+  Check(panel.Responsables.Sum(x=>x.Total)+panel.SinResponsable+genericos==panel.Total,"Responsables concilian con el total");
   Check(panel.ConAntivirus+panel.SinAntivirus+panel.AntivirusSinVerificar==panel.EquiposAntivirus,"Antivirus concilia sus tres estados");
   var dashboard=await Get("/ActivoFijo/Sistemas");Check(dashboard.Contains("Monitores y periféricos asociados")&&dashboard.Contains("Antivirus en computadores")&&dashboard.Contains("Equipos por responsable"),"Panel presenta los indicadores");
   foreach(var tipo in new[]{"Ubicaciones","Responsables","Antivirus","Monitores"}){

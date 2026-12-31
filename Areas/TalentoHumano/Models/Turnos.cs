@@ -48,7 +48,15 @@ public class ThReglaTurno:IRegistroTh
 {
  public int Id{get;set;}
  [Range(typeof(decimal),"1","84",ParseLimitsInInvariantCulture=true,ConvertValueInInvariantCulture=true)]public decimal HorasSemana{get;set;}=42;
- /// <summary>Vacío: las extras se cuentan solo por semana.</summary>
+ /// <summary>Artículo 165 del Código Sustantivo del Trabajo: en el trabajo por turnos las horas se promedian en un periodo de hasta tres semanas. Sale de los parámetros generales.</summary>
+ [System.ComponentModel.DataAnnotations.Schema.NotMapped]public int SemanasCiclo{get;set;}=3;
+ /// <summary>Parámetro general: con N las vacaciones y ausencias no bajan las horas del ciclo.</summary>
+ [System.ComponentModel.DataAnnotations.Schema.NotMapped]public bool AusenciasBajanMeta{get;set;}=true;
+ /// <summary>Horas ordinarias del ciclo. Lo que falte en una semana se repone en otra del mismo ciclo; solo lo que pase de aquí es extra.</summary>
+ public decimal HorasCiclo=>HorasSemana*SemanasCiclo;
+ /// <summary>Lo que vale cada día de lunes a sábado: es lo que baja la meta del ciclo por un día de vacaciones o de ausencia. El domingo es descanso y no baja nada.</summary>
+ public decimal HorasDiaLaboral=>HorasSemana/6;
+ /// <summary>Vacío: las extras se cuentan solo por ciclo.</summary>
  [Range(typeof(decimal),"1","24",ParseLimitsInInvariantCulture=true,ConvertValueInInvariantCulture=true)]public decimal? HorasDia{get;set;}
  [DataType(DataType.Time)]public TimeOnly NocheInicio{get;set;}=new(19,0);
  [DataType(DataType.Time)]public TimeOnly NocheFin{get;set;}=new(6,0);
@@ -85,12 +93,14 @@ public record RangoTurnos(string Vista,DateOnly Desde,DateOnly Hasta)
  }
 }
 /// <summary>Días en que la persona no puede tener turno: vacaciones o ausencia aprobada.</summary>
-public record NovedadCuadro(string Sigla,string Texto);
+public record NovedadCuadro(string Sigla,string Texto){public bool Vacaciones=>Sigla=="V";}
 public class FilaCuadro
 {
  public ThEmpleado Empleado{get;set;}=null!;public string Area{get;set;}="";
  public ILookup<DateOnly,ThTurno> Turnos{get;set;}=null!;
  public Dictionary<DateOnly,NovedadCuadro> Novedades{get;set;}=[];
+ /// <summary>Horas por fecha, ya clasificadas con la meta de cada ciclo de la persona.</summary>
+ public Dictionary<DateOnly,HorasClasificadas> Dias{get;set;}=[];
  public HorasClasificadas Horas{get;set;}=new();public List<string> Alertas{get;set;}=[];
 }
 public class CuadroVista

@@ -23,6 +23,16 @@ public partial class EscenarioAf
   await Preparar();
   var rol=await Db.Usuarios.Where(u=>u.idCliente==UsrB).Select(u=>u.idRol).SingleAsync();
   var modulos=await Db.Modulos.AsNoTracking().Where(m=>m.Codigo=="th"||m.Codigo.StartsWith("th.")||m.Codigo=="cal"||m.Codigo.StartsWith("cal.")||m.Codigo=="af"||m.Codigo.StartsWith("af.")).ToListAsync();
+  // Con acceso a todo, cada función del área tiene su grupo, una sola vez, y ningún grupo se vuelve interminable ni queda con una sola opción.
+  foreach(var raiz in new[]{"th","cal","af.mantenimiento","af.biomedica","af.sistemas"})
+  {
+   var funciones=modulos.Where(m=>m.Codigo.StartsWith(raiz+".")&&m.Controlador!=null).ToList();
+   var menu=Sigav.Models.Navegacion.MenuModulos.Organizar(funciones.Select(m=>new NodoMenu{Modulo=m,PuedeAbrir=true}).ToList(),raiz);
+   var sueltas=menu.Where(n=>n.Modulo.Codigo.EndsWith(".menu.otros")).SelectMany(n=>n.Hijos).Select(n=>n.Modulo.Codigo).ToList();
+   Check(sueltas.Count==0,raiz+": ninguna función queda sin grupo "+string.Join(", ",sueltas));
+   Check(menu.SelectMany(n=>n.Descendientes).Where(n=>n.PuedeAbrir).Select(n=>n.Modulo.Id).Order().SequenceEqual(funciones.Select(m=>m.Id).Order()),raiz+": están todas las funciones, sin repetir");
+   Check(menu.Where(n=>n.EsSeccion).All(n=>n.Hijos.Count(h=>h.Modulo.Visible) is >=2 and <=6),raiz+": grupos de dos a seis opciones");
+  }
   Db.Permisos.AddRange(modulos.Select(m=>new PermisoRol{RolId=rol,ModuloId=m.Id,Consultar=true}));await Db.SaveChangesAsync();
   try
   {

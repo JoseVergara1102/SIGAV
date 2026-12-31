@@ -1,9 +1,9 @@
 @model List<FormatoInstitucionalTh>
 @{
- bool sistemas=ViewBag.Sistemas;string? modulo=ViewBag.Modulo;var accion=sistemas?"Sistemas":"Index";ViewData["Title"]=sistemas?"Formatos de Sistemas":"Formatos de Talento Humano";
+ string area=ViewBag.Area,propio=ViewBag.Propio;var sistemas=propio!=null;string? modulo=ViewBag.Modulo;var accion=area switch{"Sistemas"=>"Sistemas","Biomédica"=>"Biomedica","Calidad"=>"Calidad",_=>"Index"};ViewData["Title"]="Formatos de "+area;
  var originales=(HashSet<string>)ViewBag.Originales;var procedimientos=(List<ProcedimientoTh>)ViewBag.Procedimientos;
 }
-<div class="page-heading"><div><h1>@ViewData["Title"]</h1><p>@(modulo==null?"Diligencia, imprime y conserva cada formato con sus soportes.":"Se muestran los que corresponden a la pantalla de donde vienes.")</p></div>@if(modulo!=null){<a class="btn btn-outline-secondary" asp-action="@accion">Ver todos</a>}</div>
+<div class="page-heading"><div><h1>@ViewData["Title"]</h1><p>@(modulo==null?"Diligencia, imprime y conserva cada formato con sus soportes.":"Se muestran los que corresponden a la pantalla de donde vienes.")</p></div><div class="d-flex gap-2">@if(sistemas&&area!="Calidad"){<a class="btn btn-outline-secondary" asp-action="@(area=="Sistemas"?"Listas":"ListasBiomedica")">Listas de opciones</a>}@if(modulo!=null){<a class="btn btn-outline-secondary" asp-action="@accion">Ver todos</a>}</div></div>
 <partial name="_Mensajes"/>
 <form method="get" class="th-filter">@if(modulo!=null){<input type="hidden" name="modulo" value="@modulo"/>}<input name="q" value="@ViewBag.Q" maxlength="120" class="form-control" type="search" placeholder="Nombre o código" aria-label="Buscar por nombre o código"/><select name="grupo" class="form-select" aria-label="Proceso"><option value="">Todos los procesos</option>@foreach(string grupo in ViewBag.Grupos){<option selected="@(grupo==(string?)ViewBag.Grupo)">@grupo</option>}</select><button class="btn btn-outline-primary">Buscar</button></form>
 @foreach(var grupo in Model.GroupBy(f=>f.Grupo)){

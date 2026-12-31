@@ -49,6 +49,7 @@ public class DashboardModelo
     public int Sedes { get; set; }
     public int? ColaboradoresActivos { get; set; }
     public int? ContratosPorVencer { get; set; }
+    public int DiasContratos { get; set; }
     public int? DocumentosPorRevisar { get; set; }
     public int? ContratosActivos { get; set; }
     public int? ContratosFinalizados { get; set; }

@@ -1,0 +1,14 @@
+@model ReporteInstitucional
+@{Layout=null;var hoja=(HojaFormato)ViewData["Hoja"]!;var f=hoja.Formato;var registro=ViewData["Registro"] as int?;var puedeCrear=ViewData["PuedeCrear"] is true;var editable=ViewData["Editable"] is true;}
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>@Model.Titulo</title><link rel="stylesheet" href="~/css/formatos-hoja.css" asp-append-version="true"/>
+<style>@@page{size:@f.Papel;margin:@f.Margen}</style></head>
+<body class="hf-vista"><div class="hf-herramientas report-tools"><span>@f.Codigo · @f.Nombre@(registro.HasValue?" · TH-"+registro.Value.ToString("D6"):" · En blanco")</span>
+<button type="button" class="hf-principal" data-imprimir>Imprimir</button><button type="button" data-print>Descargar PDF</button>
+@if(editable){<a asp-area="TalentoHumano" asp-controller="GestionIntegral" asp-action="Editar" asp-route-id="@registro">Editar</a>}
+@if(puedeCrear){<a asp-area="TalentoHumano" asp-controller="GestionIntegral" asp-action="Nueva" asp-route-proceso="@f.Proceso.Codigo">Nuevo</a>}
+@if(registro.HasValue){<a asp-area="TalentoHumano" asp-controller="GestionIntegral" asp-action="Detalle" asp-route-id="@registro">Ver registro</a>}
+<a href="@f.Volver(Url)">@(f.DeCompras?"Órdenes de compra":"Formatos")</a></div>
+@if(TempData["Mensaje"] is string mensaje){<p role="alert">@mensaje</p>}
+<div class="hf-pagina" style="padding:@f.Margen"><div style="zoom:@f.Escala.ToString(System.Globalization.CultureInfo.InvariantCulture)"><partial name="@($"~/Areas/TalentoHumano/Views/Formatos/Hojas/_{f.Hoja}.cshtml")" model="hoja"/></div></div>
+<script src="~/js/reportes.js" asp-append-version="true"></script><script src="~/js/formatos-imprimir.js" asp-append-version="true"></script></body></html>

@@ -38,14 +38,17 @@
 
   // Vista previa del resultado; el cálculo que vale lo hace la base al guardar.
   document.querySelectorAll('[data-ti-indicador]').forEach(s => {
-    const salida = s.querySelector('[data-ti-salida]'), inicial = salida.textContent, meta = Number(s.dataset.meta), pct = s.dataset.porcentaje === '1', menor = s.dataset.menor === '1';
+    const salida = s.querySelector('[data-ti-salida]'), inicial = salida.textContent, meta = Number(s.dataset.meta), factor = Number(s.dataset.factor), sufijo = s.dataset.sufijo, items = [...s.querySelectorAll('[data-ti-item]')], menor = s.dataset.menor === '1';
     const suma = d => { const v = [...s.querySelectorAll(`[data-ti="${d}"]`)].map(x => leer(x.value)); return v.every(x => x === null) ? null : v.reduce((a, x) => a + (x || 0), 0); };
+    // Cada grupo de la lista de verificación vale lo mismo.
+    const lista = () => { const g = {}; items.forEach(x => { const y = g[x.dataset.tiItem] ??= [0, 0]; y[1] += Number(x.dataset.peso); if (x.checked) y[0] += Number(x.dataset.peso); }); const v = Object.values(g); return [v.reduce((a, y) => a + y[0] / y[1], 0), v.length]; };
     const calcular = () => {
-      const eq = s.querySelector('[data-ti="Programados"]'), num = suma(eq ? 'Realizados' : 'num'), den = suma(eq ? 'Programados' : 'den');
+      if (items.length && !items.some(x => x.checked)) { salida.className = 'ti-salida'; salida.textContent = inicial; return; }
+      const eq = s.querySelector('[data-ti="Programados"]'), [num, den] = items.length ? lista() : [suma(eq ? 'Realizados' : 'num'), suma(eq ? 'Programados' : 'den')];
       salida.className = 'ti-salida'; if (den === null || num === null && !eq || Number.isNaN(num) || Number.isNaN(den)) { salida.textContent = inicial; return; }
       if (den === 0) { salida.textContent = num > 0 ? 'El total no puede ser cero' : 'Sin casos en el mes'; return; }
-      const r = Math.round((num || 0) * (pct ? 100 : 1) / den * 100) / 100, ok = menor ? r <= meta : r >= meta;
-      salida.classList.add(ok ? 'ti-ok' : 'ti-mal'); salida.textContent = `${ok ? '✓' : '✕'} ${co.format(r)}${pct ? ' %' : ' días'} · ${ok ? 'Cumple' : 'No cumple'}`;
+      const r = Math.round((num || 0) * factor / den * 100) / 100, ok = menor ? r <= meta : r >= meta;
+      salida.classList.add(ok ? 'ti-ok' : 'ti-mal'); salida.textContent = `${ok ? '✓' : '✕'} ${co.format(r)}${sufijo} · ${ok ? 'Cumple' : 'No cumple'}`;
     };
     s.addEventListener('input', calcular); calcular();
     s.querySelector('[data-ti-usar]')?.addEventListener('click', () => { s.querySelectorAll('[data-ti]').forEach(x => x.value = x.dataset.sugerido || '0'); s.dispatchEvent(new Event('input')); });

@@ -44,7 +44,8 @@ public partial class AdministracionThService
     if(t.Fin<=t.Inicio||(t.Fin-t.Inicio).TotalHours>36||t.DescansoMinutos<0||t.DescansoMinutos>=(t.Fin-t.Inicio).TotalMinutes)throw new ReglaThException("Revisa las fechas y el descanso del turno.");
     if(!t.Anulado&&await db.ThTurnos.AnyAsync(o=>o.Id!=t.Id&&o.EmpleadoId==t.EmpleadoId&&!o.Anulado&&o.Inicio<t.Fin&&o.Fin>t.Inicio))throw new ReglaThException("El turno se superpone con otro del colaborador.");break;
    case ThVacacion v:
-    if(v.CausacionFin<v.CausacionInicio||v.Fin<v.Inicio||v.Reintegro<=v.Fin||v.DiasHabiles<=0||v.DiasHabiles>v.Fin.DayNumber-v.Inicio.DayNumber+1)throw new ReglaThException("Revisa causación, descanso, días hábiles y reintegro.");
+    if(v.CausacionFin<v.CausacionInicio||v.Fin<v.Inicio||v.Reintegro<=v.Fin||v.Fin.DayNumber-v.Inicio.DayNumber>800)throw new ReglaThException("Revisa causación, descanso y reintegro.");
+    v.DiasHabiles=CalculoVacaciones.Dias(v.Inicio,v.Fin,v.SabadoLaboral);if(v.DiasHabiles==0)throw new ReglaThException("Esas fechas no tienen días hábiles. Revisa el descanso.");
     if(v.Estado!=EstadoNovedad.Anulada&&await db.ThVacaciones.AnyAsync(o=>o.Id!=v.Id&&o.EmpleadoId==v.EmpleadoId&&o.Estado!=EstadoNovedad.Anulada&&o.Inicio<=v.Fin&&o.Fin>=v.Inicio))throw new ReglaThException("Las vacaciones se superponen con otro período.");break;
    case ThPrestamo p:
     if(decimal.Round(p.MontoTotal,0)!=p.MontoTotal||decimal.Round(p.ValorCuota,0)!=p.ValorCuota)throw new ReglaThException("Los préstamos se registran en pesos, sin centavos.");

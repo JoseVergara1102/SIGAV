@@ -51,7 +51,7 @@ public partial class EscenarioTh:IAsyncDisposable
   if(r.StatusCode!=HttpStatusCode.Redirect){var html=await Html(r);var summary=Regex.Match(html,@"<(?:div|ul)[^>]*(?:validation-summary-errors|alert-danger)[^>]*>([\s\S]*?)</(?:div|ul)>").Value;Console.WriteLine("ERROR HTTP "+(int)r.StatusCode+": "+Regex.Replace(summary,"<[^>]+>"," "));if(r.StatusCode==HttpStatusCode.InternalServerError)Console.WriteLine(html[..Math.Min(1500,html.Length)]);}
   Check(r.StatusCode==HttpStatusCode.Redirect,msg);
  }
- private static Task<HttpResponseMessage> Login(HttpClient c,string user)=>Post(c,"/Cuenta/Login",new(){["usuario"]=user,["pass"]="123"},"/Cuenta/Login");
+ private static Task<HttpResponseMessage> Login(HttpClient c,string user)=>Post(c,"/Cuenta/Login",new(){["usuario"]=user,["pass"]=user=="admin"?Environment.GetEnvironmentVariable("SIGAV_CLAVE_ADMIN")??"123":"123"},"/Cuenta/Login");
  private static bool Denied(HttpResponseMessage r)=>r.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound||r.StatusCode==HttpStatusCode.Redirect&&r.Headers.Location!.ToString().Contains("AccesoDenegado");
  private static string Date(DateOnly date)=>date.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
  private static string Moment(DateTime date)=>date.ToString("yyyy-MM-ddTHH:mm",System.Globalization.CultureInfo.InvariantCulture);

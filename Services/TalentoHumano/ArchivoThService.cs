@@ -25,13 +25,14 @@ public class ArchivoThService(IWebHostEnvironment env,IConfiguration config)
   if((extension==".png"&&!png)||((extension==".jpg"||extension==".jpeg")&&!jpg))throw new ReglaThException("El contenido no corresponde a una imagen PNG o JPG válida.");
   if(png){var width=System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(16,4));var height=System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(20,4));if(width<=0||height<=0||width>6000||height>6000)throw new ReglaThException("El logo debe tener dimensiones entre 1 y 6000 píxeles.");}
  }
- public static ZipArchive AbrirExcel(byte[] bytes,bool permitirHipervinculos=false)
+ public static ZipArchive AbrirExcel(byte[] bytes,bool permitirHipervinculos=false,bool soloLectura=false)
  {
   ZipArchive zip;try{zip=new ZipArchive(new MemoryStream(bytes),ZipArchiveMode.Read);}catch(InvalidDataException){throw new ReglaThException("No se reconoce el archivo XLSX.");}
   try{
-   if(zip.Entries.Count>200||zip.Entries.Any(e=>e.Length>10*1024*1024||e.FullName.Contains("..")||e.FullName.Contains("\\")||e.FullName.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)||e.FullName.Contains("/embeddings/",StringComparison.OrdinalIgnoreCase)||e.FullName.Contains("externalLinks",StringComparison.OrdinalIgnoreCase))||zip.Entries.Sum(e=>e.Length)>40*1024*1024)throw new ReglaThException("El archivo contiene elementos no permitidos o supera los límites de lectura.");
+   if(zip.Entries.Count>200||zip.Entries.Any(e=>e.Length>10*1024*1024||e.FullName.Contains("..")||e.FullName.Contains("\\")||!soloLectura&&(e.FullName.EndsWith(".bin",StringComparison.OrdinalIgnoreCase)||e.FullName.Contains("/embeddings/",StringComparison.OrdinalIgnoreCase)||e.FullName.Contains("externalLinks",StringComparison.OrdinalIgnoreCase)))||zip.Entries.Sum(e=>e.Length)>40*1024*1024)throw new ReglaThException("El archivo contiene elementos no permitidos o supera los límites de lectura.");
    if(zip.GetEntry("[Content_Types].xml")==null)throw new ReglaThException("El archivo no tiene estructura Office Open XML.");
-   foreach(var rel in zip.Entries.Where(e=>e.FullName.EndsWith(".rels")))
+   // Solo lectura: el archivo no se guarda y esas partes (impresora, vínculos) nunca se abren.
+   if(!soloLectura)foreach(var rel in zip.Entries.Where(e=>e.FullName.EndsWith(".rels")))
     foreach(var e in XmlSeguro(rel).Descendants().Where(e=>(string?)e.Attribute("TargetMode")=="External"))
     {
      var hipervinculo=permitirHipervinculos&&((string?)e.Attribute("Type"))?.EndsWith("/hyperlink",StringComparison.Ordinal)==true&&Uri.TryCreate((string?)e.Attribute("Target"),UriKind.Absolute,out var destino)&&destino.Scheme is "https" or "http" or "mailto";
@@ -72,7 +73,7 @@ public class ArchivoThService(IWebHostEnvironment env,IConfiguration config)
  public async Task<(byte[] Bytes,string Extension)?> Logo(string? ruta)
  {
   if(string.IsNullOrWhiteSpace(ruta))return null;
-  if(!Regex.IsMatch(ruta,@"^/images/[A-Za-z0-9/_.-]+\.(svg|png|jpe?g)$",RegexOptions.IgnoreCase)||ruta.Contains(".."))throw new ReglaThException("Para los formatos, configura un logo local SVG, PNG o JPG.");
+  if(!Regex.IsMatch(ruta,@"^/(images|img/formatos)/[A-Za-z0-9/_.-]+\.(svg|png|jpe?g)$",RegexOptions.IgnoreCase)||ruta.Contains(".."))throw new ReglaThException("Para los formatos, configura un logo local SVG, PNG o JPG.");
   var path=Path.Combine(env.WebRootPath??Path.Combine(env.ContentRootPath,"wwwroot"),ruta.TrimStart('/').Replace('/',Path.DirectorySeparatorChar));
   if(!File.Exists(path))throw new ReglaThException("El logo institucional no existe. Revisa Información institucional.");
   var info=new FileInfo(path);if(info.Length>2*1024*1024)throw new ReglaThException("El logo supera los 2 MB.");return(await File.ReadAllBytesAsync(path),Path.GetExtension(path).ToLowerInvariant());

@@ -9,7 +9,7 @@ namespace Sigav.Services;
 /// <summary>Llama los procedimientos de SigavSeguridad. Las reglas y el registro de errores (SigavProcesoError) están en la base.</summary>
 public class ProcesosSp(SigavSeguridadContext db,NavegacionService nav,IHttpContextAccessor http)
 {
- private static readonly HashSet<string> Permitidos=["usp_Af_Indicadores","usp_Af_IndicadorEntregas","usp_Af_IndicadorMesGuardar","usp_Af_IndicadorAccion","usp_Af_IndicadorFicha","usp_Af_IndicadorPresentar","usp_ThGestionIntegral_Guardar","usp_ThGestionIntegral_Avanzar"];
+ private static readonly HashSet<string> Permitidos=["usp_Af_Indicadores","usp_Af_IndicadorEntregas","usp_Af_IndicadorMesGuardar","usp_Af_IndicadorAccion","usp_Af_IndicadorFicha","usp_Af_IndicadorPresentar","usp_ThGestionIntegral_Guardar","usp_ThGestionIntegral_Avanzar","usp_Af_FormatoDatos","usp_Af_FormatoFirmante","usp_Af_FormatoOpciones","usp_Af_FormatoOpcionGuardar","usp_Af_UbicacionesCopiar","usp_Th_LecturaTurnos","usp_Th_LecturaTurnosGuardar","usp_Th_LecturaTurnosOlvidar","usp_Cal_DocumentoLeer","usp_Cal_DocumentoAprobar","usp_Cal_DocumentoNuevaVersion","usp_Cal_DocumentoEliminar"];
  public static SqlParameter P(string nombre,SqlDbType tipo,object? valor,int largo=0)=>new(nombre,tipo,largo){Value=valor is DateOnly d?d.ToDateTime(TimeOnly.MinValue):valor??DBNull.Value};
  public static byte[]? Version(string? valor)
  {

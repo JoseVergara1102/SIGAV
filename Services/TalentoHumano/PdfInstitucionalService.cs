@@ -7,9 +7,13 @@ public class PdfInstitucionalService(IWebHostEnvironment env,IConfiguration conf
  {
   var opciones=new[]{config["Impresion:ChromiumPath"],Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Google","Chrome","Application","chrome.exe"),Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"Microsoft","Edge","Application","msedge.exe")};
   var ejecutable=opciones.FirstOrDefault(p=>!string.IsNullOrWhiteSpace(p)&&File.Exists(p))??throw new ReglaThException("Configura Chrome o Edge en el servidor para generar los PDF institucionales.");
-  var css=await File.ReadAllTextAsync(Path.Combine(env.WebRootPath,"css","reportes.css"),cancelacion);
-  html=Regex.Replace(html,"<link\\b[^>]*href=\"[^\"]*/css/reportes\\.css[^\"]*\"[^>]*>",_=>"<style>"+css+"</style>",RegexOptions.IgnoreCase);
-  if(!html.Contains(css,StringComparison.Ordinal))throw new ReglaThException("No se pudieron incorporar los estilos al PDF institucional.");
+  var incorporados=0;
+  foreach(var hoja in new[]{"reportes","formatos-hoja"})
+  {
+   var patron="<link\\b[^>]*href=\"[^\"]*/css/"+hoja+"\\.css[^\"]*\"[^>]*>";if(!Regex.IsMatch(html,patron,RegexOptions.IgnoreCase))continue;
+   var css=await File.ReadAllTextAsync(Path.Combine(env.WebRootPath,"css",hoja+".css"),cancelacion);html=Regex.Replace(html,patron,_=>"<style>"+css+"</style>",RegexOptions.IgnoreCase);incorporados++;
+  }
+  if(incorporados==0)throw new ReglaThException("No se pudieron incorporar los estilos al PDF institucional.");
   html=Regex.Replace(html,"<script\\b[^>]*>[\\s\\S]*?</script>","",RegexOptions.IgnoreCase);
   foreach(Match imagen in Regex.Matches(html,"<img\\b[^>]*\\bsrc=\"([^\"]+)\"",RegexOptions.IgnoreCase))
   {

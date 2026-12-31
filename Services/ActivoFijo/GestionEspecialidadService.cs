@@ -9,13 +9,12 @@ namespace Sigav.Services.ActivoFijo;
 /// <summary>Consolida la operación y los indicadores de Mantenimiento y Biomédica. Cada dato respeta el permiso de su módulo.</summary>
 public class GestionEspecialidadService(SigavSeguridadContext db,NavegacionService nav,TicketsService tickets,ContextoAf contexto)
 {
- private const int DiasVencimiento=30;
  private Task<bool> Puede(string modulo)=>nav.PuedeAsync(contexto.Codigo+"."+modulo);
  // Último control vigente de cada tipo por activo; los anteriores ya fueron reemplazados.
  private IQueryable<AfControlTecnico> ControlesVigentes()=>db.AfControles.AsNoTracking().Where(c=>!c.Anulado&&c.Equipo.Activo&&c.Equipo.Estado!=EstadoEquipo.Baja&&!db.AfControles.Any(n=>n.EquipoId==c.EquipoId&&n.Tipo==c.Tipo&&!n.Anulado&&(n.Fecha>c.Fecha||n.Fecha==c.Fecha&&n.Id>c.Id)));
  public async Task<OperacionEspecialidad> Operacion()
  {
-  var hoy=ActivoFijoService.Hoy;var limite=hoy.AddDays(DiasVencimiento);var ahora=DateTimeOffset.UtcNow;var codigo=contexto.Prefijo;var usuario=nav.UsuarioId;
+  var hoy=ActivoFijoService.Hoy;var limite=hoy.AddDays((await nav.ParametrosAsync()).DiasVencimientosActivos);var ahora=DateTimeOffset.UtcNow;var codigo=contexto.Prefijo;var usuario=nav.UsuarioId;
   var m=new OperacionEspecialidad{Hoy=hoy,TicketsVisibles=await nav.PuedeAsync("tk.bandeja"),OrdenesVisibles=await Puede("mantenimientos")};
   if(m.TicketsVisibles)
   {

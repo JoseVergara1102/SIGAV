@@ -107,6 +107,8 @@
     <Content Include="Database/Paneles-Indicadores-Instrucciones.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Database/Gestion-Informacion-Instrucciones.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Compile Remove="Tests/**/*.cs" />
+    <Content Remove="Content/FormatosCalidad/**" />
+    <EmbeddedResource Include="Content/FormatosCalidad/*.json" LogicalName="FormatosCalidad.%(Filename).json" />
     <Content Remove="Tests/**" />
     <None Remove="Tests/**" />
     <Content Remove="App_Data/**" />

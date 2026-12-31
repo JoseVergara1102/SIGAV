@@ -1,0 +1,19 @@
+@model HojaFormato
+@{
+ // Cronograma e inventario comparten las veinte columnas del original; cambian el encabezado y el código.
+ var cronograma=Model.Formato.Id=="cronograma-mantenimiento";
+ var anchos=new[]{30.6,154.2,135.6,121.8,157.2,79.2,83.4,115.8,120.6,94.2,79.2,126.6,99,133.2,58.8,176.4,161.4,cronograma?75.6:60,113.4,113.4};
+ string P(double n)=>n.ToString(System.Globalization.CultureInfo.InvariantCulture)+"pt";
+ var tipos=new Dictionary<int,string>{[0]="equipo",[10]="sugerida:areas",[12]="persona",[13]="sugerida:marcas",[16]="sugerida:areas",[17]="date",[18]="date"};
+ var filas=Model.Filas("equipos",Model.Editar?12:cronograma?80:74);
+}
+<div class="hoja" style="width:@P(anchos.Sum()+2)"><table class="hf-equipos" style="width:@P(anchos.Sum());font:9pt 'Arial Narrow',Arial,sans-serif"><colgroup>@foreach(var a in anchos){<col style="width:@P(a)"/>}</colgroup><thead>
+@{var titulos=new[]{"SISTEMA GESTIÓN DE CALIDAD","CLINICA CARDIOVASCULAR DEL CARIBE S.A.S.",cronograma?"CRONOGRAMA DE MANTENIMIENTO DE EQUIPOS":"INVENTARIO GENERAL DE EQUIPOS"};var datos=new[]{("VERSION:","1"),("CODIGO:",cronograma?"GIN-FOR-01":"GIN-FOR-02"),("PAG:","1")};}
+@for(var n=0;n<3;n++){<tr class="hf-titulo" style="height:28.8pt">
+@if(n==0){if(cronograma){<td colspan="4" rowspan="3" class="n i"><img src="@Url.Content("~/img/formatos/logo-nombre.jpg")" style="width:290pt;margin-left:22pt" alt="Clínica Cardiovascular del Caribe"/></td><td colspan="2" rowspan="3"><img src="@Url.Content("~/img/formatos/logo.png")" style="height:78pt" alt="Logo de la clínica"/></td>}else{<td rowspan="3" class="n"></td><td rowspan="3"><img src="@Url.Content("~/img/formatos/logo.png")" style="height:82pt" alt="Logo de la clínica"/></td>}}
+<td colspan="@(cronograma?11:15)">@titulos[n]</td><td class="hf-dato">@datos[n].Item1</td><td class="hf-dato">@datos[n].Item2</td>@if(n==0){<td rowspan="3" class="n"></td>}</tr>}
+<tr style="height:@(cronograma?"16.8pt":"13.8pt")"><td colspan="20" class="n"></td></tr>
+<tr class="hf-rotulo" style="height:15.6pt"><td colspan="14" class="n"></td><td colspan="3" class="hf-monitor">MONITOR</td><td colspan="3" class="n"></td></tr>
+<tr class="hf-rotulo" style="height:33pt"><td class="g"><span class="hf-vertical">ITEM</span></td>@foreach(var t in new[]{"EQUIPO","TIPO","MARCA & MODELO","SERIAL","CAP HHD","CAP. RAM","PROCESADOR","O.S","DIRECCION MAC","DIRECCION IP","UBICACIÓN","S/N CLINICA","REPONSABLE"}){<td class="g">@t</td>}<td class="hf-monitor">MARCA</td><td class="hf-monitor">SERIAL</td><td class="hf-monitor">S/N CLINICA</td><td class="g">AREA</td><td class="hf-semestre">MANTENIMIENTO 1° SEMESTRE</td><td class="hf-semestre">MANTENIMIENTO 2° SEMESTRE</td></tr></thead><tbody>
+@for(var n=0;n<filas.Length;n++){var f=filas[n];<tr data-fila="equipos" style="height:@(cronograma?"18pt":"19.4pt")"><td>@Model.Quitar()<span data-item>@(f.Any(c=>c.Length>0)||Model.Editar?n+1:"")</span></td>@for(var c=0;c<19;c++){<td>@if(!Model.Editar&&c>16){@HojaFormato.Legible("date",f[c])}else{@Model.T("equipos",f,c,tipos.GetValueOrDefault(c,"linea"))}</td>}</tr>}
+</tbody></table>@Model.Agregar("equipos")@Model.Oculto("equipos")</div>

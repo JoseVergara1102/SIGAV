@@ -7,7 +7,7 @@ public partial class EscenarioAf
  public async Task Administracion()
  {
   await Preparar();using var administrador=Cliente();
-  await Redirect(await Post("/Cuenta/Login",new(){["usuario"]="admin",["pass"]="123"},administrador,"/Cuenta/Login"),"Inicio administrador");
+  await Redirect(await Post("/Cuenta/Login",new(){["usuario"]="admin",["pass"]=Environment.GetEnvironmentVariable("SIGAV_CLAVE_ADMIN")??"123"},administrador,"/Cuenta/Login"),"Inicio administrador");
   Task<string> Html(string ruta)=>AreaGet(administrador,ruta);
   Task<HttpResponseMessage> Enviar(string ruta,Dictionary<string,string> d)=>Post(ruta,d,administrador,"/ActivoFijo/Sistemas");
   var dependencia=await Db.AfUbicaciones.Where(u=>u.Id==U1).Select(u=>u.DependenciaId).SingleAsync();

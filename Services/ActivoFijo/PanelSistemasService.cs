@@ -8,7 +8,7 @@ public class PanelSistemasService(SigavSeguridadContext db,NavegacionService nav
 {
  public async Task<PanelSistemas> Consultar()
  {
-  var hoy=ActivoFijoService.Hoy;var limite=hoy.AddDays(30);var desde=hoy.AddDays(-89);var inicio=RelojTh.Inicio(desde);var manana=RelojTh.Inicio(hoy.AddDays(1));
+  var hoy=ActivoFijoService.Hoy;var limite=hoy.AddDays((await nav.ParametrosAsync()).DiasVencimientosActivos);var desde=hoy.AddDays(-89);var inicio=RelojTh.Inicio(desde);var manana=RelojTh.Inicio(hoy.AddDays(1));
   var m=new PanelSistemas{Hoy=hoy,Desde=desde,Consultado=ActivoFijoService.Ahora,
    InventarioVisible=await nav.PuedeAsync("af.sistemas.inventario"),MantenimientoVisible=await nav.PuedeAsync("af.sistemas.mantenimientos"),
    IncidenciasVisibles=await nav.PuedeAsync("af.sistemas.incidencias"),LicenciasVisibles=await nav.PuedeAsync("af.sistemas.licencias"),

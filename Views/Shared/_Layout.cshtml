@@ -27,10 +27,10 @@
     <link rel="stylesheet" href="~/css/listados-compactos.css" asp-append-version="true" />
     @if(ViewContext.RouteData.Values["area"]?.ToString() is "Tickets" or "Configuracion"){<link rel="stylesheet" href="~/css/gestion-servicio.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="Calidad"){<link rel="stylesheet" href="~/css/calidad.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/calidad-integral.css" asp-append-version="true" />}
-    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<link rel="stylesheet" href="~/css/activo-fijo.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo" || ViewContext.RouteData.Values["area"]?.ToString()=="Calidad" && ViewContext.RouteData.Values["controller"]?.ToString()=="Tablero"){<link rel="stylesheet" href="~/css/activo-fijo.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"){<link rel="stylesheet" href="~/css/sistemas-cmms.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo" && ViewContext.RouteData.Values["controller"]?.ToString()=="GestionInformacion"){<link rel="stylesheet" href="~/css/gestion-informacion.css" asp-append-version="true" />}
-    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo" && ViewContext.RouteData.Values["controller"]?.ToString()=="Indicadores" || ViewContext.RouteData.Values["controller"]?.ToString()=="DireccionProyectos"){<link rel="stylesheet" href="~/css/indicadores-sistemas.css" asp-append-version="true" />}
+    @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo" && ViewContext.RouteData.Values["controller"]?.ToString()=="Indicadores" || ViewContext.RouteData.Values["controller"]?.ToString()=="DireccionProyectos" || ViewContext.RouteData.Values["area"]?.ToString()=="Calidad" && ViewContext.RouteData.Values["controller"]?.ToString()=="Tablero"){<link rel="stylesheet" href="~/css/indicadores-sistemas.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo" && new[]{"Sistemas","Mantenimiento","Biomedica"}.Contains(ViewContext.RouteData.Values["controller"]?.ToString())){<link rel="stylesheet" href="~/css/sistemas-dashboard.css" asp-append-version="true" />}
     <link rel="stylesheet" href="~/css/interacciones.css" asp-append-version="true" />
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="ActivoFijo"&&ViewContext.RouteData.Values["controller"]?.ToString()=="Documentacion"){<link rel="stylesheet" href="~/css/documentacion-sistemas.css" asp-append-version="true" />}
@@ -40,7 +40,7 @@
     <link rel="stylesheet" href="~/css/interfaz-profesional.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/paletas.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/interfaz-simple.css" asp-append-version="true" />
-    @if(ViewContext.RouteData.Values["area"]?.ToString()=="Nomina"){<link rel="stylesheet" href="~/css/nomina.css" asp-append-version="true" />}
+    @if((ViewContext.RouteData.Values["area"]?.ToString()=="Nomina"||ViewData["EstiloNomina"] is true)){<link rel="stylesheet" href="~/css/nomina.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="Contabilidad"){<link rel="stylesheet" href="~/css/inventario.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/contabilidad.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="Inventario"){<link rel="stylesheet" href="~/css/inventario.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/inventario-existencias.css" asp-append-version="true" />}
     @if(ViewContext.RouteData.Values["area"]?.ToString()=="TalentoHumano"&&ViewContext.RouteData.Values["controller"]?.ToString() is "Turnos" or "Portal"){<link rel="stylesheet" href="~/css/th-turnos.css" asp-append-version="true" />}
@@ -57,7 +57,7 @@
     @await Component.InvokeAsync("Navegacion")
     <div class="app-workspace">
         @await Component.InvokeAsync("Topbar")
-        <div class="workspace-inner"><main id="mainContent" class="main-content @(ViewContext.RouteData.Values["area"]?.ToString()=="Nomina"?"nm-workspace":"")" tabindex="-1">@RenderBody()</main><partial name="_Footer" model="entorno.Institucion" /></div>
+        <div class="workspace-inner"><main id="mainContent" class="main-content @((ViewContext.RouteData.Values["area"]?.ToString()=="Nomina"||ViewData["EstiloNomina"] is true)?"nm-workspace":"")" tabindex="-1">@RenderBody()</main><partial name="_Footer" model="entorno.Institucion" /></div>
     </div>
     @if(Context.Items["Sigav.NotificacionesAtrasadas"] is List<NotificacionPendienteVista> { Count:>0 } atrasadas){<partial name="_NotificacionesAtrasadas" model="atrasadas" />}
 }
@@ -74,7 +74,7 @@ else
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/paletas.js" asp-append-version="true"></script>
-@if(autenticado&&ViewContext.RouteData.Values["area"]?.ToString()=="Nomina"){<script src="~/js/nomina.js" asp-append-version="true"></script>}
+@if(autenticado&&(ViewContext.RouteData.Values["area"]?.ToString()=="Nomina"||ViewData["EstiloNomina"] is true)){<script src="~/js/nomina.js" asp-append-version="true"></script>}
 @if(autenticado){<script src="~/js/listados-compactos.js" asp-append-version="true"></script>}
 @if(autenticado&&ViewContext.RouteData.Values["area"]?.ToString()=="Tickets"){<script src="~/js/tickets.js" asp-append-version="true"></script><script src="~/js/tickets-integracion.js" asp-append-version="true"></script>}
 @if(autenticado){<script src="~/js/navegacion-avanzada.js" asp-append-version="true"></script>}

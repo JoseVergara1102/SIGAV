@@ -4,20 +4,20 @@
  ViewData["Title"]="Indicadores de "+Model.NombreMes.ToLower();const string mod="th.direccion.indicadores",ti="~/Areas/ActivoFijo/Views/Indicadores/";var recibir=await Nav.PuedeAsync(mod,AccionPermiso.Aprobar);
  var p=Model.Presentacion(Model.Mes)!;var delMes=Model.Indicadores.Select(i=>i.En(Model.Mes)).Where(d=>d!=null).ToList();var enviados=Enumerable.Range(1,12).Where(Model.Bloqueado).ToList();
 }
-<header class="ti-cabecera"><div><h1>Indicadores de Sistemas</h1><p>Dirección de proyectos · GC-FOR-13 · @Model.Anio</p></div>
- <div class="ti-acciones"><a class="btn btn-outline-secondary" asp-action="Presentacion" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes">Modo presentación</a>
- @if(await Nav.PuedeAsync(mod,AccionPermiso.Imprimir)){<a class="btn btn-outline-secondary" asp-action="Informe" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes">Imprimir o PDF</a>}
+<header class="ti-cabecera"><div><h1>Indicadores de @Model.Area</h1><p>Dirección de proyectos · @Model.Formato · @Model.Anio</p></div>
+ <div class="ti-acciones"><a class="btn btn-outline-secondary" asp-action="Presentacion" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes" asp-route-origen="@Model.Area">Modo presentación</a>
+ @if(await Nav.PuedeAsync(mod,AccionPermiso.Imprimir)){<a class="btn btn-outline-secondary" asp-action="Informe" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes" asp-route-origen="@Model.Area">Imprimir o PDF</a>}
  <a class="btn btn-outline-secondary" asp-action="Index">Todos los reportes</a></div></header>
-@if(enviados.Count>1){<nav class="ti-pestanas" aria-label="Meses enviados de @Model.Anio">@foreach(var m in enviados){<a asp-action="Index" asp-route-anio="@Model.Anio" asp-route-mes="@m" aria-current="@(m==Model.Mes?"page":null)">@TableroIndicadoresVista.Meses[m-1]</a>}</nav>}
+@if(enviados.Count>1){<nav class="ti-pestanas" aria-label="Meses enviados de @Model.Anio">@foreach(var m in enviados){<a asp-action="Index" asp-route-anio="@Model.Anio" asp-route-mes="@m" asp-route-origen="@Model.Area" aria-current="@(m==Model.Mes?"page":null)">@TableroIndicadoresVista.Meses[m-1]</a>}</nav>}
 <partial name="_Mensajes"/>
 <section class="ti-entrega" aria-label="Entrega del mes"><div><h2>@Model.NombreMes de @Model.Anio</h2><span>Enviado por @p.PresentadoPor el @RelojTh.Fecha(p.Presentado).</span>
- @if(!string.IsNullOrEmpty(p.Nota)){<small>Nota de Sistemas: @p.Nota</small>}
+ @if(!string.IsNullOrEmpty(p.Nota)){<small>Nota de @Model.Area: @p.Nota</small>}
  @if(p.Estado=="Recibido"){<span>✓ Recibido por @p.RevisadoPor@(p.Revisado is {} rv?" el "+RelojTh.Fecha(rv):"").@(string.IsNullOrEmpty(p.Observacion)?"":" "+p.Observacion)</span>}</div>
  <p class="ti-marcador"><strong>@delMes.Count(d=>d!.Cumple==true) de @delMes.Count(d=>d!.Cumple!=null)</strong><span>indicadores cumplen la meta</span></p>
- @if(recibir){<form method="post"><input type="hidden" name="anio" value="@Model.Anio"/><input type="hidden" name="mes" value="@Model.Mes"/><label class="visually-hidden" for="tiObs">Observación</label><input id="tiObs" name="nota" maxlength="600" class="form-control" placeholder="Observación"/>@if(p.Estado=="Presentado"){<button class="btn btn-primary" asp-action="Recibir">Recibir</button>}<button class="btn btn-outline-secondary" asp-action="Devolver">Devolver</button></form>}
+ @if(recibir){<form method="post"><input type="hidden" name="origen" value="@Model.Area"/><input type="hidden" name="anio" value="@Model.Anio"/><input type="hidden" name="mes" value="@Model.Mes"/><label class="visually-hidden" for="tiObs">Observación</label><input id="tiObs" name="nota" maxlength="600" class="form-control" placeholder="Observación"/>@if(p.Estado=="Presentado"){<button class="btn btn-primary" asp-action="Recibir">Recibir</button>}<button class="btn btn-outline-secondary" asp-action="Devolver">Devolver</button></form>}
 </section>
 <partial name="@(ti+"_ResumenMes.cshtml")"/>
-<section class="af-card surface-card ti-caja ti-bloque"><h2>Resultados de @Model.Anio</h2><p class="ti-nota">Incluye solo los meses que Sistemas ha enviado.</p><partial name="@(ti+"_Matriz.cshtml")"/></section>
+<section class="af-card surface-card ti-caja ti-bloque"><h2>Resultados de @Model.Anio</h2><p class="ti-nota">Incluye solo los meses que @Model.Area ha enviado.</p><partial name="@(ti+"_Matriz.cshtml")"/></section>
 <section class="ti-bloque"><div class="ti-titulo"><h2>Evolución mensual frente a la meta</h2><partial name="@(ti+"_Leyenda.cshtml")"/></div><div class="ti-graficas">
 @foreach(var i in Model.Indicadores){<article class="af-card surface-card ti-caja" id="g-@i.Codigo"><h3>@i.Nombre</h3><p class="ti-nota">Meta: @i.TextoMeta().ToLower()</p><partial name="@(ti+"_Grafica.cshtml")" model="(i,Model.Mes)"/></article>}</div></section>
 <section class="af-card surface-card ti-caja ti-bloque"><h2>Plan de acción</h2><partial name="@(ti+"_PlanTabla.cshtml")" model="(Model.Acciones,Model)"/></section>

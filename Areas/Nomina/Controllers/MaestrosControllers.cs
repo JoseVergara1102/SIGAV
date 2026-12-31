@@ -111,6 +111,9 @@ public class ParametrosController(SigavNominaContext db,NominaService s,ILogger<
 [Modulo("nom.contratos")]
 public class ContratosController(SigavNominaContext db,NominaService s,ILogger<ContratosController> l):BaseNominaController<NmContrato>(db,s,l)
 {
+    /// <summary>La misma lista de contratos para Talento Humano, cuando el parámetro general «Maneja Nómina en contratos» está en S.</summary>
+    [NonAction]
+    public Task<ListaNominaVista> ListaParaTalento(string? q,string estado,int pagina)=>Listar(q,null,estado,pagina);
     /// <summary>Resumen del contrato para la ventana flotante del listado.</summary>
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
     public async Task<IActionResult> Resumen(int id,[FromServices]NavegacionService nav,[FromServices]NominaSp sql)

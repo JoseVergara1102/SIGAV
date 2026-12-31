@@ -3,14 +3,29 @@
 var pedido=m.Mostrar!=null&&Context.Request.Query.ContainsKey("mostrar")?m.Mostrar:null;var ver=pedido==null?new():new Dictionary<string,string>{["mostrar"]=pedido};
 Dictionary<string,string> Mostrar(string v)=>new(rutas){["vista"]=m.Rango.Vista,["fecha"]=m.Rango.Desde.ToString("yyyy-MM-dd"),["mostrar"]=v};
 Dictionary<string,string> Ir(string vista,DateOnly fecha)=>new(rutas.Concat(ver)){["vista"]=vista,["fecha"]=fecha.ToString("yyyy-MM-dd")};
-var hoy=RelojTh.Hoy;var ancla=hoy>=m.Rango.Desde&&hoy<=m.Rango.Hasta?hoy:m.Rango.Desde;}
+var hoy=RelojTh.Hoy;var ancla=hoy>=m.Rango.Desde&&hoy<=m.Rango.Hasta?hoy:m.Rango.Desde;
+var esCuadro=Model.Accion=="Index";}
 <div class="tq-bar">
 <div class="tq-period"><a class="btn btn-outline-secondary" asp-action="@Model.Accion" asp-all-route-data="Ir(m.Rango.Vista,m.Rango.Anterior)" aria-label="Periodo anterior">‹</a><h2>@m.Rango.Texto</h2><a class="btn btn-outline-secondary" asp-action="@Model.Accion" asp-all-route-data="Ir(m.Rango.Vista,m.Rango.Siguiente)" aria-label="Periodo siguiente">›</a><a class="btn btn-outline-secondary" asp-action="@Model.Accion" asp-all-route-data="Ir(m.Rango.Vista,hoy)">Hoy</a></div>
 <div class="tq-switch" role="group" aria-label="Vista">@foreach(var (v,t) in new[]{("mes","Mes"),("quincena","Quincena"),("semana","Semana")}){<a class="@(m.Rango.Vista==v?"active":null)" aria-current="@(m.Rango.Vista==v?"true":null)" asp-action="@Model.Accion" asp-all-route-data="Ir(v,ancla)">@t</a>}</div>
 </div>
-<div class="tq-filters">@if(m.Mostrar!=null){<nav class="tq-switch tq-show" data-tq-refrescar="mostrar" aria-label="Colaboradores que se muestran">@foreach(var (v,t,n) in new[]{("con","Con turnos",m.ConTurnos),("sin","Sin turnos",m.Personas-m.ConTurnos),("todos","Todos",m.Personas)}){<a class="@(m.Mostrar==v?"active":null)" aria-current="@(m.Mostrar==v?"true":null)" asp-action="@Model.Accion" asp-all-route-data="Mostrar(v)">@t <b>@n</b></a>}</nav>}
+<div class="tq-filters">@if(m.Mostrar!=null){<nav class="tq-switch tq-show" data-tq-refrescar="mostrar" aria-label="Colaboradores que se muestran">@foreach(var (v,t,n) in new[]{("con","Con turnos o vacaciones",m.ConTurnos),("sin","Sin turnos",m.Personas-m.ConTurnos),("todos","Todos",m.Personas)}){<a class="@(m.Mostrar==v?"active":null)" aria-current="@(m.Mostrar==v?"true":null)" asp-action="@Model.Accion" asp-all-route-data="Mostrar(v)">@t <b>@n</b></a>}</nav>}
 <form method="get" asp-action="@Model.Accion" class="th-filter tq-filter"><input type="hidden" name="vista" value="@m.Rango.Vista"/><input type="hidden" name="fecha" value="@m.Rango.Desde.ToString("yyyy-MM-dd")"/>@if(pedido!=null){<input type="hidden" name="mostrar" value="@pedido"/>}
 <input type="search" name="q" value="@m.Q" maxlength="100" class="form-control" placeholder="Nombre o identificación" aria-label="Buscar colaborador"/>
-<select name="servicio" class="form-select" aria-label="Servicio"><option value="">Todos los servicios</option>@foreach(var a in m.Areas){<option value="@a" selected="@(a==m.Area)">@a</option>}</select>
-<select name="cargoId" class="form-select" aria-label="Cargo"><option value="">Todos los cargos</option>@foreach(var c in m.Cargos){<option value="@c.Id" selected="@(c.Id==m.CargoId)">@c.Nombre</option>}</select>
-<button class="btn btn-outline-secondary">Consultar</button></form></div>
+@if(esCuadro)
+{
+    <button class="btn btn-outline-secondary btn-sm" type="submit">Buscar</button>
+    <button class="btn btn-outline-secondary btn-sm tq-filter-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#tqFiltros" aria-expanded="false" aria-controls="tqFiltros">Filtros<span class="tq-filter-applied"> activos</span><span class="tq-caret" aria-hidden="true"></span></button>
+}
+<div id="tqFiltros" class="@(esCuadro?"tq-filter-options collapse":"tq-filter-fields")">
+    <div>
+        <label for="tqServicio" class="@(esCuadro?"form-label":"visually-hidden")">Servicio</label>
+        <select id="tqServicio" name="servicio" class="form-select"><option value="">Todos los servicios</option>@foreach(var a in m.Areas){<option value="@a" selected="@(a==m.Area)">@a</option>}</select>
+    </div>
+    <div>
+        <label for="tqCargo" class="@(esCuadro?"form-label":"visually-hidden")">Cargo</label>
+        <select id="tqCargo" name="cargoId" class="form-select"><option value="">Todos los cargos</option>@foreach(var c in m.Cargos){<option value="@c.Id" selected="@(c.Id==m.CargoId)">@c.Nombre</option>}</select>
+    </div>
+</div>
+@if(!esCuadro){<button class="btn btn-outline-secondary">Consultar</button>}
+</form></div>

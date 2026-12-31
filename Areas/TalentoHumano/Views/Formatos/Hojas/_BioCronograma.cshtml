@@ -1,0 +1,8 @@
+@model HojaFormato
+<div class="hoja" style="width:691pt"><table class="" style="width:691pt;font:11pt Calibri,sans-serif"><colgroup><col style="width:90pt"/><col style="width:79pt"/><col style="width:87pt"/><col style="width:81pt"/><col style="width:75pt"/><col style="width:89pt"/><col style="width:100pt"/><col style="width:90pt"/></colgroup><tbody>
+<partial name="~/Areas/TalentoHumano/Views/Formatos/Hojas/_CabezaTabla.cshtml" model='new CabezaHoja("CRONOGRAMA DE MANTENIMIENTO PREVENTIVO","GBIO-FOR-01",2,4,1,1,"16.6pt")'/>
+<tr style="height:15.6pt;font-weight:700;font-size:12pt"><td colspan="2">AREA DE UBICACIÓN: </td><td colspan="4">@Model.C("area")</td><td colspan="2" class="i"><span class="hf-par">AÑO:&nbsp;@Model.C("anio","hf-corto")</span></td></tr>
+<tr style="height:14.4pt;font-weight:700"><td>NOMBRE</td><td>MARCA</td><td>MODELO</td><td>SERIE</td><td>CONTATISTA</td><td>1 MTTO</td><td>2 MTTO</td><td> 3 MMTO</td></tr>
+@foreach(var f in Model.Filas("equipos",32)){<tr data-fila="equipos" style="height:14.4pt;"><td>@Model.Quitar()@Model.T("equipos",f,0,"equipo")</td><td>@Model.T("equipos",f,1,"sugerida:marcas")</td><td style="font:10pt Arial,sans-serif">@Model.T("equipos",f,2,"sugerida:modelos")</td><td>@Model.T("equipos",f,3,"linea")</td><td>@Model.T("equipos",f,4,"proveedor")</td><td>@Model.T("equipos",f,5,"date")</td><td>@Model.T("equipos",f,6,"date")</td><td>@Model.T("equipos",f,7,"date")</td></tr>}
+@if(Model.Editar){<tr><td class="n i" colspan="20">@Model.Oculto("equipos")@Model.Agregar("equipos")</td></tr>}
+</tbody></table></div>

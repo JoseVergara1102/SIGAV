@@ -205,7 +205,7 @@ try
  async Task RechazaTh(Func<Task> accion,string texto){await tx.CreateSavepointAsync("rechazo");var ok=false;try{await accion();}catch(Sigav.Services.TalentoHumano.ReglaThException){ok=true;}finally{await tx.RollbackToSavepointAsync("rechazo");db.ChangeTracker.Clear();}Check(ok,texto);}
  var idPermiso=await CrearTh("th.permisos",40);var talento=Sesion(th);var gestionTh=await talento.Tickets.GestionIntegrada(idPermiso);
  Check(gestionTh.RegistrarNovedad&&gestionTh.EmpleadoId==ficha.Id&&gestionTh.Desde==hoyTh.AddDays(40)&&gestionTh.Hasta==hoyTh.AddDays(41),"Talento Humano recibe el formulario con el colaborador y las fechas de la solicitud");
- var htmlTh=await Render(gestionTh,talento.Http);Check(htmlTh.Contains("novedad.MotivoId")&&htmlTh.Contains("vacaciones.DiasHabiles")&&htmlTh.Contains("name=\"novedad.EmpleadoId\""),"La vista ofrece registrar la novedad o las vacaciones con el buscador de colaboradores");
+ var htmlTh=await Render(gestionTh,talento.Http);Check(htmlTh.Contains("novedad.MotivoId")&&htmlTh.Contains("vacaciones.SabadoLaboral")&&htmlTh.Contains("name=\"novedad.EmpleadoId\""),"La vista ofrece registrar la novedad o las vacaciones con el buscador de colaboradores");
  Check(!(await Sesion(colaborador).Tickets.GestionIntegrada(idPermiso)).RegistrarNovedad,"El solicitante no registra su propia decisión laboral desde el ticket");
  await Rechaza(async()=>await Sesion(colaborador).Tickets.RegistrarNovedadLaboral(idPermiso,Novedad(40),(await T(idPermiso)).Version),"Otra área no crea registros laborales");
  talento=Sesion(th);await talento.Tickets.RegistrarNovedadLaboral(idPermiso,Novedad(40),(await T(idPermiso)).Version);

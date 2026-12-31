@@ -32,6 +32,8 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.TalentoHumano.AdministracionThService>();
         services.AddScoped<Sigav.Services.TalentoHumano.TalentoIntegralService>();
         services.AddScoped<Sigav.Services.TalentoHumano.GestionIntegralThService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.FormatosSistemasService>();
+        services.AddSingleton<Sigav.Services.TalentoHumano.ClavesFormatos>();
         services.AddScoped<Sigav.Services.ActivoFijo.ArchivoActivoService>();
         services.AddScoped<Sigav.Services.ActivoFijo.ImportacionActivoService>();
         services.AddScoped<Sigav.Services.ActivoFijo.PanelSistemasService>();
@@ -49,6 +51,7 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.TalentoHumano.TalentoHumanoService>();
         services.AddScoped<Sigav.Services.TalentoHumano.GeneracionUsuariosService>();
         services.AddScoped<Sigav.Services.TalentoHumano.TurnosService>();
+        services.AddScoped<Sigav.Services.TalentoHumano.ImportacionTurnosService>();
         services.AddScoped<Sigav.Services.TalentoHumano.GestionLaboralService>();
         services.AddScoped<Sigav.Services.TalentoHumano.BusquedaColaboradoresService>();
         services.AddScoped<Sigav.Services.TalentoHumano.PdfInstitucionalService>();

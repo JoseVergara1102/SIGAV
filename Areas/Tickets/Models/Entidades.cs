@@ -72,6 +72,19 @@ public class SistemaParametros:IRegistroTicket
     public bool GenerarUsuariosMasivo {get;set;}=true;
     /// <summary>«Puede eliminar el rol Administrador»: S muestra y permite Eliminar en todos los módulos; N lo oculta y lo rechaza.</summary>
     [Required,StringLength(1),RegularExpression("[SN]",ErrorMessage="Indica S o N en «Puede eliminar el rol Administrador».")] public string AdministradorElimina {get;set;}="N";
+    /// <summary>«Maneja Nómina en contratos»: con S, Talento Humano › Contratos muestra la gestión de contratos de Nómina a quien tenga acceso a ella.</summary>
+    [Required,StringLength(1),RegularExpression("[SN]",ErrorMessage="Indica S o N en «Maneja Nómina en contratos».")] public string ManejaNominaContratos {get;set;}="N";
+    /// <summary>Ventana de «Contratos por vencer» en Talento Humano y Calidad.</summary>
+    [Range(1,365,ErrorMessage="Los días de contratos por vencer van de 1 a 365.")] public int DiasContratosPorVencer {get;set;}=90;
+    /// <summary>Ventana de «Próximos vencimientos» de contratos en el inicio.</summary>
+    [Range(1,365,ErrorMessage="Los días de contratos en el inicio van de 1 a 365.")] public int DiasContratosInicio {get;set;}=30;
+    [Range(1,365,ErrorMessage="Los días de aviso de licencias van de 1 a 365.")] public int DiasAvisoLicencias {get;set;}=90;
+    /// <summary>Garantías, controles, contratos de servicio y órdenes próximas en los paneles de Activo Fijo.</summary>
+    [Range(1,180,ErrorMessage="Los días de vencimientos de equipos van de 1 a 180.")] public int DiasVencimientosActivos {get;set;}=30;
+    /// <summary>Artículo 165 del Código Sustantivo del Trabajo: el promedio de horas admite un periodo de hasta tres semanas.</summary>
+    [Range(1,3,ErrorMessage="Las horas se promedian en ciclos de 1 a 3 semanas (artículo 165 del Código Sustantivo del Trabajo).")] public int SemanasCicloTurnos {get;set;}=3;
+    [Required,StringLength(1),RegularExpression("[SN]",ErrorMessage="Indica S o N en «Las vacaciones y ausencias bajan las horas del ciclo».")] public string AusenciasBajanMeta {get;set;}="S";
+    [Required,StringLength(1),RegularExpression("[SN]",ErrorMessage="Indica S o N en «Al registrar vacaciones, el sábado aparece como laboral».")] public string SabadoHabilVacaciones {get;set;}="S";
     public int Id {get;set;}=1;
     [Range(5,120)] public int SesionMinutos {get;set;}=30;
     [Range(1,10)] public int MaxArchivoMb {get;set;}=8;

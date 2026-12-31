@@ -1,0 +1,7 @@
+@model HojaFormato
+<div class="hoja" style="width:735pt"><table style="--verde:#70ad47;width:735pt;font:11pt Calibri,sans-serif"><colgroup><col style="width:124pt"/><col style="width:106pt"/><col style="width:79pt"/><col style="width:113pt"/><col style="width:313pt"/></colgroup><tbody>
+<tr style="height:16pt;font-weight:700"><td rowspan="3"><img src="@Url.Content("~/img/formatos/logo.png")" style="width:44pt" alt="Logo de la clínica"/></td><td colspan="3">SISTEMA DE GESTION DE LA CALIDAD</td><td class="i">VERSION : 1</td></tr><tr style="height:22pt;font-weight:700"><td colspan="3">CLÍNICA CARDIOVASCULAR DEL CARIBE S.A.S</td><td class="i">CODIGO: GBIO-FOR-09</td></tr><tr style="height:18pt;font-weight:700"><td colspan="3">DISPOSITIVOS NO RECOMENDADOS</td><td class="i">PAGINA :1</td></tr>
+<tr style="height:14pt"><td class="n" colspan="5"></td></tr>
+<tr style="height:18pt;font-weight:700;font-size:14pt"><td class="v">DISPOSITIVO</td><td class="v">MARCA</td><td class="v">LOTE</td><td class="v">REFERENCIA</td><td class="v">OBSERVACIONES</td></tr>
+@foreach(var f in Model.Filas("dispositivos",17)){<tr data-fila="dispositivos" style="height:20pt;"><td>@Model.Quitar()@Model.T("dispositivos",f,0,"linea")</td><td>@Model.T("dispositivos",f,1,"sugerida:marcas")</td><td>@Model.T("dispositivos",f,2,"linea")</td><td>@Model.T("dispositivos",f,3,"linea")</td><td class="i">@Model.T("dispositivos",f,4,"linea")</td></tr>}
+@if(Model.Editar){<tr><td class="n i" colspan="20">@Model.Oculto("dispositivos")@Model.Agregar("dispositivos")</td></tr>}</tbody></table></div>

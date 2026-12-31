@@ -28,11 +28,16 @@ public abstract class BaseNominaController<T>(SigavNominaContext db,NominaServic
     {
         if(!TipoValido(tipo))return NotFound();
         q=q?.Trim();if(q?.Length>150)return BadRequest();
-        var consulta=Consulta(q,tipo);var filtrar=typeof(T).GetProperty("Activo")?.PropertyType==typeof(bool);var estado=Request.Query["estado"].ToString();
-        if(filtrar&&estado is not ("" or "activo" or "inactivo"))return BadRequest();
+        var estado=Request.Query["estado"].ToString();if(estado is not ("" or "activo" or "inactivo")&&ConEstado)return BadRequest();
+        return View("~/Areas/Nomina/Views/Shared/Lista.cshtml",await Listar(q,tipo,estado,pagina));
+    }
+    private static bool ConEstado=>typeof(T).GetProperty("Activo")?.PropertyType==typeof(bool);
+    protected async Task<ListaNominaVista> Listar(string? q,string? tipo,string estado,int pagina)
+    {
+        var consulta=Consulta(q,tipo);var filtrar=ConEstado;
         if(filtrar&&estado!="")consulta=consulta.Where(x=>EF.Property<bool>(x,"Activo")== (estado=="activo"));
         var total=await consulta.CountAsync();pagina=Math.Clamp(pagina,1,Math.Max(1,(total+14)/15));
-        return View("~/Areas/Nomina/Views/Shared/Lista.cshtml",new ListaNominaVista{Titulo=Titulo,Descripcion=Descripcion,Columnas=Columnas,Total=total,Pagina=pagina,Q=q,Tipo=tipo,Estado=estado,FiltrarEstado=filtrar,Filas=(await consulta.OrderByDescending(x=>x.Id).Skip((pagina-1)*15).Take(15).ToListAsync()).Select(Fila).ToList()});
+        return new ListaNominaVista{Titulo=Titulo,Descripcion=Descripcion,Columnas=Columnas,Total=total,Pagina=pagina,Q=q,Tipo=tipo,Estado=estado,FiltrarEstado=filtrar,Filas=(await consulta.OrderByDescending(x=>x.Id).Skip((pagina-1)*15).Take(15).ToListAsync()).Select(Fila).ToList()};
     }
     [HttpGet,Permiso(AccionPermiso.Crear)]
     public async Task<IActionResult> Registrar(string? tipo,int? empleadoId=null)

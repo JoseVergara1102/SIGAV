@@ -1,0 +1,4 @@
+@model CabezaHoja
+<tr style="height:@Model.Alto;font-weight:700"><td rowspan="3" colspan="@Model.Logo"><img src="@Url.Content("~/img/formatos/logo.png")" style="width:44pt" alt="Logo de la clínica"/></td><td colspan="@Model.Centro">@Model.Sistema</td><td class="hf-ver" colspan="@Model.Rotulo">VERSION</td><td class="hf-ver" colspan="@Model.Valor">1</td></tr>
+<tr style="height:@Model.Alto;font-weight:700"><td colspan="@Model.Centro">@Model.Clinica</td><td class="hf-ver" colspan="@Model.Rotulo">CODIGO</td><td class="hf-ver" colspan="@Model.Valor">@Model.Codigo</td></tr>
+<tr style="height:@Model.Alto;font-weight:700"><td colspan="@Model.Centro">@Model.Titulo</td><td class="hf-ver" colspan="@Model.Rotulo">PAG</td><td class="hf-ver" colspan="@Model.Valor">1</td></tr>

@@ -46,3 +46,5 @@
 @media(min-width:1200px){.ti-entrega{flex-wrap:nowrap}.ti-entrega>div{flex:1 1 200px}.ti-entrega>.btn{flex:none}.ti-entrega form{flex:0 1 430px;flex-wrap:nowrap}.ti-entrega form .btn{flex:none}.ti-entrega input.form-control{flex:1 1 120px;min-width:0}.ti-marcador{flex:none}}
 .ti-caja{padding:20px}.ti-graficas .ti-caja{margin:0}.ti-entregas td,.ti-entregas th{vertical-align:middle}.ti-entregas tbody th{white-space:nowrap}.ti-entrega form.ti-quitar{flex:none;margin:0}
 .ti-graficas article{scroll-margin-top:90px}
+
+.ti-lista fieldset{border:0;padding:0;margin:12px 0 0}.ti-lista legend{font-size:.9rem;font-weight:600;margin:0 0 4px}.ti-lista label{display:flex;gap:8px;align-items:flex-start;padding:3px 0}.ti-lista input{margin-top:4px;flex:none}

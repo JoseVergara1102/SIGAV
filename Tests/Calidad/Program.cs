@@ -46,9 +46,9 @@ try
     await InicializadorCalidad.ActualizarAsync(db,root);await InicializadorCalidad.ActualizarAsync(db,root);
     Check(await db.CalRegistros.CountAsync()==before,"Instalación repetible conserva datos");
     var menuCalidad=await db.Modulos.Where(x=>x.Area=="Calidad"&&x.Controlador!=null&&x.Implementado&&x.Visible).OrderBy(x=>x.Orden).Select(x=>x.Nombre).ToListAsync();
-    Check(menuCalidad.Count==CatalogoCalidad.Modulos.Count+6&&menuCalidad[0]=="Dashboard de calidad"&&menuCalidad[1]=="Gestión de procesos"&&menuCalidad[^1]=="Documentación y manual","27 apartados ordenados y operativos");
+    Check(menuCalidad.Count==CatalogoCalidad.Modulos.Count+7&&menuCalidad[0]=="Dashboard de calidad"&&menuCalidad[1]=="Tablero de indicadores"&&menuCalidad[2]=="Gestión de procesos"&&menuCalidad[^1]=="Documentación y manual","28 apartados ordenados y operativos");
     Check((await anon.GetAsync("/Calidad/Panel")).StatusCode==HttpStatusCode.Redirect,"Acceso anónimo requiere sesión");
-    Check((await Post("/Cuenta/Login",new(){["usuario"]="admin",["pass"]="123"},"/Cuenta/Login")).StatusCode==HttpStatusCode.Redirect,"Administrador autenticado");
+    Check((await Post("/Cuenta/Login",new(){["usuario"]="admin",["pass"]=Environment.GetEnvironmentVariable("SIGAV_CLAVE_ADMIN")??"123"},"/Cuenta/Login")).StatusCode==HttpStatusCode.Redirect,"Administrador autenticado");
     foreach(var tipo in CatalogoCalidad.Modulos.Keys)
     {
         var ctrl=char.ToUpper(tipo[0])+tipo[1..];var path="/Calidad/"+ctrl;
@@ -127,6 +127,7 @@ try
     Check((await Post("/Calidad/Configuracion",new(){["DiasAlerta"]="0",["DiasPqrsf"]="15",["MaxArchivoMb"]="100",["Version"]=Convert.ToBase64String(configAntes.Version)})).StatusCode==HttpStatusCode.OK&&(await db.CalConfiguraciones.AsNoTracking().SingleAsync()).MaxArchivoMb==configAntes.MaxArchivoMb,"Configuración rechaza límites inválidos sin modificar parámetros");
     Check((await admin.GetAsync("/Calidad/Reportes/Exportar?desde=2026-12-31&hasta=2026-01-01")).StatusCode==HttpStatusCode.BadRequest,"Reportes validan intervalo de fechas");
     await CalidadIntegralPruebas.Validar(admin,db,tag,root,Post,Check);
+    await DocumentosCalidadPruebas.Validar(admin,db,tag,root,Campos,Post,Check);
     var rol=new Rol{nombre=tag,estado=true};db.Roles.Add(rol);await db.SaveChangesAsync();rolId=rol.idRol;
     var usuario=new Usuario{usuario=tag,nombre="Prueba permisos calidad",numeroIdentificacion=tag,idTipoIdentificacion=await db.TiposIdentificacion.Select(x=>x.idTipoIdentificacion).FirstAsync(),idRol=rolId,estado=true,pass=BCrypt.Net.BCrypt.HashPassword("PruebaCalidad123!")};
     db.Usuarios.Add(usuario);await db.SaveChangesAsync();usuarioId=usuario.idCliente;
@@ -162,6 +163,7 @@ finally
     await db.Usuarios.Where(x=>x.idCliente==usuarioId).ExecuteDeleteAsync();
     await db.Roles.Where(x=>x.idRol==rolId).ExecuteDeleteAsync();
     var ids=await db.CalRegistros.Where(x=>x.Codigo.StartsWith(tag)).Select(x=>x.Id).ToListAsync();
+    await db.Database.ExecuteSqlInterpolatedAsync($"DELETE l FROM dbo.CalLecturas l JOIN dbo.CalRegistros r ON r.Id=l.RegistroId WHERE r.Codigo LIKE {tag+"%"}");
     await db.CalVinculos.Where(x=>ids.Contains(x.RegistroId)).ExecuteDeleteAsync();
     await db.CalCompromisos.Where(x=>ids.Contains(x.RegistroId)).ExecuteDeleteAsync();
     await db.CalRevisiones.Where(x=>ids.Contains(x.RegistroId)).ExecuteDeleteAsync();

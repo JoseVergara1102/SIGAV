@@ -1,0 +1,14 @@
+@model HojaFormato
+@{var filas=Model.Filas("mediciones",1);var anterior="";}
+<div class="hoja" style="width:479pt"><table class="hf-desempeno" style="--verde:#9bbb59;width:479pt;font:8pt Arial,sans-serif"><colgroup><col style="width:40pt"/><col style="width:57pt"/><col style="width:52pt"/><col style="width:56pt"/><col style="width:59pt"/><col style="width:68pt"/><col style="width:57pt"/><col style="width:90pt"/></colgroup><tbody style="font-size:10pt">
+<partial name="~/Areas/TalentoHumano/Views/Formatos/Hojas/_CabezaTabla.cshtml" model='new CabezaHoja("EVALUACION DE DESEMPEÑO","GBIO-FOR-10",2,4,1,1,"15pt",Sistema:"SISTMA DE GESTION DE LA CALIDAD")'/>
+<tr style="height:15pt;font-weight:700"><td colspan="8" class="v">DATOS&nbsp; DEL EQUIPO</td></tr>
+<tr style="height:15pt;font-weight:700"><td colspan="5" class="i"><span class="hf-par">Nombre:&nbsp;@Model.C("nombre")</span></td><td colspan="3" class="i"><span class="hf-par">Marca:&nbsp;@Model.C("marca")</span></td></tr>
+<tr style="height:15pt;font-weight:700"><td colspan="5" class="i"><span class="hf-par">Modelo:&nbsp;@Model.C("modelo")</span></td><td colspan="3" class="i"><span class="hf-par">Serie:&nbsp;@Model.C("serie")</span></td></tr>
+<tr style="height:15pt;font-weight:700"><td colspan="8" class="i"><span class="hf-par">Responsable:&nbsp;@Model.C("responsable")</span></td></tr>
+<tr style="height:12pt;font-weight:700"><td colspan="8" class="v">PARÁMETROS A VERIFICAR</td></tr></tbody>
+@foreach(var f in filas){var grupo=f[0]+"|"+f[1]+"|"+(f[2].Split(' ')[0]);var nuevo=grupo!=anterior;anterior=grupo;
+<tbody data-fila="mediciones" style="break-inside:avoid">@if(nuevo){<tr class="g" style="height:14pt;font:bold 9pt Arial,sans-serif"><td colspan="5" class="v i"><span class="hf-par">NOMBRE DE SIMULADOR:&nbsp;@Model.T("mediciones",f,0)</span></td><td colspan="3" class="v i"><span class="hf-par">SERIE:&nbsp;@Model.T("mediciones",f,1)</span></td></tr>
+<tr class="g" style="height:14pt;font:bold 9pt Arial,sans-serif"><td class="v">Unidad</td><td class="v">Referencia</td><td class="v">Precisión </td><td class="v">Vmin</td><td class="v">Vmax</td><td class="v">Valor medido</td><td class="v">Promedio</td><td class="v">Resultado</td></tr>}
+@for(var m=0;m<3;m++){<tr style="height:11pt">@if(m==0){<td rowspan="3">@if(!nuevo&&Model.Editar){<span hidden>@Model.T("mediciones",f,0)@Model.T("mediciones",f,1)</span>}@Model.T("mediciones",f,2)</td>}@if(m==0||!Model.Editar){<td>@Model.T("mediciones",f,3)</td><td>@Model.T("mediciones",f,4)</td><td>@Model.T("mediciones",f,5)</td><td>@Model.T("mediciones",f,6)</td>}else{<td>@f[3]</td><td>@f[4]</td><td>@f[5]</td><td>@f[6]</td>}<td>@Model.T("mediciones",f,7+m,"numero")</td>@if(m==0){<td rowspan="3">@Model.T("mediciones",f,10,"linea",false,true)</td><td rowspan="3" style="font-weight:700">@Model.T("mediciones",f,11,"select:CUMPLE|NO CUMPLE")</td>}</tr>}</tbody>}
+</table>@Model.Oculto("mediciones")</div>

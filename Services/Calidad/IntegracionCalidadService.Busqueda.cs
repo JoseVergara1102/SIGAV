@@ -43,8 +43,8 @@ public partial class IntegracionCalidadService
   }else m.SinAcceso.Add("Copias de seguridad");
   if(await nav.PuedeAsync("th.empleados"))m.Metricas.Add(new("Colaboradores activos",await db.ThEmpleados.CountAsync(x=>x.Activo),"Fichas administrativas activas; no representa disponibilidad por turno ni cumplimiento asistencial.","TalentoHumano","Empleados","Index"));else m.SinAcceso.Add("Colaboradores");
   if(await nav.PuedeAsync("th.contratos")){
-   var fin=dia.AddDays(90);
-   m.Metricas.Add(new("Contratos por vencer en 90 días",await db.ThContratos.CountAsync(x=>x.Estado==EstadoContrato.Activo&&x.Fin>=dia&&x.Fin<=fin),"Contratos activos con fin entre hoy y los próximos 90 días, ambos inclusive; no incluye contratos ya vencidos.","TalentoHumano","Contratos","Index"));
+   var dias=(await nav.ParametrosAsync()).DiasContratosPorVencer;var fin=dia.AddDays(dias);
+   m.Metricas.Add(new($"Contratos por vencer en {dias} días",await db.ThContratos.CountAsync(x=>x.Estado==EstadoContrato.Activo&&x.Fin>=dia&&x.Fin<=fin),$"Contratos activos con fin entre hoy y los próximos {dias} días, ambos inclusive; no incluye contratos ya vencidos.","TalentoHumano","Contratos","Index"));
   }else m.SinAcceso.Add("Contratos de Talento Humano");
   return m;
  }

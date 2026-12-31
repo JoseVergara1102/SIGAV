@@ -1,0 +1,23 @@
+@model HojaFormato
+@{var instrumental=Model.Formato.Id=="acta-instrumental-biomedica";var salida=Model.Formato.Id=="acta-salida-biomedica";}
+<div class="hoja" style="width:495pt">@for(var copia=0;copia<(Model.Editar?1:2);copia++){
+<div style="break-inside:avoid;@(copia==1?"margin-top:42pt":"")"><table class="hf-gruesa hf-acta-bio" style="width:495pt;font:10.5pt Arial,sans-serif"><colgroup><col style="width:151pt"/><col style="width:30pt"/><col style="width:30pt"/><col style="width:31pt"/><col style="width:31pt"/><col style="width:80pt"/><col style="width:37pt"/><col style="width:51pt"/><col style="width:54pt"/></colgroup><tbody>
+@if(salida){
+<tr style="height:22pt;font-weight:700"><td rowspan="3"><img src="@Url.Content("~/img/formatos/logo-nombre.jpg")" style="height:52pt;max-width:100%" alt="Logo de la clínica"/></td><td colspan="6">SISTEMA DE GESTIÓN DE CALIDAD</td><td colspan="2" class="i">VERSIÓN : 1</td></tr>
+<tr style="height:24pt;font-weight:700"><td colspan="6" style="font-size:9.5pt;white-space:nowrap">SOCIEDAD CARDIOVASCULAR DE CORDOBA S.A.S</td><td colspan="2" class="i" style="font-size:8pt;white-space:nowrap">CÓDIGO : GINF-FOR-03</td></tr>
+<tr style="height:18pt;font-weight:700"><td colspan="6">ACTA DE SALIDAD DE EQUIPO</td><td colspan="2" class="i"><span class="hf-par">FECHA:&nbsp;@Model.C("fecha")</span></td></tr>
+}else{
+<tr style="height:22pt;font-weight:700;font-size:13pt"><td rowspan="2"><img src="@Url.Content("~/img/formatos/logo-nombre.jpg")" style="height:52pt;max-width:100%" alt="Logo de la clínica"/></td><td colspan="8">SOCIEDAD CARDIOVASCULAR DE CORDOBA S.A.S</td></tr>
+<tr style="height:36pt;font-weight:700;font-size:12pt"><td colspan="6">ACTA DE ENTREGA DE<br/>EQUIPO - DISPOSITIVOS</td><td colspan="2" class="i" style="font-size:10.5pt;vertical-align:top">FECHA :<br/><span style="font-weight:400">@Model.C("fecha")</span></td></tr>
+}
+<tr style="height:24pt"><td><strong>ENTREGA</strong></td><td colspan="5" class="i">@Model.C("entrega")</td><td colspan="3" class="i"><span class="hf-par"><strong>CARGO:</strong>&nbsp;@Model.C("entrega-cargo")</span></td></tr>
+<tr style="height:20pt"><td><strong>RECEPCIONA</strong></td><td colspan="5" class="i">@Model.C("recibe")</td><td colspan="3" class="i"><span class="hf-par"><strong>CARGO:</strong>&nbsp;@Model.C("recibe-cargo")</span></td></tr>
+<tr class="hf-fina" style="height:20pt"><td rowspan="2"><strong>NOMBRE DEL EQUIPO - DISPOSITIVOS</strong></td><td colspan="5" class="i">@Model.C("equipo")</td><td colspan="3" class="i"><span class="hf-par"><strong>SERIE:</strong>&nbsp;@Model.C("serie")</span></td></tr>
+<tr class="hf-fina" style="height:20pt"><td colspan="5" class="i"><span class="hf-par">Marca:&nbsp;@Model.C("marca")</span></td><td colspan="3" class="i"><span class="hf-par"><strong>MODELO:</strong>&nbsp;@Model.C("modelo")</span></td></tr>
+@if(instrumental){<tr class="hf-fina" style="height:16pt;font-weight:700"><td>NOMBRE</td><td colspan="5">CODIGO</td><td colspan="3">CANTIDAD</td></tr>}
+@{var filas=Model.Filas("componentes",instrumental?4:salida?1:3);var primera=true;}@foreach(var f in filas){<tr data-fila="componentes" style="height:20pt">@if(instrumental){<td>@Model.Quitar()@Model.T("componentes",f,0)</td><td colspan="5">@Model.T("componentes",f,1)</td><td colspan="3">@Model.T("componentes",f,2)</td>}else{<td style="border-top-width:@(primera?"1.5pt":"0");border-bottom-width:0">@Model.Quitar()@if(primera){<strong>COMPONENTES, PARTES O DOCUMENTOS</strong>}</td><td colspan="4" class="i">@Model.T("componentes",f,0)</td><td colspan="4" class="i">@Model.T("componentes",f,1)</td>}</tr>primera=false;}
+@if(Model.Editar){<tr><td colspan="9" class="i">@Model.Oculto("componentes")@Model.Agregar("componentes")</td></tr>}
+<tr style="height:29pt;font-weight:700"><td>ESTADO DEL EQUIPO</td>@foreach(var o in new[]{"B","R","M","REV"}){<td>@o<br/>@Model.Marca("estado",o,"hf-suelta")</td>}<td colspan="2" style="font-size:9.5pt">RECIBE A CONFORMIDAD</td><td colspan="2"></td></tr>
+<tr style="height:20pt"><td colspan="5" class="i"><strong>OBSERVACIONES :</strong></td><td colspan="2" style="font-size:9pt"><strong>CÓDIGO DE INVENTARIO</strong></td><td colspan="2" class="i">@Model.C("inventario")</td></tr>
+<tr style="height:40pt"><td colspan="9" class="i" style="font-style:italic;vertical-align:top;padding-top:3pt">@Model.C("observaciones")</td></tr></tbody></table>
+<div style="font:bold 7pt Arial,sans-serif;margin-top:4pt">B: BUENO;&nbsp;&nbsp; R: REGULAR; M: MALO; REV: REVISION</div></div>}</div>

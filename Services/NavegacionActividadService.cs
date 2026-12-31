@@ -24,7 +24,9 @@ public class NavegacionActividadService(SigavSeguridadContext db,Sigav.Services.
             var tipos=Sigav.Areas.Calidad.Models.CatalogoCalidad.Modulos.Keys.Where(t=>permitidos.Contains("cal."+t)).ToArray();
             if(tipos.Length>0)
             {
-                var contadores=await db.CalRegistros.AsNoTracking().Where(r=>tipos.Contains(r.Tipo)&&r.Estado!="Cerrado"&&r.Estado!="Anulado"&&(r.Estado=="En revisión"||r.Vencimiento<hoy||db.CalCompromisos.Any(c=>c.RegistroId==r.Id&&!c.Completado&&c.Vencimiento<hoy)))
+                // Un documento en revisión deja de contar para quien ya lo leyó; al vencer, vuelve a contar.
+                var leidos=Sigav.Services.Calidad.LecturaDocumentos.Leidos(db,notificaciones.UsuarioId);
+                var contadores=await db.CalRegistros.AsNoTracking().Where(r=>tipos.Contains(r.Tipo)&&r.Estado!="Cerrado"&&r.Estado!="Anulado"&&(r.Estado=="En revisión"&&(r.Tipo!="documentos"||!leidos.Contains(r.Id))||r.Vencimiento<hoy||db.CalCompromisos.Any(c=>c.RegistroId==r.Id&&!c.Completado&&c.Vencimiento<hoy)))
                     .GroupBy(r=>r.Tipo).Select(g=>new{Tipo=g.Key,Total=g.Count()}).ToListAsync();
                 foreach(var c in contadores)vista.Contadores["cal."+c.Tipo]=c.Total;
             }

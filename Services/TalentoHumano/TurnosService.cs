@@ -13,7 +13,11 @@ public class TurnosService(SigavSeguridadContext db,SigavNominaContext nomina,Na
 {
  private const int MaximoCeldas=1500;
  private record Programado(int EmpleadoId,DateOnly Dia,ThTurno? Turno);
- public async Task<ThReglaTurno> Regla()=>await db.Set<ThReglaTurno>().AsNoTracking().OrderBy(r=>r.Id).FirstOrDefaultAsync()??new();
+ public async Task<ThReglaTurno> Regla()
+ {
+  var r=await db.Set<ThReglaTurno>().AsNoTracking().OrderBy(r=>r.Id).FirstOrDefaultAsync()??new();var p=await nav.ParametrosAsync();
+  r.SemanasCiclo=p.SemanasCicloTurnos;r.AusenciasBajanMeta=p.AusenciasBajanMeta=="S";return r;
+ }
  public Task<List<ThGrupoTurno>> Grupos()=>db.Set<ThGrupoTurno>().AsNoTracking().OrderBy(g=>g.Orden).ThenBy(g=>g.Id).ToListAsync();
  public Task<List<ThTipoTurno>> Tipos()=>db.Set<ThTipoTurno>().AsNoTracking().OrderBy(t=>t.Orden).ThenBy(t=>t.Nombre).ToListAsync();
 
@@ -26,28 +30,32 @@ public class TurnosService(SigavSeguridadContext db,SigavNominaContext nomina,Na
   var ligados=await db.Set<ThServicioTurno>().AsNoTracking().ToDictionaryAsync(s=>s.CentroCostoId,s=>s.GrupoId);
   m.Servicios=contratos.DistinctBy(c=>c.CentroCostoId).Select(c=>new ServicioTurnos(c.CentroCostoId,c.Nombre,ligados.TryGetValue(c.CentroCostoId,out var g)?g:null)).OrderBy(s=>s.Nombre,StringComparer.CurrentCulture).ToList();
   var areas=contratos.GroupBy(c=>c.EmpleadoId).ToDictionary(g=>g.Key,g=>g.Last().Nombre);
-  // Desde el lunes anterior: las extras se acumulan por semana completa aunque el rango empiece a mitad.
-  var lunes=CalculoHorasTurno.Lunes(rango.Desde);var inicio=RelojTh.Inicio(lunes).AddDays(-1);var fin=RelojTh.Inicio(CalculoHorasTurno.Lunes(rango.Hasta).AddDays(7));
+  // Desde el inicio del ciclo: las extras se acumulan por ciclo aunque el rango empiece a mitad.
+  var ciclo=CalculoHorasTurno.Ciclo(rango.Desde,m.Regla);var inicio=RelojTh.Inicio(ciclo).AddDays(-1);var fin=RelojTh.Inicio(CalculoHorasTurno.Lunes(rango.Hasta).AddDays(7));
   var empleados=await db.ThEmpleados.AsNoTracking().Include(e=>e.Cargo).Include(e=>e.TipoIdentificacion).Where(e=>empleadoId!=null?e.Id==empleadoId:e.Activo&&(cargoId==null||e.CargoId==cargoId)&&(q==null||(e.Nombres+" "+e.Apellidos).Contains(q)||e.NumeroIdentificacion.Contains(q))).ToListAsync();
   var turnos=(await db.ThTurnos.AsNoTracking().Where(t=>!t.Anulado&&t.Inicio<fin&&t.Fin>inicio&&(empleadoId==null||t.EmpleadoId==empleadoId)).ToListAsync()).ToLookup(t=>t.EmpleadoId);
-  var desde=RelojTh.Inicio(rango.Desde);var hasta=RelojTh.Inicio(rango.Hasta.AddDays(1));
+  var cierre=CalculoHorasTurno.FinCiclo(rango.Hasta,m.Regla);var desde=RelojTh.Inicio(ciclo);var hasta=RelojTh.Inicio(cierre.AddDays(1));// La meta depende de las ausencias de todo el ciclo, también las posteriores al rango.
   var ausencias=(await db.ThAusencias.AsNoTracking().Include(a=>a.Motivo).Where(a=>a.Estado==EstadoNovedad.Aprobada&&a.Inicio<hasta&&a.Fin>desde&&(empleadoId==null||a.EmpleadoId==empleadoId)).ToListAsync()).ToLookup(a=>a.EmpleadoId);
-  var vacaciones=(await db.ThVacaciones.AsNoTracking().Where(v=>v.Estado==EstadoNovedad.Aprobada&&v.Inicio<=rango.Hasta&&v.Fin>=rango.Desde&&(empleadoId==null||v.EmpleadoId==empleadoId)).ToListAsync()).ToLookup(v=>v.EmpleadoId);
+  var vacaciones=(await db.ThVacaciones.AsNoTracking().Where(v=>v.Estado==EstadoNovedad.Aprobada&&v.Inicio<=cierre&&v.Fin>=ciclo&&(empleadoId==null||v.EmpleadoId==empleadoId)).ToListAsync()).ToLookup(v=>v.EmpleadoId);
   foreach(var e in empleados)
   {
    var nombre=areas.GetValueOrDefault(e.Id,"SIN SERVICIO ASIGNADO");if(m.Area!=null&&nombre!=m.Area)continue;
-   var suyos=turnos[e.Id].ToList();var dias=CalculoHorasTurno.PorDia(suyos,m.Regla);
-   var fila=new FilaCuadro{Empleado=e,Area=nombre,Turnos=suyos.OrderBy(t=>t.Inicio).ToLookup(CalculoHorasTurno.Dia),Alertas=CalculoHorasTurno.Alertas(suyos,dias,m.Regla,rango)};
+   // El tiempo compensatorio devuelve horas extras ya trabajadas: si bajara la meta, se contarían otra vez.
+   var suyas=ausencias[e.Id].ToLookup(a=>a.Motivo.Codigo=="COMPENSATORIO");
+   decimal Ausente(DateOnly d)=>!m.Regla.AusenciasBajanMeta?0:d.DayOfWeek!=DayOfWeek.Sunday&&vacaciones[e.Id].Any(v=>v.Inicio<=d&&v.Fin>=d)?m.Regla.HorasDiaLaboral:CalculoHorasTurno.HorasAusente(d,suyas[false],m.Regla);
+   var suyos=turnos[e.Id].ToList();var dias=CalculoHorasTurno.PorDia(suyos,m.Regla,Ausente);
+   var fila=new FilaCuadro{Empleado=e,Area=nombre,Dias=dias,Turnos=suyos.OrderBy(t=>t.Inicio).ToLookup(CalculoHorasTurno.Dia)};
+   NovedadCuadro? Novedad(DateOnly d)=>vacaciones[e.Id].Any(v=>v.Inicio<=d&&v.Fin>=d)?new("V","Vacaciones aprobadas"):ausencias[e.Id].FirstOrDefault(a=>a.Inicio<RelojTh.Inicio(d.AddDays(1))&&a.Fin>RelojTh.Inicio(d)) is{ } a?new("AUS",a.Motivo.Nombre):null;
    foreach(var d in rango.Fechas)
    {
     if(dias.TryGetValue(d,out var h))fila.Horas.Sumar(h);
-    if(vacaciones[e.Id].Any(v=>v.Inicio<=d&&v.Fin>=d))fila.Novedades[d]=new("VAC","Vacaciones aprobadas");
-    else if(ausencias[e.Id].FirstOrDefault(a=>a.Inicio<RelojTh.Inicio(d.AddDays(1))&&a.Fin>RelojTh.Inicio(d)) is{ } a)fila.Novedades[d]=new("AUS",a.Motivo.Nombre);
+    if(Novedad(d) is{ } n)fila.Novedades[d]=n;
    }
-   m.Filas.Add(fila);
+   fila.Alertas=CalculoHorasTurno.Alertas(suyos,dias,m.Regla,rango,Ausente,d=>CalculoHorasTurno.HorasAusente(d,suyas[true],m.Regla));m.Filas.Add(fila);
   }
   m.Filas=m.Filas.OrderBy(f=>f.Area,StringComparer.CurrentCulture).ThenBy(f=>f.Empleado.NombreCompleto,StringComparer.CurrentCulture).ToList();
-  bool Tiene(FilaCuadro f)=>f.Turnos.Any(g=>g.Key>=rango.Desde&&g.Key<=rango.Hasta);
+  // Quien está en vacaciones también se ve, aunque no tenga turnos.
+  bool Tiene(FilaCuadro f)=>f.Turnos.Any(g=>g.Key>=rango.Desde&&g.Key<=rango.Hasta)||f.Novedades.Values.Any(n=>n.Vacaciones);
   m.Personas=m.Filas.Count;m.ConTurnos=m.Filas.Count(Tiene);
   if(mostrar!=null)
   {
@@ -61,7 +69,7 @@ public class TurnosService(SigavSeguridadContext db,SigavNominaContext nomina,Na
  }
 
  // ---- Programación por lotes ----
- private static ThTurno Nuevo(int empleado,DateOnly dia,ThTipoTurno t)
+ public static ThTurno Nuevo(int empleado,DateOnly dia,ThTipoTurno t)
  {
   var inicio=RelojTh.Local(dia.ToDateTime(t.HoraInicio));return new(){EmpleadoId=empleado,Inicio=inicio,Fin=RelojTh.Local(dia.AddDays(t.CruzaMedianoche?1:0).ToDateTime(t.HoraFin)),DescansoMinutos=t.DescansoMinutos,Tipo=t.Nombre,TipoTurnoId=t.Id};
  }
@@ -103,9 +111,11 @@ public class TurnosService(SigavSeguridadContext db,SigavNominaContext nomina,Na
   if(celdas.Count==0)throw new ReglaThException($"No hay turnos en los {salto} días anteriores para copiar.");
   return await Programar(celdas,false);
  }
- private async Task<ResultadoTurnos> Programar(List<Programado> celdas,bool reemplazar)
+ /// <summary>Un mes completo leído de Excel. Un turno nulo deja el día libre; «alGuardar» corre en la misma transacción.</summary>
+ public Task<ResultadoTurnos> Cargar(IEnumerable<(int EmpleadoId,DateOnly Dia,ThTurno? Turno)> dias,bool reemplazar,Func<Task> alGuardar)=>Programar(dias.Select(d=>new Programado(d.EmpleadoId,d.Dia,d.Turno)).ToList(),reemplazar,10000,alGuardar);
+ private async Task<ResultadoTurnos> Programar(List<Programado> celdas,bool reemplazar,int maximo=MaximoCeldas,Func<Task>? alGuardar=null)
  {
-  if(celdas.Count==0)throw new ReglaThException("Selecciona al menos un día del cuadro.");if(celdas.Count>MaximoCeldas)throw new ReglaThException($"Son demasiados días a la vez (máximo {MaximoCeldas}).");
+  if(celdas.Count==0)throw new ReglaThException("Selecciona al menos un día del cuadro.");if(celdas.Count>maximo)throw new ReglaThException($"Son demasiados días a la vez (máximo {maximo}).");
   if(celdas.Any(c=>c.Dia.Year is <2000 or >2099))throw new ReglaThException("Selecciona fechas válidas.");
   await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
   var ids=celdas.Select(c=>c.EmpleadoId).Distinct().ToList();var activos=await db.ThEmpleados.AsNoTracking().Where(e=>ids.Contains(e.Id)&&e.Activo).ToDictionaryAsync(e=>e.Id,e=>e.NombreCompleto);
@@ -142,7 +152,7 @@ public class TurnosService(SigavSeguridadContext db,SigavNominaContext nomina,Na
   if(creados>0&&!await nav.PuedeAsync("th.turnos",AccionPermiso.Crear)||quitados>0&&!await nav.PuedeAsync("th.turnos",AccionPermiso.Anular))throw new ReglaThException("Tu perfil no puede hacer ese cambio en el cuadro.");
   // Un turno restaurado por un conflicto pudo quedar cruzado con uno recién creado: se descarta todo el lote.
   foreach(var lista in vigentes.Values){var orden=lista.Where(t=>!t.Anulado).OrderBy(t=>t.Inicio).ToList();for(var i=1;i<orden.Count;i++)if(orden[i].Inicio<orden[i-1].Fin)throw new ReglaThException($"El cambio deja turnos cruzados para {activos[orden[i].EmpleadoId]} el {CalculoHorasTurno.Dia(orden[i]):dd/MM}. No se guardó nada.");}
-  await db.SaveChangesAsync();await tx.CommitAsync();return new(creados,quitados,omitidos);
+  await db.SaveChangesAsync();if(alGuardar!=null)await alGuardar();await tx.CommitAsync();return new(creados,quitados,omitidos);
  }
 
  // ---- Tipos y reglas ----
@@ -272,12 +282,11 @@ public class TurnosService(SigavSeguridadContext db,SigavNominaContext nomina,Na
    if(decisiones[f.Empleado.Id].FirstOrDefault() is{ } d0){l.DecisionId=(int)d0["Id"];l.DecisionVersion=(byte[])d0["Version"];l.Revertida=(string)d0["Decision"]=="Revertida";if(!l.Revertida){l.Decision=(string)d0["Decision"];l.Decididas=[(decimal)d0["ExtraDia"],(decimal)d0["ExtraNoche"],(decimal)d0["FestivaDia"],(decimal)d0["FestivaNoche"]];}}
    if(conValores&&l.Contrato is{HorasMes:>0} c&&l.Enviable)
    {
-    var dias=CalculoHorasTurno.PorDia(f.Turnos.SelectMany(g=>g),cuadro.Regla);
     for(var i=1;i<8;i++)
     {
      // Se agrupa por factor: un rango puede cruzar un cambio legal de recargo.
      decimal suma=0;var falta=false;
-     foreach(var g in dias.Where(d=>d.Key>=rango.Desde&&d.Key<=rango.Hasta&&d.Value.Minutos[i]>0).GroupBy(d=>reglas.FirstOrDefault(r=>r.Codigo==HorasClasificadas.Conceptos[i].Codigo&&r.Desde<=d.Key&&r.Hasta>=d.Key)?.Factor)){if(g.Key==null)falta=true;else suma+=Math.Round(c.Salario*Math.Round(g.Sum(d=>d.Value.Minutos[i])/60m,2)*g.Key.Value/c.HorasMes,0,MidpointRounding.AwayFromZero);}
+     foreach(var g in f.Dias.Where(d=>d.Key>=rango.Desde&&d.Key<=rango.Hasta&&d.Value.Minutos[i]>0).GroupBy(d=>reglas.FirstOrDefault(r=>r.Codigo==HorasClasificadas.Conceptos[i].Codigo&&r.Desde<=d.Key&&r.Hasta>=d.Key)?.Factor)){if(g.Key==null)falta=true;else suma+=Math.Round(c.Salario*Math.Round(g.Sum(d=>d.Value.Minutos[i])/60m,2)*g.Key.Value/c.HorasMes,0,MidpointRounding.AwayFromZero);}
      l.Valores[i]=falta?null:suma;
     }
    }
@@ -312,7 +321,7 @@ public class TurnosService(SigavSeguridadContext db,SigavNominaContext nomina,Na
  {
   var rango=new[]{"quincena","mes"}.Select(v=>RangoTurnos.Crear(v,desde)).FirstOrDefault(r=>r.Desde==desde&&r.Hasta==hasta);if(rango==null)return [];
   HorasVista v;try{v=await Horas(rango,empleadoId:empleadoId);}catch(ReglaThException){return null;}
-  return v.Filas.Where(f=>f.Enviable&&f.Fila.Turnos.Any(g=>g.Any())).SelectMany(f=>Enumerable.Range(1,7).Select(i=>new Sigav.Areas.Nomina.Models.HoraPendiente(desde.ToString("yyyy-MM-dd"),f.Fila.Empleado.Id,HorasClasificadas.Conceptos[i].Codigo,f.Fila.Horas.Horas(i)))).ToList();
+  return v.Filas.Where(f=>f.Enviable&&f.Fila.Horas.Total>0).SelectMany(f=>Enumerable.Range(1,7).Select(i=>new Sigav.Areas.Nomina.Models.HoraPendiente(desde.ToString("yyyy-MM-dd"),f.Fila.Empleado.Id,HorasClasificadas.Conceptos[i].Codigo,f.Fila.Horas.Horas(i)))).ToList();
  }
 
  // ---- Pago de horas extras ----
@@ -349,7 +358,7 @@ public class TurnosService(SigavSeguridadContext db,SigavNominaContext nomina,Na
   var c=CultureInfo.GetCultureInfo("es-CO");var r=await th.Reporte("Cuadro de turnos",$"{m.Rango.Texto}{(m.Area==null?"":" · "+m.Area)}. Hora de Colombia.");
   r.Columnas=["Colaborador","Identificación","Servicio",..m.Rango.Fechas.Select(d=>c.DateTimeFormat.GetShortestDayName(d.DayOfWeek)[..1].ToUpper(c)+" "+d.Day),"Horas","Noct.","Dom./fest.","Extra"];
   r.Filas=m.Filas.Select(f=>new List<string>([f.Empleado.NombreCompleto,f.Empleado.NumeroIdentificacion,f.Area,..m.Rango.Fechas.Select(d=>f.Turnos[d].Any()?string.Join("/",f.Turnos[d].Select(t=>m.Tipo(t).Codigo)):f.Novedades.GetValueOrDefault(d)?.Sigla??""),N(f.Horas.Total),N(f.Horas.Nocturnas),N(f.Horas.Festivas),N(f.Horas.Extras)])).ToList();
-  r.Nota="Convenciones: "+string.Join(" · ",ThGrupoTurno.Dividir(m.Grupos,m.Tipos.Where(t=>t.Activo&&(m.GrupoServicio==null||t.GrupoId==m.GrupoServicio)||m.Filas.Any(f=>f.Turnos.SelectMany(g=>g).Any(x=>m.Tipo(x)==t)))).Where(g=>g.Tipos.Count>0).Select(g=>$"{g.Grupo.Nombre}: "+string.Join(", ",g.Tipos.Select(t=>$"{t.Codigo} = {t.Nombre} ({t.HoraInicio:HH\\:mm} a {t.HoraFin:HH\\:mm})"))))+" · VAC = vacaciones · AUS = ausencia aprobada.";return r;
+  r.Nota="Convenciones: "+string.Join(" · ",ThGrupoTurno.Dividir(m.Grupos,m.Tipos.Where(t=>t.Activo&&(m.GrupoServicio==null||t.GrupoId==m.GrupoServicio)||m.Filas.Any(f=>f.Turnos.SelectMany(g=>g).Any(x=>m.Tipo(x)==t)))).Where(g=>g.Tipos.Count>0).Select(g=>$"{g.Grupo.Nombre}: "+string.Join(", ",g.Tipos.Select(t=>$"{t.Codigo} = {t.Nombre} ({t.HoraInicio:HH\\:mm} a {t.HoraFin:HH\\:mm})"))))+" · V = vacaciones · AUS = ausencia aprobada.";return r;
  }
  public async Task<ReporteInstitucional> ReporteHoras(HorasVista v)
  {

@@ -13,8 +13,38 @@ public record FormatoInstitucionalTh(string Id,string Codigo,string Nombre,strin
  /// <summary>Pantalla de Sistemas que maneja el mismo dato.</summary>
  public (string Controlador,string Accion)? Pantalla{get;init;}
  public string Version=>"Digital 2";
+ /// <summary>Vista que reproduce la hoja original; se usa igual para diligenciar y para imprimir.</summary>
+ public string? Hoja{get;init;}
+ public string Papel{get;init;}="letter";public string Margen{get;init;}="0";
+ /// <summary>Reducción con la que se imprime el original y con la que se ve al diligenciar.</summary>
+ public decimal Escala{get;init;}=1;public decimal EscalaPantalla{get;init;}=1.35m;
+ /// <summary>Campos que dan título al registro.</summary>
+ public string[] Resumen{get;init;}=[];
+ /// <summary>Datos del inventario que se copian al elegir un equipo: «dato:campo».</summary>
+ public string RellenaEquipo{get;init;}="";
+ /// <summary>Cuadrícula que se puede llenar con los equipos del inventario.</summary>
+ public string FilasEquipo{get;init;}="";
+ /// <summary>Dato del equipo que va en cada columna de esa cuadrícula, separados por coma; vacío si la columna no se llena.</summary>
+ public string ColumnasEquipo{get;init;}="";
+ /// <summary>Campos con los que firma quien genera el formato. En una devolución de equipos Sistemas recibe; en lo demás entrega, elabora o verifica.</summary>
+ public (string Nombre,string Rol,string Telefono,string Documento)? Firma(IReadOnlyDictionary<string,string> datos)
+ {
+  if(Campos.FirstOrDefault(c=>c.Yo)?.Clave is not {} k)return null;
+  if(Id=="acta-equipos"&&datos.GetValueOrDefault("movimiento")=="DEVOLUCIÓN")k="recibe";
+  return (k,k+"-cargo",k+"-telefono",k+"-documento");
+ }
  public bool DeSistemas=>Modulo.StartsWith("af.",StringComparison.Ordinal);
- public string Area=>DeSistemas?"ActivoFijo":"TalentoHumano";
+ public bool DeCalidad=>Modulo.StartsWith("cal.",StringComparison.Ordinal);
+ /// <summary>Se diligencia eligiendo de las listas, las personas y los equipos de la base.</summary>
+ public bool ConDatos=>DeSistemas||DeCalidad;
+ /// <summary>Órdenes de compra: tienen su propia entrada en el menú de cada área.</summary>
+ public bool DeCompras=>Modulo.EndsWith(".compras",StringComparison.Ordinal);
+ /// <summary>Acción que muestra el catálogo del área.</summary>
+ public string Catalogo=>NombreArea switch{"Sistemas"=>"Sistemas","Biomédica"=>"Biomedica","Calidad"=>"Calidad",_=>"Index"};
+ public string NombreArea=>Modulo.StartsWith("af.biomedica.",StringComparison.Ordinal)?"Biomédica":Modulo.StartsWith("af.mantenimiento.",StringComparison.Ordinal)?"Mantenimiento":DeSistemas?"Sistemas":DeCalidad?"Calidad":"Talento Humano";
+ /// <summary>Pantalla a la que se vuelve: los registros de la orden o el catálogo de formatos.</summary>
+ public string? Volver(Microsoft.AspNetCore.Mvc.IUrlHelper url)=>DeCompras?Microsoft.AspNetCore.Mvc.UrlHelperExtensions.Action(url,"Index","GestionIntegral",new{area="TalentoHumano",proceso=Proceso.Codigo}):Microsoft.AspNetCore.Mvc.UrlHelperExtensions.Action(url,Catalogo,"Formatos",new{area="TalentoHumano"});
+ public string Area=>DeSistemas?"ActivoFijo":DeCalidad?"Calidad":"TalentoHumano";
  public (string Controlador,string Accion)? Operativo=>Pantalla??Modulo switch{
   "th.candidatos"=>("Candidatos","Index"),"th.empleados"=>("Empleados","Index"),"th.induccion"=>("Induccion","Index"),"th.evaluaciones"=>("Evaluaciones","Index"),
   "th.vacaciones"=>("Vacaciones","Index"),"th.novedades"=>("Novedades","Index"),"th.turnos"=>("Turnos","Index"),"th.contratos"=>("Contratos","Index"),
@@ -36,6 +66,10 @@ public static partial class FormatosInstitucionalesTh
  private static CampoIntegralTh S(string id,string nombre,string opciones,string ayuda="",bool requerido=true)=>new(id,nombre,ayuda,"select:"+opciones,requerido);
  private static CampoIntegralTh C(string id,string nombre,string ayuda="")=>new(id,nombre,ayuda,"checkbox",false);
  private static CampoIntegralTh G(string id,string nombre,string columnas,string ayuda="",bool requerido=true)=>new(id,nombre,ayuda,"tabla:"+columnas,requerido);
+ // P: persona registrada. O: opción de una lista de la base. U: opción sugerida que admite otra.
+ private static CampoIntegralTh P(string id,string nombre,string rellena="",bool requerido=true)=>new(id,nombre,"","persona",requerido){Rellena=rellena};
+ private static CampoIntegralTh O(string id,string nombre,string lista,bool requerido=true)=>new(id,nombre,"","lista:"+lista,requerido);
+ private static CampoIntegralTh U(string id,string nombre,string lista,bool requerido=true)=>new(id,nombre,"","sugerida:"+lista,requerido);
  private static CampoIntegralTh[] Seccion(string titulo,params CampoIntegralTh[] campos)=>campos.Select(c=>c with{Seccion=titulo}).ToArray();
  private static CampoIntegralTh[] Lista(string prefijo,string opciones,params string[] nombres)=>nombres.Select((n,i)=>S(prefijo+"-"+i,n,opciones)).ToArray();
  private static CampoIntegralTh[] Preguntas(string prefijo,params string[] nombres)=>nombres.Select((n,i)=>T(prefijo+"-"+i,n,requerido:false)).ToArray();
@@ -43,6 +77,41 @@ public static partial class FormatosInstitucionalesTh
 
  public static FormatoInstitucionalTh Obtener(string id)=>Todos.SingleOrDefault(f=>f.Id==id)??throw new ReglaThException("Formato no encontrado.");
  private static bool Fecha(Dictionary<string,string> d,string clave,out DateTime fecha)=>DateTime.TryParse(d.GetValueOrDefault(clave),CultureInfo.InvariantCulture,out fecha);
+ /// <summary>Los formatos con hoja no piden título, alcance ni plazo: salen de lo diligenciado.</summary>
+ public static void Completar(Sigav.Areas.TalentoHumano.Models.GestionIntegralEntrada x)
+ {
+  if(x.Proceso?.StartsWith("fmt-")!=true||Obtener(x.Proceso[4..]) is not {Hoja:not null} f)return;
+  x.Datos??=[];if(f.DeCompras)CalcularOrden(f,x.Datos);if(f.Id=="comparativo-biomedica")CalcularComparativo(x.Datos);if(f.Id=="desempeno-biomedica")CalcularDesempeno(f,x.Datos);if(f.Id=="inspeccion-arnes")CalcularIndice(f,x.Datos);
+  var titulo=string.Join(" · ",f.Resumen.Select(k=>x.Datos.GetValueOrDefault(k)?.Trim()).Where(v=>!string.IsNullOrEmpty(v)).Prepend(f.Nombre));x.Titulo=titulo.Length>200?titulo[..200]:titulo;
+  if(DateOnly.TryParseExact(x.Datos.GetValueOrDefault("fecha"),"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var fecha)&&fecha.Year is >=1900 and <=2100)x.Fecha=fecha;
+  if(x.Limite<x.Fecha)x.Limite=x.Fecha;
+ }
+ /// <summary>Total por artículo sin IVA; el IVA de cada artículo se suma aparte y baja en la misma proporción del descuento.</summary>
+ private static void CalcularOrden(FormatoInstitucionalTh orden,Dictionary<string,string> d)
+ {
+  static decimal V(string? s)=>string.IsNullOrWhiteSpace(s)?0:decimal.TryParse(s,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var n)&&n<=999999999999m?n:throw new ReglaThException("Revisa las cantidades, los valores y los porcentajes de la orden: solo números.");
+  static string T(decimal n)=>decimal.Round(n,2,MidpointRounding.AwayFromZero).ToString("0.##",CultureInfo.InvariantCulture);
+  decimal sub=0,iva=0;var filas=new List<string>();
+  foreach(var f in orden.Campos.Single(c=>c.Clave=="items").Filas(d.GetValueOrDefault("items")?.Replace("\r","")).Where(f=>f.Any(c=>c.Length>0)))
+  {
+   if(f.Length>6)throw new ReglaThException("Artículos: hay filas con más columnas de las del formato.");
+   var c=f.Concat(Enumerable.Repeat("",6-f.Length)).ToArray();if(c[0].Length==0)throw new ReglaThException("Escribe la descripción de cada artículo.");
+   if(V(c[4])>100)throw new ReglaThException("El IVA es un porcentaje de 0 a 100.");
+   var total=V(c[2])*V(c[3]);sub+=total;iva+=total*V(c[4])/100;c[5]=T(total);filas.Add(string.Join(" | ",c));
+  }
+  var desc=V(d.GetValueOrDefault("descuento"));if(desc>sub)throw new ReglaThException("El descuento supera el subtotal de la orden.");
+  if(sub>0)iva*=(sub-desc)/sub;
+  d["items"]=string.Join('\n',filas);d["subtotal"]=T(sub);d["iva"]=T(iva);
+  var neto=sub-desc+V(d.GetValueOrDefault("iva-utilidad"))+iva-V(d.GetValueOrDefault("retefuente"));if(neto<0)throw new ReglaThException("La retención supera el valor de la orden.");d["neto"]=T(neto);
+ }
+ /// <summary>Lee registros guardados antes de separar el tipo y el número de documento.</summary>
+ public static Dictionary<string,string> Compatibles(FormatoInstitucionalTh f,IReadOnlyDictionary<string,string> datos,DateOnly fecha)
+ {
+  var d=new Dictionary<string,string>(datos);
+  if(f.Campos.Any(c=>c.Clave=="tipo-documento")&&!d.ContainsKey("tipo-documento")&&System.Text.RegularExpressions.Regex.Match(d.GetValueOrDefault("documento")??"",@"^\s*([A-Za-z]{2,3})[\s.:]*([\d.\-]+)\s*$") is {Success:true} m){d["tipo-documento"]=m.Groups[1].Value.ToUpperInvariant();d["documento"]=m.Groups[2].Value;}
+  if(f.Id=="acta-usuario"){if(!d.ContainsKey("fecha"))d["fecha"]=fecha.ToString("yyyy-MM-dd");if(!d.ContainsKey("ciudad"))d["ciudad"]=f.Iniciales["ciudad"];}
+  return d;
+ }
  public static void Validar(string codigo,Dictionary<string,string> datos)
  {
   if(!codigo.StartsWith("fmt-"))return;

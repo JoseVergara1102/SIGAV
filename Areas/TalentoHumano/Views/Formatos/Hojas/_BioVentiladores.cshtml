@@ -1,0 +1,7 @@
+@model HojaFormato
+<div class="hoja" style="width:736pt"><table class="" style="width:736pt;font:bold 11pt Calibri,sans-serif"><colgroup><col style="width:69pt"/><col style="width:88pt"/><col style="width:100pt"/><col style="width:121pt"/><col style="width:127pt"/><col style="width:124pt"/><col style="width:107pt"/></colgroup><tbody>
+<tr style="height:42.6pt;font-size:12pt"><td><img src="@Url.Content("~/img/formatos/logo.png")" style="width:44pt" alt="Logo de la clínica"/></td><td colspan="4">BITACORA ROTACION VENTILADORES MECANICOS</td><td class="hf-ver">AREA</td><td class="hf-ver">@Model.C("area")</td></tr>
+<tr style="height:14.4pt"><td>FECHA</td><td>MARCA </td><td>SERIE</td><td>ENTREGA</td><td>RECIBE</td><td>FIRMA</td><td>OBSERVACIONES</td></tr>
+@foreach(var f in Model.Filas("rotaciones",6)){<tr data-fila="rotaciones" style="height:61pt;font-weight:400"><td>@Model.Quitar()@Model.T("rotaciones",f,0,"date")</td><td>@Model.T("rotaciones",f,1,"sugerida:marcas")</td><td>@Model.T("rotaciones",f,2,"linea")</td><td>@Model.T("rotaciones",f,3,"persona")</td><td>@Model.T("rotaciones",f,4,"persona")</td><td></td><td>@Model.T("rotaciones",f,5,"linea")</td></tr>}
+@if(Model.Editar){<tr><td class="n i" colspan="20">@Model.Oculto("rotaciones")@Model.Agregar("rotaciones")</td></tr>}
+</tbody></table></div>

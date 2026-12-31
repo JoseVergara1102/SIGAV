@@ -6,11 +6,11 @@ public static class MenuSistemas
  private static readonly Seccion[] Secciones=
  [
   new("activos","Inventario y activos","package","Equipos, accesorios y movimientos",["inventario","movimientos","salidas","conteos","etiquetas","bajas"]),
-  new("soporte","Soporte técnico","wrench","Atención y mantenimiento",["incidencias","mantenimientos","delegacion","controles","repuestos","contratos","capacitaciones"]),
-  new("seguridad","Seguridad y continuidad","shield-check","Software y protección de la información",["licencias","backups","tecnovigilancia","verificacion"]),
-  new("planeacion","Planeación y control","calendar-days","Planes, tareas y seguimiento",["plan","gestion","control","revision","cierres","renovacion"]),
-  new("informacion","Reportes y documentación","chart-no-axes-combined","Indicadores, archivos y guías",["indicadores","formatos","reportes","documentos","documentacion"]),
-  new("administracion","Administración","sliders-horizontal","Catálogos y carga de información",["catalogos","importacion","administracion"])
+  new("soporte","Mantenimiento y soporte","wrench","Incidencias, planes y órdenes",["incidencias","mantenimientos","delegacion","controles"]),
+  new("seguridad","Software y seguridad","shield-check","Licencias y protección de la información",["licencias","backups","tecnovigilancia","verificacion"]),
+  new("planeacion","Planeación e indicadores","calendar-days","Plan de trabajo, control y resultados",["indicadores","plan","gestion","control","revision","cierres","renovacion"]),
+  new("informacion","Formatos e informes","file-text","Formatos, documentos y resultados",["formatos","documentos","reportes","documentacion"]),
+  new("administracion","Compras y administración","sliders-horizontal","Órdenes de compra, catálogos y carga",["compras","repuestos","contratos","capacitaciones","catalogos","importacion","administracion"])
  ];
  private static readonly Dictionary<string,string> Nombres=new()
  {
@@ -18,7 +18,7 @@ public static class MenuSistemas
   ["conteos"]="Inventario físico",["etiquetas"]="Etiquetas de activos",["bajas"]="Bajas de equipos y accesorios",
   ["incidencias"]="Incidencias y soporte",["mantenimientos"]="Mantenimientos",["delegacion"]="Asignación de tareas",
   ["licencias"]="Software y licencias",["backups"]="Copias de seguridad",["plan"]="Plan de trabajo",
-  ["gestion"]="Gestión de la información",["control"]="Control y seguimiento",["revision"]="Revisión del trabajo técnico",
+  ["compras"]="Órdenes de compra",["gestion"]="Gestión de la información",["control"]="Control y seguimiento",["revision"]="Revisión del trabajo técnico",
   ["indicadores"]="Tablero de indicadores",["formatos"]="Formatos de Sistemas",["reportes"]="Reportes e indicadores",["documentos"]="Documentos de equipos",["documentacion"]="Guía del módulo",
   ["catalogos"]="Catálogos de Sistemas",["importacion"]="Importar inventario",["administracion"]="Administración de registros"
  };

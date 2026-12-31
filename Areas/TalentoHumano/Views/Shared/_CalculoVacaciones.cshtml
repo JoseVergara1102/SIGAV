@@ -1,0 +1,5 @@
+@using System.Text.Json
+@{var anio=RelojTh.Hoy.Year;var festivos=Enumerable.Range(anio-6,13).SelectMany(a=>FestivosColombia.DelAnio(a).Keys).Select(d=>d.ToString("yyyy-MM-dd"));}
+<p class="form-text" data-vacaciones-resumen role="status"></p>
+<script type="application/json" data-vacaciones-calendario>@Html.Raw(JsonSerializer.Serialize(festivos))</script>
+<script src="~/js/vacaciones-dias.js" asp-append-version="true" defer></script>

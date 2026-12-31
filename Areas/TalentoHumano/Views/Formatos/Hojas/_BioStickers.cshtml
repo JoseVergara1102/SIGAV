@@ -1,0 +1,4 @@
+@model HojaFormato
+@{string Parte(string v,int n){var p=v.Split('-');return p.Length==3?(n==2?p[0][2..]:p[2-n]):"";}}
+<div class="hoja" style="width:685pt"><div class="hf-stickers">@foreach(var f in Model.Filas("stickers",Model.Editar?4:36)){<div data-fila="stickers" class="hf-sticker"><div>@Model.Quitar()<img src="@Url.Content("~/img/formatos/logo-nombre.jpg")" style="max-width:62pt;max-height:42pt" alt="Logo de la clínica"/>@if(Model.Editar){@Model.T("stickers",f,0,"equipo")}</div><div>
+@foreach(var (t,k) in new[]{("MANTENIMIENTO PREVENTIVO",1),("PROXIMO MANTENIMIENTO",2)}){<span class="r">@t</span>@if(Model.Editar){<span class="r">@Model.T("stickers",f,k,"date")</span>}else{for(var n=0;n<3;n++){<span class="@(Parte(f[k],n).Length>0?"":"vacio")">@(Parte(f[k],n) is {Length:>0} v?v:new[]{"DD","MM","AA"}[n])</span>}}}</div></div>}</div>@Model.Oculto("stickers")@Model.Agregar("stickers")</div>

@@ -68,3 +68,4 @@ BEGIN
  INSERT dbo.ThVersionEsquema(Version,Fecha)VALUES(N'TH-GESTION-2026-02',TODATETIMEOFFSET(DATEADD(HOUR,-5,SYSUTCDATETIME()),'-05:00'));
  INSERT dbo.NavAuditoria(Fecha,Usuario,Entidad,Operacion,Registro,Despues)VALUES(TODATETIMEOFFSET(DATEADD(HOUR,-5,SYSUTCDATETIME()),'-05:00'),N'Sistema',N'GestionLaboral',N'Instalacion',N'TH-GESTION-2026-02',N'Gestión de novedades, vacaciones, préstamos, libranzas y certificados habilitada.');
 END;
+IF OBJECT_ID(N'dbo.ThVacacion',N'U') IS NOT NULL AND COL_LENGTH(N'dbo.ThVacacion',N'SabadoLaboral') IS NULL ALTER TABLE dbo.ThVacacion ADD SabadoLaboral bit NOT NULL CONSTRAINT DF_ThVacacion_SabadoLaboral DEFAULT(1);

@@ -105,7 +105,7 @@ public class LicenciasController(SigavSeguridadContext db,NavegacionService nav,
 {
  [HttpGet]public async Task<IActionResult> Index(string? q,string? estado,int pagina=1)
  {
-  q=string.IsNullOrWhiteSpace(q)?null:q.Trim();var hoy=ActivoFijoService.Hoy;var limite=hoy.AddDays(LicenciasAf.DiasAviso);
+  q=string.IsNullOrWhiteSpace(q)?null:q.Trim();var hoy=ActivoFijoService.Hoy;var limite=hoy.AddDays((await Nav.ParametrosAsync()).DiasAvisoLicencias);
   var todas=Db.AfLicencias.AsNoTracking();var vigentes=todas.Where(l=>l.Activa&&(l.Vence==null||l.Vence>=hoy));var vencidas=todas.Where(l=>l.Activa&&l.Vence<hoy);var proximas=todas.Where(l=>l.Activa&&l.Vence>=hoy&&l.Vence<=limite);
   var uso=Db.AfInstalaciones.Where(i=>!i.Retirada);var llenas=vigentes.Where(l=>l.Cupos>0&&uso.Count(i=>i.LicenciaId==l.Id)>=l.Cupos);
   ViewBag.Vigentes=await vigentes.CountAsync();ViewBag.Vencidas=await vencidas.CountAsync();ViewBag.Proximas=await proximas.CountAsync();ViewBag.Llenas=await llenas.CountAsync();

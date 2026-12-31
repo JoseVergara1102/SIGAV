@@ -11,6 +11,11 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
     private Task<int?>? rolActual;
     private Task<string?>? nombreActual;
     private Task<bool>? administradorElimina;
+    private Task<Sigav.Areas.Tickets.Models.SistemaParametros>? parametros;
+    /// <summary>Parámetros generales, leídos una sola vez por solicitud.</summary>
+    public Task<Sigav.Areas.Tickets.Models.SistemaParametros> ParametrosAsync()=>parametros??=db.ParametrosSistema.AsNoTracking().SingleAsync();
+    /// <summary>Talento Humano › Contratos muestra la gestión de Nómina: exige el parámetro en S y acceso propio a los contratos de Nómina.</summary>
+    public async Task<bool> NominaEnContratosAsync()=>(await ParametrosAsync()).ManejaNominaContratos=="S"&&await PuedeAsync("nom.contratos");
     /// <summary>Rol Administrador con el parámetro general «Puede eliminar el rol Administrador» en S.</summary>
     public Task<bool> AdministradorEliminaAsync()=>administradorElimina??=CargarAdministradorElimina();
     /// <summary>Rol Administrador con el parámetro en N. Los demás roles conservan sus propios permisos.</summary>
@@ -152,7 +157,7 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
     public async Task<DashboardModelo> DashboardAsync()
     {
         var hoy=Sigav.Services.TalentoHumano.RelojTh.Hoy;
-        var limite=hoy.AddDays(30);
+        var limite=hoy.AddDays((await ParametrosAsync()).DiasContratosInicio);
         var vista = await EntornoAsync(); var all = await CatalogoAsync(); var grants = await PermisosAsync();
         var activity = db.Auditoria.AsNoTracking().AsQueryable();
         var auditoria=await PuedeAsync("cfg.auditoria");
@@ -164,6 +169,7 @@ public class NavegacionService(SigavSeguridadContext db, IHttpContextAccessor ht
             UsuariosActivos = await PuedeAsync("cfg.usuarios") ? await db.Usuarios.CountAsync(u => u.estado) : null,
             Sedes = await db.Sedes.CountAsync(s => s.Activa),
             ColaboradoresActivos = await PuedeAsync("th.empleados") ? await db.ThEmpleados.CountAsync(e=>e.Activo) : null,
+            DiasContratos = (await ParametrosAsync()).DiasContratosInicio,
             ContratosPorVencer = await PuedeAsync("th.contratos") ? await db.ThContratos.CountAsync(c=>c.Estado==Sigav.Areas.TalentoHumano.Models.EstadoContrato.Activo&&c.Fin!=null&&c.Fin>=hoy&&c.Fin<=limite) : null,
             DocumentosPorRevisar = await PuedeAsync("th.documentos") ? await db.ThDocumentos.CountAsync(d=>d.Estado==Sigav.Areas.TalentoHumano.Models.EstadoDocumento.Pendiente) : null,
             ContratosActivos=contratos?await db.ThContratos.CountAsync(c=>c.Estado==Sigav.Areas.TalentoHumano.Models.EstadoContrato.Activo):null,

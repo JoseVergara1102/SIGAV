@@ -1,0 +1,20 @@
+@model HojaFormato
+<div class="hoja hf-carta">
+ <svg class="hf-agua" viewBox="0 0 612 792" aria-hidden="true"><text x="306" y="446" text-anchor="middle" textLength="540" lengthAdjust="spacingAndGlyphs" transform="rotate(-45 306 411)">CONFIDENCIAL</text></svg>
+ <img class="hf-lateral" style="left:13pt;top:212pt;width:47pt;height:312pt" src="@Url.Content("~/img/formatos/lateral-firma.png")" alt=""/><img class="hf-lateral" style="left:7pt;top:528pt;width:56pt;height:53pt" src="@Url.Content("~/img/formatos/lateral-logo.png")" alt=""/>
+ <partial name="~/Areas/TalentoHumano/Views/Formatos/Hojas/_CabezaCarta.cshtml" model='new[]{"ACTA DE ENTREGA USUARIO Y CONTRASEÑA","00","GI-FOR-02"}'/>
+ <div class="hf-cuerpo" style="font:12pt/15.7pt Arial,sans-serif;text-align:justify;top:102.6pt">
+  <p style="margin-bottom:10pt">@Model.C("ciudad","hf-corto") @if(Model.Editar){@Model.C("fecha","hf-corto")}else{@Model.FechaLarga("fecha")}</p>
+  <p style="margin-bottom:12pt">Señor(a): <strong>@Model.C("persona","hf-medio")</strong></p>
+  <p style="margin-bottom:10pt">Asunto: Entrega de usuario y contraseña Software (<strong><span style="white-space:nowrap">@Model.C("sistema","hf-corto"))</span></strong></p>
+  <p style="margin-bottom:10pt">Cordial saludo.</p>
+  <p>Hacemos entrega del usuario: <strong>@Model.C("usuario","hf-corto")</strong> y contraseña @if(Model.Editar||Model.V("contrasena").Length>0){<strong>@Model.C("contrasena","hf-corto")</strong>}else{<span class="hf-linea" style="min-width:80pt"></span>} recuerde que este usuario es único e intransferible, si usted entrega su cuenta de usuario a terceros, correrá el riesgo de la manipulación del mismo, ocasionando posibles inconvenientes a usted y a nuestra institución.</p>
+  <p><strong>La contraseña asignada inicialmente a su usuario debe ser cambiada por seguridad</strong>, recuerde utilizar claves complejas utilizando letras y números.</p>
+  <p>Las claves de usuario (user.ID) y contraseña (Password) asignadas a sus funciones para el acceso a los sistemas, aplicaciones, y en general a los recursos de cómputo e información propiedades de Clínica Cardiovascular del Caribe SAS, son intransferibles y confidenciales; por lo que será responsable por el uso que se haga de ellas.</p>
+  <p>La información, aplicaciones, sistemas, infraestructura y en general cualquier recurso informático de Clínica Cardiovascular del Caribe, deberá ser utilizado únicamente para fines expresamente autorizados por La Empresa.</p>
+  <p style="margin-bottom:12pt">Bienvenido</p><p>Cordialmente.</p>
+ </div>
+ <div class="hf-fijo" style="left:85pt;top:588pt;width:260pt;font:12pt/13.8pt Arial,sans-serif"><div style="min-height:28pt;display:flex;align-items:flex-end">@Model.C("tecnico")</div>@if(Model.Editar){@Model.C("tecnico-cargo")}else{@(Model.V("tecnico-cargo") is {Length:>0} rol?rol:"TECNICO EN SISTEMAS")}<br/><strong style="font-size:10pt">CLINICA CARDIOVASCULAR DEL CARIBE SAS</strong></div>
+ <div class="hf-fijo" style="left:370pt;top:602pt;width:190pt;font:bold 12pt/14pt Arial,sans-serif">RECIBE:<br/>@if(Model.Editar){@Model.C("tipo-documento","hf-corto")@Model.C("documento","hf-corto")}else{<text>@(Model.V("tipo-documento") is {Length:>0} t?t:"CC"): @Model.C("documento")</text>}</div>
+ <div class="hf-fijo" style="left:0;top:716pt;width:612pt;text-align:center;font:bold 8.5pt/10pt Verdana,sans-serif">Cra 9 N° 25-27 tel: 7814373 Fax: EXT 304<br/>E mail: <span style="font:8pt Calibri,sans-serif;color:#00f;text-decoration:underline">sistemas@@clinicacardiovasculardelcaribe.com</span></div>
+</div>

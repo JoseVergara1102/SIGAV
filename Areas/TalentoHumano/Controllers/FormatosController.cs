@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Sigav.Areas.TalentoHumano.Models;
 using Sigav.Data;
 using Sigav.Models.Navegacion;
 using Sigav.Security;
@@ -10,19 +11,26 @@ namespace Sigav.Areas.TalentoHumano.Controllers;
 
 [AccesoSesion]
 public class FormatosController(SigavSeguridadContext db,NavegacionService nav,TalentoHumanoService th,
- GestionIntegralThService expedientes,TalentoIntegralService integral,IWebHostEnvironment env,ILogger<FormatosController> logger):ThController(db,nav,th,logger)
+ GestionIntegralThService expedientes,TalentoIntegralService integral,FormatosSistemasService formatos,IWebHostEnvironment env,ILogger<FormatosController> logger):ThController(db,nav,th,logger)
 {
- [HttpGet]public Task<IActionResult> Index(string? q,string? grupo,string? modulo)=>Listado(q,grupo,modulo,false);
- [HttpGet,Modulo("af.sistemas.formatos")]public Task<IActionResult> Sistemas(string? q,string? grupo,string? modulo)=>Listado(q,grupo,modulo,true);
- private async Task<IActionResult> Listado(string? q,string? grupo,string? modulo,bool sistemas)
+ [HttpGet]public Task<IActionResult> Index(string? q,string? grupo,string? modulo)=>Listado(q,grupo,modulo,"Talento Humano");
+ [HttpGet,Modulo("af.sistemas.formatos")]public Task<IActionResult> Sistemas(string? q,string? grupo,string? modulo)=>Listado(q,grupo,modulo,"Sistemas");
+ [HttpGet,Modulo("af.biomedica.formatos")]public Task<IActionResult> Biomedica(string? q,string? grupo,string? modulo)=>Listado(q,grupo,modulo,"Biomédica");
+ [HttpGet,Modulo(FormatosInstitucionalesTh.Cal)]public Task<IActionResult> Calidad(string? q,string? grupo,string? modulo)=>Listado(q,grupo,modulo,"Calidad");
+ // Entradas del menú de cada área: los registros de sus órdenes. El permiso lo exige la lista.
+ [HttpGet,Modulo("af.sistemas.compras")]public IActionResult ComprasSistemas()=>Compras("orden-compra");
+ [HttpGet,Modulo("af.mantenimiento.compras")]public IActionResult ComprasMantenimiento()=>Compras("orden-compra-mantenimiento");
+ [HttpGet,Modulo("af.biomedica.compras")]public IActionResult ComprasBiomedica()=>Compras("orden-compra-biomedica");
+ private IActionResult Compras(string id)=>RedirectToAction("Index","GestionIntegral",new{proceso=FormatosInstitucionalesTh.Obtener(id).Proceso.Codigo});
+ private async Task<IActionResult> Listado(string? q,string? grupo,string? modulo,string area)
  {
   if(!ModelState.IsValid||q?.Length>120||grupo?.Length>80||modulo?.Length>80)return BadRequest();
   var permitidos=new List<FormatoInstitucionalTh>();var procedimientos=new List<ProcedimientoTh>();
-  foreach(var f in FormatosInstitucionalesTh.Todos.Where(f=>f.DeSistemas==sistemas&&(modulo==null||f.En(modulo))))if(await Nav.PuedeAsync(f.Modulo))permitidos.Add(f);
-  foreach(var p in ProcedimientosTh.Todos.Where(p=>modulo==null?!sistemas:p.En(modulo)))if(await Nav.PuedeAsync(p.Modulo))procedimientos.Add(p);
+  foreach(var f in FormatosInstitucionalesTh.Todos.Where(f=>f.NombreArea==area&&!(area=="Biomédica"&&f.DeCompras)&&(modulo==null||f.En(modulo))))if(await Nav.PuedeAsync(f.Modulo))permitidos.Add(f);
+  foreach(var p in ProcedimientosTh.Todos.Where(p=>modulo==null?area=="Talento Humano":p.En(modulo)))if(await Nav.PuedeAsync(p.Modulo))procedimientos.Add(p);
   if(permitidos.Count==0&&procedimientos.Count==0)return Forbid();
-  if(sistemas)HttpContext.Items["Sigav.ModuloActual"]="af.sistemas.formatos";
-  ViewBag.Grupos=permitidos.Select(f=>f.Grupo).Distinct().Order().ToArray();ViewBag.Q=q;ViewBag.Grupo=grupo;ViewBag.Modulo=modulo;ViewBag.Sistemas=sistemas;
+  var propio=area switch{"Sistemas"=>"af.sistemas.formatos","Biomédica"=>"af.biomedica.formatos","Calidad"=>FormatosInstitucionalesTh.Cal,_=>null};if(propio!=null)HttpContext.Items["Sigav.ModuloActual"]=propio;
+  ViewBag.Grupos=permitidos.Select(f=>f.Grupo).Distinct().Order().ToArray();ViewBag.Q=q;ViewBag.Grupo=grupo;ViewBag.Modulo=modulo;ViewBag.Area=area;ViewBag.Propio=propio;
   ViewBag.Originales=(await Manifiesto("FormatosTH")).Keys.ToHashSet();
   var palabras=(q??"").Trim().Split(' ',StringSplitOptions.RemoveEmptyEntries);bool Coincide(string texto)=>palabras.All(p=>RelojTh.Normalizar(texto).Contains(RelojTh.Normalizar(p)));
   ViewBag.Procedimientos=string.IsNullOrEmpty(grupo)?procedimientos.Where(p=>Coincide(p.Codigo+" "+p.Nombre)).ToList():[];
@@ -71,6 +79,14 @@ public class FormatosController(SigavSeguridadContext db,NavegacionService nav,T
   var f=FormatosInstitucionalesTh.Obtener(id);await integral.Exigir(f.Modulo,AccionPermiso.Imprimir);
   var g=registro.HasValue?await expedientes.Obtener(registro.Value):null;
   if(g!=null&&g.Proceso!=f.Proceso.Codigo)return NotFound();
+  if(f.Hoja!=null)
+  {
+   var datos=FormatosInstitucionalesTh.Compatibles(f,g?.Datos??f.Iniciales.Where(p=>f.Campos.Any(c=>c.Clave==p.Key&&c.Columnas.Length>0)).ToDictionary(),g?.Fecha??RelojTh.Hoy);if(g==null)datos.Remove("fecha");
+   if(g==null&&f.Id=="acta-equipos")datos["movimiento"]="ENTREGA";
+   var hoja=await Th.Reporte(f.Nombre);ViewData["Hoja"]=new HojaFormato(f,datos,false);if(g==null&&f.Id=="desempeno-biomedica"&&await Nav.PuedeAsync(f.Modulo,AccionPermiso.Crear)){var d=await formatos.Datos(AccionPermiso.Crear,f.Modulo);var parametros=FormatosSistemasService.ParametrosDesempeno(d);FormatosInstitucionalesTh.AplicarPlantilla(datos,parametros,Request.Query["plantilla"].FirstOrDefault()??parametros.FirstOrDefault()?[0]);}ViewData["Registro"]=g?.Id;ViewData["NombrePdf"]=$"{f.Id}-{(g==null?"en-blanco":"TH-"+g.Id.ToString("D6"))}.pdf";
+   ViewData["PuedeCrear"]=await Nav.PuedeAsync(f.Modulo,AccionPermiso.Crear);ViewData["Editable"]=g?.Estado is EstadoGestionTh.Programado or EstadoGestionTh.EnCurso&&await Nav.PuedeAsync(f.Modulo,AccionPermiso.Editar);
+   await integral.Auditar("ThFormatoInstitucional","Impresion",$"{f.Id}/registro:{registro?.ToString()??"blanco"}");Response.Headers.CacheControl="private, no-store";return View("Hoja",hoja);
+  }
   var r=await Th.Reporte(f.Nombre,$"{f.Codigo} · {f.Version}"+(g==null?" · Formato en blanco":$" · TH-{g.Id:D6} · {ProcesosTalentoIntegral.Estado(g.Estado)}"));
   r.Columnas=["Campo","Información"];
   r.Filas.Add(["Fecha",g?.Fecha.ToString("dd/MM/yyyy")??"________________"]);
@@ -93,6 +109,19 @@ public class FormatosController(SigavSeguridadContext db,NavegacionService nav,T
   r.Nota="Elaboró / entregó: ____________________   Recibió / titular: ____________________   Revisó / aprobó: ____________________. Conservar el soporte firmado en el expediente. Este registro documental requiere las actuaciones correspondientes en el proceso operativo.";
   await integral.Auditar("ThFormatoInstitucional","Impresion",$"{f.Id}/registro:{registro?.ToString()??"blanco"}");
   return View("Imprimir",r);
+ }
+ [HttpGet,Modulo("af.sistemas.formatos")]public Task<IActionResult> Listas(string? lista)=>VerListas(lista,FormatosSistemasService.Modulo);
+ [HttpGet,Modulo("af.biomedica.formatos")]public Task<IActionResult> ListasBiomedica(string? lista)=>VerListas(lista,"af.biomedica.formatos");
+ private async Task<IActionResult> VerListas(string? lista,string modulo)
+ {
+  if(!ModelState.IsValid||lista?.Length>30)return BadRequest();
+  HttpContext.Items["Sigav.ModuloActual"]=modulo;ViewBag.Modulo=modulo;ViewBag.Lista=lista??=modulo==FormatosSistemasService.Modulo?"sistemas":FormatosSistemasService.ListaDesempeno;ViewBag.Editar=await Nav.PuedeAsync(modulo,AccionPermiso.Editar);return View("Listas",await formatos.Opciones(lista,modulo));
+ }
+ // El permiso del área lo exige el procedimiento con el módulo recibido.
+ [HttpPost]public Task<IActionResult> GuardarOpcion(int id,string? lista,string? valor,bool activa,string? version,string? modulo)=>Ejecutar(()=>formatos.Guardar(id,lista,valor,activa,version,modulo??FormatosSistemasService.Modulo),"Lista actualizada.",modulo=="af.biomedica.formatos"?nameof(ListasBiomedica):nameof(Listas),new{lista});
+ [HttpPost]public async Task<IActionResult> AgregarOpcion(string? lista,string? valor,string? modulo)
+ {
+  try{return Json(new{valor=await formatos.Guardar(0,lista,valor,true,null,modulo??FormatosSistemasService.Modulo)});}catch(ReglaThException ex){Response.StatusCode=400;return Json(new{error=ex.Message});}
  }
  public sealed record OriginalFormatoTh(string NombreOriginal,string Archivo,string Sha256,long Longitud);
 }

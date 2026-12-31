@@ -55,8 +55,8 @@ public static class FormatosWeb
   var output=Path.Combine(root,"artifacts","validacion-formatos-th");Directory.CreateDirectory(output);await File.WriteAllTextAsync(Path.Combine(output,"catalogo.html"),catalogo);
   Check(catalogo.Contains("Diligenciar")&&catalogo.Contains("fmt-vacaciones")&&catalogo.Contains("fmt-ocupacional"),"Catálogo Razor con rutas de formularios y acciones autorizadas");
   foreach(var f in FormatosInstitucionalesTh.Todos){route.Values["controller"]="GestionIntegral";route.Values["action"]="Nueva";
-   var html=await Render("~/Areas/TalentoHumano/Views/GestionIntegral/Editar.cshtml",new GestionIntegralEntrada{Proceso=f.Proceso.Codigo,Titulo=f.Nombre},new(){["Proceso"]=f.Proceso});
-   Check(html.Contains("colaborador-")&&f.Campos.All(c=>html.Contains("Datos["+c.Clave+"]")),"Formulario y buscador renderizados: "+f.Id);
+   var html=await Render("~/Areas/TalentoHumano/Views/GestionIntegral/"+(f.Hoja==null?"Editar":"EditarHoja")+".cshtml",new GestionIntegralEntrada{Proceso=f.Proceso.Codigo,Titulo=f.Nombre},new(){["Proceso"]=f.Proceso,["Hoja"]=f.ConDatos?new HojaFormato(f,f.Iniciales,true):null});
+   Check((f.Hoja!=null||html.Contains("colaborador-"))&&f.Campos.All(c=>html.Contains("Datos["+c.Clave+"]")),"Formulario y buscador renderizados: "+f.Id);
    if(f.Id=="evaluacion-induccion")Check(html.Contains("<select id=\"campo_item-0\"")&&!html.Contains("type=\"select:"),"Escala de evaluación renderizada como selector");
   }
   // Ninguna consulta SQL se necesita para comprobar la denegación previa al acceso a archivos o persistencia.

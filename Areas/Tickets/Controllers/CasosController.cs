@@ -31,10 +31,10 @@ public class CasosController(TicketsService tickets):Controller
     [HttpPost,AccesoSesion] public Task<IActionResult> RetirarEquipo(int id,string motivo,byte[] version)=>Ejecutar(id,()=>tickets.RetirarEquipoGestion(id,motivo,version));
     [HttpPost,AccesoSesion] public Task<IActionResult> CrearGestionCalidad(int id,string tipo,byte[] version)=>Ejecutar(id,()=>tickets.CrearGestionCalidad(id,tipo,version));
     [HttpPost,AccesoSesion] public Task<IActionResult> RegistrarNovedad(int id,Sigav.Areas.TalentoHumano.Models.AusenciaEntrada novedad,byte[] version)=>Ejecutar(id,()=>tickets.RegistrarNovedadLaboral(id,novedad,version));
-    [HttpPost,AccesoSesion] public Task<IActionResult> RegistrarVacaciones(int id,[Bind("EmpleadoId,CausacionInicio,CausacionFin,Inicio,Fin,Reintegro,DiasHabiles,Observaciones",Prefix="vacaciones")]Sigav.Areas.TalentoHumano.Models.ThVacacion vacaciones,byte[] version)
+    [HttpPost,AccesoSesion] public Task<IActionResult> RegistrarVacaciones(int id,[Bind("EmpleadoId,CausacionInicio,CausacionFin,Inicio,Fin,Reintegro,SabadoLaboral,Observaciones",Prefix="vacaciones")]Sigav.Areas.TalentoHumano.Models.ThVacacion vacaciones,byte[] version)
     {
         // Las navegaciones no se envían; solo se validan los datos del formulario.
-        foreach(var clave in new[]{"vacaciones.Empleado","vacaciones.RegistradoPor"})ModelState.Remove(clave);
+        foreach(var clave in new[]{"vacaciones.Empleado","vacaciones.RegistradoPor","vacaciones.DiasHabiles"})ModelState.Remove(clave);
         return Ejecutar(id,()=>tickets.RegistrarVacacionesLaboral(id,vacaciones,version));
     }
     [HttpPost,AccesoSesion] public Task<IActionResult> Derivar(int id,int categoriaId,string titulo,string descripcion,bool obligatoria,byte[] version)=>Ejecutar(id,()=>tickets.Derivar(id,categoriaId,titulo,descripcion,obligatoria,version));

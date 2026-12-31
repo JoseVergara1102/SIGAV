@@ -1,0 +1,4 @@
+@model HojaFormato
+@{var p=PlantillaFormato.Leer(Model.Formato.Id);var logo=Url.Content("~/img/formatos/logo.png");}
+<style>@Html.Raw(p.Css)</style>
+<div class="hoja cal-@p.Id" style="width:@(p.Ancho.ToString(System.Globalization.CultureInfo.InvariantCulture))pt">@foreach(var pagina in p.Paginas){<div class="cal-pagina">@Model.Plantilla(pagina,logo,p.Campos)</div>}</div>

@@ -4,12 +4,33 @@
     const $ = (s, base = document) => base.querySelector(s), $$ = (s, base = document) => [...base.querySelectorAll(s)];
     let herramienta = '', trazo = null, otros = false, guardando = Promise.resolve(), ciclo = [];
     const cuadro = () => $('[data-tq]');
-    const color = () => getComputedStyle($('[data-tq-tools] .active') || document.body).getPropertyValue('--c') || '#888';
+    const color = () => getComputedStyle($('[data-tool].active') || document.body).getPropertyValue('--c') || '#888';
     function estado(texto, tipo = '') { const e = $('[data-tq-estado]'); if (e) { e.textContent = texto; e.className = 'tq-hint' + (tipo ? ' is-' + tipo : ''); } }
     const personas = todos => { const filas = $$('[data-emp]', cuadro()); const elegidas = filas.filter(f => $('[data-tq-persona]', f)?.checked); return (elegidas.length || !todos ? elegidas : filas).map(f => Number(f.dataset.emp)); };
 
     function verOtros() { document.body.classList.toggle('tq-ver-otros', otros); const b = $('[data-tq-otros]'); if (b) { b.setAttribute('aria-expanded', otros); b.textContent = otros ? 'Ocultar turnos de otros grupos' : 'Ver turnos de otros grupos'; } }
-    function elegirHerramienta() { $$('[data-tool]').forEach(b => { const si = b.dataset.tool === herramienta; b.classList.toggle('active', si); b.setAttribute('aria-pressed', si); }); }
+    function elegirHerramienta() {
+        const botones = $$('[data-tool]');
+        const activo = botones.find(b => b.dataset.tool === herramienta);
+        botones.forEach(b => { b.classList.toggle('active', b === activo); b.setAttribute('aria-pressed', b === activo); });
+        const selector = $('[data-tq-selector]');
+        if (!selector) return;
+        const turno = activo?.dataset.nombre;
+        selector.classList.toggle('active', Boolean(turno));
+        const etiqueta = $('[data-tq-turno]', selector);
+        if (!turno) { etiqueta.textContent = 'Asignar turno'; return; }
+        const codigo = document.createElement('b'), nombre = document.createElement('span');
+        codigo.className = 'tq-current-code'; codigo.textContent = activo.dataset.codigo;
+        codigo.style.setProperty('--c', color()); nombre.textContent = turno;
+        etiqueta.replaceChildren(codigo, nombre);
+    }
+
+    function cerrarMenu(boton) {
+        const control = boton.closest('.dropdown-menu.show')?.parentElement.querySelector('[data-bs-toggle="dropdown"]');
+        if (!control) return;
+        bootstrap.Dropdown.getInstance(control)?.hide();
+        control.focus();
+    }
 
     async function refrescar() {
         // Mientras se programa se conserva la misma lista: asignar el primer turno no esconde a los demás.
@@ -91,17 +112,23 @@
     document.addEventListener('click', async e => {
         const t = e.target.closest?.('button,a,td[data-dia],input'); if (!t) return;
         if (t.matches('td[data-dia]')) { if (herramienta === '') detalle(t); else if (e.pointerType && e.pointerType !== 'mouse') asignar(t); }
-        else if (t.matches('[data-tq-otros]')) { otros = !otros; if (!otros && $(`.tq-tool.is-other[data-tool="${herramienta}"]`)) { herramienta = ''; elegirHerramienta(); } verOtros(); }
-        else if (t.dataset.tool !== undefined) { herramienta = t.dataset.tool; elegirHerramienta(); }
-        else if (t.matches('[data-tq-configurar]')) { const d = $('[data-tq-config]'); editarTipo($(`[data-tipo="${herramienta || 0}"]`, d) || $('[data-tipo]', d)); d.showModal(); $('[data-tipo].active', d).scrollIntoView({ block: 'nearest', inline: 'nearest' }); formTipo().elements.Nombre.focus(); }
+        else if (t.matches('[data-tq-otros]')) { otros = !otros; if (!otros && $(`.tq-tool.is-other[data-tool="${herramienta}"]`)) { herramienta = ''; elegirHerramienta(); estado(''); } verOtros(); }
+        else if (t.dataset.tool !== undefined) {
+            herramienta = t.dataset.tool;
+            elegirHerramienta();
+            cerrarMenu(t);
+            estado(herramienta === '' ? '' : herramienta === '0' ? 'Selecciona o arrastra sobre los días que quieras borrar.' : 'Selecciona o arrastra sobre los días para asignar el turno.');
+        }
+        else if (t.matches('[data-tq-configurar]')) { cerrarMenu(t); const d = $('[data-tq-config]'); editarTipo($(`[data-tipo="${herramienta || 0}"]`, d) || $('[data-tipo]', d)); d.showModal(); $('[data-tipo].active', d).scrollIntoView({ block: 'nearest', inline: 'nearest' }); formTipo().elements.Nombre.focus(); }
         else if (t.dataset.tipo !== undefined) editarTipo(t);
         else if (t.dataset.grupoTurno !== undefined) { editarGrupo(t); formGrupo().elements.nombre.focus(); }
         else if (t.matches('[data-grupo-eliminar]')) eliminar(t, formGrupo(), formGrupo().elements.id.value);
         else if (t.matches('[data-tipo-eliminar]')) eliminar(t, formTipo(), formTipo().elements.Id.value);
         else if (t.matches('[data-tq-todos]')) $$('[data-tq-persona]').forEach(c => { c.checked = t.checked; });
         else if (t.matches('[data-tq-marcar]')) $$('[name=empleados]').forEach(c => { c.checked = t.checked; });
-        else if (t.matches('[data-tq-copiar]')) encolar(cuadro().dataset.copiar, { empleados: personas(true), vista: cuadro().dataset.vista, fecha: cuadro().dataset.fecha });
+        else if (t.matches('[data-tq-copiar]')) { cerrarMenu(t); encolar(cuadro().dataset.copiar, { empleados: personas(true), vista: cuadro().dataset.vista, fecha: cuadro().dataset.fecha }); }
         else if (t.matches('[data-tq-patron]')) {
+            cerrarMenu(t);
             const d = $('[data-tq-secuencia]'), n = personas(false).length; if (!n) { estado('Marca primero, junto al nombre, a las personas que llevarán la secuencia.', 'warn'); return; }
             $('[data-personas]', d).textContent = `Se aplicará a ${n} persona${n === 1 ? '' : 's'}.`; $('[data-error]', d).textContent = ''; $('[data-desde]', d).value = cuadro().dataset.fecha; $('[data-hasta-fecha]', d).value = cuadro().dataset.hasta; pintarCiclo(); d.showModal();
         }
@@ -170,5 +197,10 @@
         if (!e.target.matches?.('[data-tq-tipo]')) return; e.preventDefault(); e.stopImmediatePropagation();
         const f = e.target; enviarTipo(f.action, new URLSearchParams(new FormData(f)), $('[data-tipo-guardar]'), f.elements.Codigo.value.trim().toUpperCase());
     }, true);
+    document.addEventListener('sigav:content-updated', e => {
+        if (!e.detail?.search || !cuadro()) return;
+        herramienta = ''; otros = false; trazo = null;
+        elegirHerramienta(); verOtros(); iniciarFoco();
+    });
     if (cuadro()) iniciarFoco();
 })();

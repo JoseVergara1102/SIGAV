@@ -21,9 +21,13 @@ public abstract partial class GestionCalidadController(SigavSeguridadContext db,
         if(CatalogoCalidad.Prioridades.Contains(prioridad))q=q.Where(x=>x.Prioridad==prioridad);
         if(soloVencidos){var hoy=RelojCalidad.Hoy;q=q.Where(x=>x.Vencimiento<hoy&&x.Estado!="Cerrado"&&x.Estado!="Anulado");}
         q=orden switch{"recientes"=>q.OrderByDescending(x=>x.Actualizado).ThenByDescending(x=>x.Id),"codigo"=>q.OrderBy(x=>x.Codigo).ThenBy(x=>x.Id),_=>q.OrderBy(x=>x.Vencimiento==null).ThenBy(x=>x.Vencimiento).ThenByDescending(x=>x.Id)};
+        q=await Preparar(q);
         var total = await q.CountAsync(); pagina = Math.Clamp(pagina, 1, Math.Max(1, (total + 14) / 15));
         return View(Carpeta + "Index.cshtml", new CalListado(tipo, await q.Skip((pagina-1)*15).Take(15).ToListAsync(), total, pagina, buscar, estado,prioridad,soloVencidos,orden));
     }
+    /// <summary>Datos y filtros propios de un submódulo.</summary>
+    protected virtual Task<IQueryable<CalRegistro>> Preparar(IQueryable<CalRegistro> q)=>Task.FromResult(q);
+    protected virtual Task PrepararDetalle(int id)=>Task.CompletedTask;
     [HttpGet, Permiso(AccionPermiso.Crear)] public IActionResult Registrar() => View(Carpeta + "Editar.cshtml", new CalRegistro { Tipo = tipo });
     [HttpPost, Permiso(AccionPermiso.Crear)] public async Task<IActionResult> Registrar(CalRegistro entrada)
     {
@@ -75,7 +79,7 @@ public abstract partial class GestionCalidadController(SigavSeguridadContext db,
     [HttpGet] public async Task<IActionResult> Detalle(int id)
     {
         var r=await Consulta.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id); if(r==null)return NotFound();
-        r.CargarCampos();
+        r.CargarCampos();await PrepararDetalle(id);
         ViewBag.Vinculos=await HttpContext.RequestServices.GetRequiredService<IntegracionCalidadService>().Vinculos(id);
         return View(Carpeta+"Detalle.cshtml",new CalDetalle(r,await db.CalSeguimientos.AsNoTracking().Where(x=>x.RegistroId==id).OrderByDescending(x=>x.Fecha).ThenByDescending(x=>x.Id).ToListAsync(),await db.CalCompromisos.AsNoTracking().Where(x=>x.RegistroId==id).OrderBy(x=>x.Completado).ThenBy(x=>x.Vencimiento).ToListAsync(),await db.CalEvidencias.AsNoTracking().Where(x=>x.RegistroId==id).OrderByDescending(x=>x.Fecha).ToListAsync(),await db.CalRevisiones.AsNoTracking().Where(x=>x.RegistroId==id).OrderByDescending(x=>x.Fecha).Select(x=>new CalRevision{Id=x.Id,RegistroId=x.RegistroId,Fecha=x.Fecha,Usuario=x.Usuario}).ToListAsync()));
     }
@@ -123,7 +127,7 @@ public abstract partial class GestionCalidadController(SigavSeguridadContext db,
     }
     private static bool Duplicado(DbUpdateException e)=>e.InnerException is Microsoft.Data.SqlClient.SqlException sql && sql.Number is 2601 or 2627;
 }
-[Modulo("cal.documentos")] public class DocumentosController(SigavSeguridadContext db):GestionCalidadController(db,"documentos");
+// Gestión documental: ver DocumentosController.cs.
 [Modulo("cal.procesos")] public class ProcesosController(SigavSeguridadContext db):GestionCalidadController(db,"procesos");
 [Modulo("cal.indicadores")] public class IndicadoresController(SigavSeguridadContext db):GestionCalidadController(db,"indicadores");
 [Modulo("cal.auditorias")] public class AuditoriasController(SigavSeguridadContext db):GestionCalidadController(db,"auditorias");

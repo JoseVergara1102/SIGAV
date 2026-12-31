@@ -1,0 +1,21 @@
+@model HojaFormato
+<div class="hoja" style="width:488pt"><table class="hf-gruesa hf-servicio" style="--verde:#9bbb59;width:487.2pt;font:bold 9pt Arial,sans-serif"><colgroup><col style="width:48pt"/><col style="width:61.8pt"/><col style="width:62.4pt"/><col style="width:51pt"/><col style="width:59.4pt"/><col style="width:62.4pt"/><col style="width:58.8pt"/><col style="width:83.4pt"/></colgroup><tbody>
+<tr class="hf-tahoma" style="height:16.2pt"><td colspan="2" rowspan="3"><img src="@Url.Content("~/img/formatos/logo.png")" style="width:51pt;height:41pt" alt="Logo de la clínica"/></td><td colspan="4">SISTMA DE GESTION DE LA CALIDAD</td><td class="hf-ver">VERSION</td><td class="hf-ver">1</td></tr>
+<tr class="hf-tahoma" style="height:13.2pt"><td colspan="4">CLÍNICA CARDIOVASCULAR DEL CARIBE S.A.S</td><td class="hf-ver">CODIGO</td><td class="hf-ver">GIN-FOR-05</td></tr>
+<tr class="hf-tahoma" style="height:14.4pt"><td colspan="4">REPORTES DE SERVICIOS</td><td class="hf-ver">PAG</td><td class="hf-ver">1</td></tr>
+<tr style="height:18pt"><td colspan="3" class="v i">AREA DE UBICACIÓN DEL EQUIPO:</td><td colspan="2" style="font-size:8pt">@Model.C("area")</td><td colspan="2" class="v">FECHA</td><td>@Model.C("fecha")</td></tr>
+<tr style="height:14.4pt"><td colspan="8" class="i"><div class="hf-tipo">TIPO DE SERVICIO:@Model.Marca("tipo","Preventivo","hf-naranja p1")<span style="left:133pt">Mantenimiento Preventivo</span>@Model.Marca("tipo","Correctivo","hf-naranja p2")<span style="left:334pt">Mantenimiento Correctivo</span></div></td></tr>
+<tr style="height:14.4pt"><td colspan="8" class="v">DATOS&nbsp; DEL EQUIPO</td></tr>
+<tr class="hf-fina" style="height:13.8pt"><td colspan="5" class="i"><span class="hf-par">Nombre:&nbsp;@Model.C("nombre")</span></td><td colspan="3" class="i"><span class="hf-par">Marca:&nbsp;@Model.C("marca")</span></td></tr>
+<tr class="hf-fina" style="height:13.8pt"><td colspan="5" class="i"><span class="hf-par">Modelo:&nbsp;@Model.C("modelo")</span></td><td colspan="3" class="i"><span class="hf-par">Serie:&nbsp;@Model.C("serie")</span></td></tr>
+<tr style="height:19.8pt;font-size:10pt"><td colspan="8" class="i"><span class="hf-par">Falla reportada:&nbsp;@Model.C("falla")</span></td></tr>
+<tr style="height:15pt;font-size:10pt"><td colspan="8" class="v">ACTIVIDADES REALIZADAS</td></tr>
+<tr style="height:300pt"><td colspan="8" class="hf-lista"><div class="hf-actividades" style="grid-template-rows:repeat(10,29.6pt);grid-template-columns:282pt 1fr">@for(var n=0;n<20;n++){@Model.Casilla("actividad-"+n)}</div></td></tr>
+<tr style="height:14.4pt;font-size:10pt"><td colspan="8" class="v">REPUESTOS INSTALADOS @Model.Agregar("repuestos")</td></tr>
+<tr style="height:13.8pt;font-size:10pt"><td class="v" style="font-size:9pt">Cantidad</td><td colspan="3" class="v">Nombre</td><td class="v">Marca</td><td colspan="3" class="v">Serie</td></tr>
+@foreach(var f in Model.Filas("repuestos",3)){<tr class="hf-fina" data-fila="repuestos" style="height:13.8pt;font:10pt Arial,sans-serif"><td>@Model.Quitar()@Model.T("repuestos",f,0,"number")</td><td colspan="3">@Model.T("repuestos",f,1,"sugerida:repuestos")</td><td>@Model.T("repuestos",f,2,"sugerida:marcas")</td><td colspan="3">@Model.T("repuestos",f,3)</td></tr>}
+<tr style="height:14.4pt;font-size:10pt"><td colspan="8" class="v">OBSERVACIONES @Model.Oculto("repuestos")</td></tr>
+<tr style="height:63pt"><td colspan="8" class="i" style="padding:0;vertical-align:top"><div class="hf-renglones" style="--alto:21pt;min-height:63pt;font:7.5pt/21pt Arial,sans-serif;padding:0 1.5pt">@Model.Rayas()@Model.C("observaciones")</div></td></tr>
+<tr style="height:14.4pt;font-size:10pt"><td colspan="4" class="v">Recibe a Satisfaccion</td><td colspan="4" class="v">Servicio realizado por</td></tr>
+@foreach(var (rotulo,campo,alto) in new[]{("Nombre:","","19.2pt"),("Cargo:","-cargo","18.6pt"),("TELEFONO:","-telefono","18.6pt")}){<tr class="hf-firma" style="height:@alto;font-size:10pt"><td colspan="4" class="i"><span class="hf-par">@rotulo&nbsp;@Model.C("recibe"+campo)</span></td><td colspan="4" class="i"><span class="hf-par">@rotulo&nbsp;@Model.C("realizo"+campo)</span></td></tr>}
+<tr style="height:38.4pt;font-size:10pt"><td colspan="4" class="i" style="vertical-align:top">Firma:</td><td colspan="4"></td></tr></tbody></table></div>

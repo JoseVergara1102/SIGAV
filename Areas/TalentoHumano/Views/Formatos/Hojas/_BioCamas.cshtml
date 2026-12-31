@@ -1,0 +1,8 @@
+@model HojaFormato
+<div class="hoja" style="width:627pt"><table class="" style="width:627pt;font:11pt Calibri,sans-serif"><colgroup><col style="width:45pt"/><col style="width:36pt"/><col style="width:61pt"/><col style="width:141pt"/><col style="width:62pt"/><col style="width:89pt"/><col style="width:104pt"/><col style="width:89pt"/></colgroup><tbody>
+<partial name="~/Areas/TalentoHumano/Views/Formatos/Hojas/_CabezaTabla.cshtml" model='new CabezaHoja("REGISTRO DE LIMPIEZA Y DESINFECCION DE LAS CAMAS","GBIO-FOR-07",2,4,1,1,"21.6pt")'/>
+<tr style="height:14pt;font-weight:700"><td colspan="2">AREA</td><td colspan="2">@Model.C("area")</td><td></td><td>HABITACION </td><td>@Model.C("habitacion")</td><td></td></tr>
+<tr style="height:19.8pt;font-weight:700"><td colspan="2">FECHA</td><td colspan="2">NOMBRE PACIENTE&nbsp; SALIENTE</td><td colspan="2">RESPONSABLE LIMPIEZA</td><td>NUMERO DE CEDULA</td><td>FIRMA</td></tr>
+@foreach(var f in Model.Filas("limpiezas",26)){<tr data-fila="limpiezas" style="height:14.4pt;"><td colspan="2">@Model.Quitar()@Model.T("limpiezas",f,0,"date")</td><td colspan="2">@Model.T("limpiezas",f,1,"linea")</td><td colspan="2">@Model.T("limpiezas",f,2,"persona")</td><td>@Model.T("limpiezas",f,3,"linea")</td><td></td></tr>}
+@if(Model.Editar){<tr><td class="n i" colspan="20">@Model.Oculto("limpiezas")@Model.Agregar("limpiezas")</td></tr>}
+</tbody></table></div>

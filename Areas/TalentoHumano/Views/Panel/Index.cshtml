@@ -13,7 +13,7 @@
 <partial name="~/Views/Shared/_AccesosMesa.cshtml" model='@("TH")' />
 @await Component.InvokeAsync("ResumenGestion",new{ambito="personas"})
 <section class="ti-summary" aria-label="Seguimiento de Talento Humano">
-@if(Model.ContratosPorVencer.HasValue){<div><strong>@Model.ContratosPorVencer</strong><span>Contratos por vencer en 90 días</span></div>}@if(Model.VacantesAbiertas.HasValue){<div><strong>@Model.VacantesAbiertas</strong><span>Vacantes abiertas</span></div>}@if(Model.EvaluacionesPendientes.HasValue){<div><strong>@Model.EvaluacionesPendientes</strong><span>Evaluaciones abiertas pendientes</span></div>}@if(Model.InduccionesPendientes.HasValue){<div><strong>@Model.InduccionesPendientes</strong><span>Rutas de inducción pendientes</span></div>}
+@if(Model.ContratosPorVencer.HasValue){<div><strong>@Model.ContratosPorVencer</strong><span>Contratos por vencer en @((await Nav.ParametrosAsync()).DiasContratosPorVencer) días</span></div>}@if(Model.VacantesAbiertas.HasValue){<div><strong>@Model.VacantesAbiertas</strong><span>Vacantes abiertas</span></div>}@if(Model.EvaluacionesPendientes.HasValue){<div><strong>@Model.EvaluacionesPendientes</strong><span>Evaluaciones abiertas pendientes</span></div>}@if(Model.InduccionesPendientes.HasValue){<div><strong>@Model.InduccionesPendientes</strong><span>Rutas de inducción pendientes</span></div>}
 </section>
 <partial name="_Mensajes" />
 <section class="dashboard-kpis" aria-label="Indicadores de Talento Humano">

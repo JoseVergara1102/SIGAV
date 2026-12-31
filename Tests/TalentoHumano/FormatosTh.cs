@@ -9,10 +9,10 @@ public static class FormatosTh
  {
   void Check(bool ok,string msg){if(!ok)throw new Exception(msg);Console.WriteLine("OK: "+msg);}
   void Rechaza(Action a,string msg){try{a();}catch(ReglaThException){Check(true,msg);return;}throw new Exception("Se aceptó: "+msg);}
-  Dictionary<string,string> Datos(FormatoInstitucionalTh f)=>f.Campos.ToDictionary(c=>c.Clave,c=>c.Tipo switch{"date"=>"2027-01-02","datetime-local"=>"2027-01-02T08:00","month"=>"2027-01","number"=>"10","checkbox"=>"true",_=>c.Columnas.Length>0?string.Join(" | ",c.Columnas.Select((_,i)=>"dato"+i)):c.Tipo.StartsWith("select:")?c.Tipo[7..].Split('|')[0]:"Dato revisado"});
+  Dictionary<string,string> Datos(FormatoInstitucionalTh f)=>f.Campos.ToDictionary(c=>c.Clave,c=>c.Tipo switch{"date"=>"2027-01-02","datetime-local"=>"2027-01-02T08:00","month"=>"2027-01","time"=>"08:00","number"=>"10","checkbox"=>"true",_=>c.Columnas.Length>0?string.Join(" | ",c.Columnas.Select((_,i)=>"dato"+i)):c.Tipo.StartsWith("select:")?c.Tipo[7..].Split('|')[0]:"Dato revisado"});
   var formatos=FormatosInstitucionalesTh.Todos;
   var manifest=JsonSerializer.Deserialize<Dictionary<string,FormatosController.OriginalFormatoTh>>(File.ReadAllText(Path.Combine(root,"Content","FormatosTH","manifest.json")))!;
-  Check(formatos.Length==53&&manifest.Count==40&&manifest.Keys.All(k=>formatos.Any(f=>f.Id==k)),"53 formatos digitales y 40 plantillas originales en blanco");
+  Check(formatos.Length==105&&manifest.Count==40&&manifest.Keys.All(k=>formatos.Any(f=>f.Id==k)),"105 formatos digitales y 40 plantillas originales en blanco");
   Check(formatos.Select(f=>f.Id).Distinct().Count()==formatos.Length&&formatos.All(f=>f.Proceso.Codigo.Length<=40&&f.Campos.Select(c=>c.Clave).Distinct().Count()==f.Campos.Length),"Identificadores distintos pese a códigos documentales repetidos");
   foreach(var f in formatos){if(manifest.TryGetValue(f.Id,out var original)){var path=Path.Combine(root,"Content","FormatosTH",original.Archivo);var bytes=File.ReadAllBytes(path);
    Check(bytes.LongLength==original.Longitud&&Convert.ToHexString(SHA256.HashData(bytes))==original.Sha256,"Integridad de original: "+f.Nombre);}

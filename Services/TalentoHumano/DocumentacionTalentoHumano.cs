@@ -42,7 +42,7 @@ public static partial class DocumentacionTalentoHumano
  }
  private static List<TemaManualTh> Fundamentos()=>[
   D("dashboard","1. Dirección y personas","Dashboard de Talento Humano","th.dashboard","Panel","Index",
-   "Los indicadores corresponden a los registros disponibles al consultar. Contratos por vencer utiliza una ventana de 90 días; las alertas tienen su propia parametrización. El ausentismo compara horas aprobadas con horas programadas.",
+   "Los indicadores corresponden a los registros disponibles al consultar. Contratos por vencer utiliza la ventana definida en Parámetros generales; las alertas tienen su propia parametrización. El ausentismo compara horas aprobadas con horas programadas.",
    ["Consultar colaboradores y contratos activos según permisos.","Identificar documentos pendientes, vacantes abiertas, evaluaciones e inducciones pendientes.","Acceder a fichas, organigrama, matriz de requisitos y procesos.","Revisar prioridades y abrir el módulo que origina cada dato."],
    "Verifica las fechas de ingreso, estados, contratos y turnos antes de interpretar los indicadores.",
    "Compara una tarjeta con el listado que abre y revisa su fecha de corte. Una cantidad de documentos pendientes expresa revisión, no ausencia de todos los documentos exigidos.",

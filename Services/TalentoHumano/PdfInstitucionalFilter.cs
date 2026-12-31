@@ -24,6 +24,7 @@ public class PdfInstitucionalFilter(IRazorViewEngine vistas,ITempDataProvider te
     if(resultado.ViewData.Model is TableroIndicadoresVista tablero)archivo=$"GC-FOR-13-Indicadores-Sistemas-{tablero.Anio}-{tablero.Mes:D2}.pdf";
     if(resultado.ViewData.Model is Sigav.Areas.Calidad.Models.ManualCalidadVista)archivo="Manual-Calidad-v"+Sigav.Areas.Calidad.Models.ManualCalidadVista.Version+".pdf";
     if(resultado.ViewData.Model is Sigav.Areas.Calidad.Models.CalExpedienteVista expediente)archivo="Expediente-Calidad-"+expediente.Detalle.Registro.Id+".pdf";
+    if(resultado.ViewData["NombrePdf"] is string propio)archivo=propio;
     contexto.HttpContext.Response.Headers.CacheControl="private, no-store";
     var descargar=contexto.HttpContext.Request.Query["descargar"]=="1";
     if(!descargar)contexto.HttpContext.Response.Headers.ContentDisposition=$"inline; filename=\"{archivo}\"";

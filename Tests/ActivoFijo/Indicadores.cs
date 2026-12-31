@@ -80,13 +80,58 @@ public partial class EscenarioAf
   Check(await Contar($"SELECT COUNT(*) FROM AfIndicadorMes WHERE IndicadorId={mpm} AND Meta=100")==2,"Los meses registrados conservan la meta de su momento");
   var xls=await A.GetAsync(r+"/Excel?anio=2025");Check((await xls.Content.ReadAsByteArrayAsync()) is [0x50,0x4B,..],"Exportación a Excel");
   var pdf=await A.GetAsync(r+"/Informe?anio=2025&mes=2&pdf=1");var bytes=await pdf.Content.ReadAsByteArrayAsync();Check(bytes is [0x25,0x50,0x44,0x46,..],"Informe en PDF");var salida=Environment.GetEnvironmentVariable("IND_PDF");if(salida!=null)await File.WriteAllBytesAsync(salida,bytes);
+  await IndicadoresCalidad();
   await FormatosSistemas();
+ }
+ /// <summary>El mismo recorrido con los indicadores de Calidad: tasas, metas en cero, lista de verificación y separación de áreas.</summary>
+ private async Task IndicadoresCalidad()
+ {
+  const string r="/Calidad/Tablero",dp="/TalentoHumano/DireccionProyectos";var rol=await Db.Usuarios.Where(u=>u.idCliente==Usr).Select(u=>u.idRol).SingleAsync();
+  await Db.Database.ExecuteSqlAsync($"DELETE NavPermisos WHERE RolId={rol} AND ModuloId=(SELECT Id FROM NavModulos WHERE Codigo='cal.tablero')");
+  Check((await A.GetAsync(r)).StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect,"Calidad: el permiso de Sistemas no abre su tablero");
+  await Db.Database.ExecuteSqlAsync($"INSERT NavPermisos(RolId,ModuloId,Consultar,Crear,Editar,Eliminar,Aprobar,Anular,Exportar,Imprimir) SELECT {rol},Id,1,1,1,0,0,0,1,1 FROM NavModulos WHERE Codigo='cal.tablero'");
+  async Task<string> Ver(string ruta)=>WebUtility.HtmlDecode(await Get(ruta));
+  var inicio=await Ver(r+"?anio=2025&mes=6");Check(inicio.Contains("SST-FOR-18")&&inicio.Contains("Prevalencia de la enfermedad laboral")&&!inicio.Contains("Mantenimiento preventivo mensual")&&inicio.Contains("indicadores-sistemas.css"),"Calidad: el tablero trae solo sus indicadores");
+  Check(!(await Ver("/ActivoFijo/Indicadores?anio=2025&mes=6")).Contains("Prevalencia de la enfermedad laboral"),"Sistemas no ve los de Calidad");
+  // Orden del catálogo: EST, PTA, CAP, CDS, ATM, PEL, IEL, SAT, FAT, ACM, INV, INS, SIM, MED.
+  async Task<Dictionary<string,string>> Mes(int mes,bool lista,string prevalencia="0",string? analisis=null)
+  {
+   var html=await Get(r+$"/Mes?anio=2025&mes={mes}");var d=new Dictionary<string,string>{["Anio"]="2025",["Mes"]=mes.ToString()};var datos=new[]{"","20/21","4/4","9/10","0/0",prevalencia+"/100","0/100","4/100","2/100","1/1","2/2","9/9","0/0","10/10"};
+   for(var k=0;k<14;k++){d[$"Filas[{k}].IndicadorId"]=Input(html,$"Filas\\[{k}\\].IndicadorId");d[$"Filas[{k}].Version"]=Input(html,$"Filas\\[{k}\\].Version");if(k>0){var x=datos[k].Split('/');d[$"Filas[{k}].Numerador"]=x[0];d[$"Filas[{k}].Denominador"]=x[1];}}
+   d["Filas[0].PorItems"]="true";if(lista)d["Filas[0].Items"]=(await Contar("SELECT t.Id FROM AfIndicadorItem t JOIN AfIndicador i ON i.Id=t.IndicadorId WHERE i.Codigo='EST' AND t.Orden=1")).ToString();
+   if(analisis!=null)foreach(var k in new[]{0,5,7,8})d[$"Filas[{k}].Analisis"]=analisis;return d;
+  }
+  await Redirect(await Post(r+"/Mes",await Mes(5,false),origen:r),"Calidad: guardar mayo");
+  Check(await Contar("SELECT COUNT(*) FROM AfIndicadorMes m JOIN AfIndicador i ON i.Id=m.IndicadorId WHERE i.Area='Calidad' AND m.Anio=2025 AND m.Mes=5")==13,"Calidad: la estructura solo se pide en junio y diciembre");
+  var mayo=await Ver(r+"?anio=2025&mes=5");Check(mayo.Contains("2 por 100")&&mayo.Contains("4 por 100")&&mayo.Contains("95,2 %"),"Calidad: tasas y porcentajes");
+  await Post(r+"/Presentar",new(){["anio"]="2025",["mes"]="5"},origen:r);Check((await Ver(r+"?anio=2025&mes=5")).Contains("por qué no se cumplió la meta: SAT, FAT"),"Calidad: exige explicar solo lo que no cumple");
+  await Redirect(await Post(r+"/Mes",await Mes(6,false,"1"),origen:r),"Calidad: guardar junio");Check(await Contar("SELECT CONVERT(int,dbo.fn_Af_Indicador(m.Numerador,m.Denominador,i.Unidad)) FROM AfIndicadorMes m JOIN AfIndicador i ON i.Id=m.IndicadorId WHERE i.Codigo='PEL' AND m.Anio=2025 AND m.Mes=6")==1000,"Calidad: un caso entre 100 es 1.000 por 100.000");
+  await Post(r+"/Presentar",new(){["anio"]="2025",["mes"]="6"},origen:r);Check((await Ver(r+"?anio=2025&mes=6")).Contains("Faltan indicadores por registrar en este mes: EST"),"Calidad: en junio la estructura es obligatoria");
+  await Redirect(await Post(r+"/Mes",await Mes(6,true,"1","Se investigó cada caso y quedó plan de intervención."),origen:r),"Calidad: completar junio");
+  Check(await Contar("SELECT COUNT(*) FROM AfIndicadorMes m JOIN AfIndicador i ON i.Id=m.IndicadorId WHERE i.Codigo='EST' AND m.Anio=2025 AND m.Numerador=0.2 AND m.Denominador=11 AND m.Items IS NOT NULL")==1,"Calidad: la lista de verificación promedia los componentes");
+  var pel=await Contar("SELECT Id FROM AfIndicador WHERE Codigo='PEL'");var est=await Contar("SELECT Id FROM AfIndicador WHERE Codigo='EST'");
+  Check((await Ver(r+$"/Detalle/{pel}?anio=2025&mes=6")).Contains("× 100.000")&&(await Ver(r+$"/Detalle/{est}?anio=2025&mes=6")).Contains("Lista de verificación de junio"),"Calidad: fórmula y lista en el detalle");
+  var ficha=await Get(r+$"/Detalle/{pel}?anio=2025");await Redirect(await Post(r+"/Ficha",new(){["id"]=pel.ToString(),["version"]=Input(ficha,"version"),["anio"]="2025",["objetivo"]="Conocer los casos.",["meta"]="0",["responsable"]="Coordinación SST",["activo"]="true"},origen:r),"Calidad: una tasa admite meta cero");
+  var mpm=await Contar("SELECT Id FROM AfIndicador WHERE Codigo='MPM'");var cruzado=await Mes(4,false);cruzado["Filas[1].IndicadorId"]=mpm.ToString();Check(WebUtility.HtmlDecode(await (await Post(r+"/Mes",cruzado,origen:r)).Content.ReadAsStringAsync()).Contains("no corresponde a este tablero"),"Calidad: no registra indicadores de Sistemas");
+  var director=await Db.Roles.Where(x=>x.nombre=="Director de Proyecto").Select(x=>x.idRol).SingleAsync();var rolB=await Db.Usuarios.Where(u=>u.idCliente==UsrB).Select(u=>u.idRol).SingleAsync();var titular=await Contar($"SELECT ISNULL((SELECT idCliente FROM Usuarios WHERE idRol={director}),0)");
+  await Db.Database.ExecuteSqlAsync($"UPDATE Usuarios SET idRol=(SELECT idRol FROM Roles WHERE nombre='Talento Humano') WHERE idCliente={titular};UPDATE Usuarios SET idRol={director} WHERE idCliente={UsrB}");
+  await Post(r+"/Presentar",new(){["anio"]="2025",["mes"]="6",["nota"]="Entrega de Calidad"},origen:r);Check((await Ver(r+"?anio=2025&mes=6")).Contains("En espera de Dirección de Proyectos"),"Calidad: presentar junio");
+  B=Cliente();await Redirect(await Post("/Cuenta/Login",new(){["usuario"]=Usuario+"B",["pass"]="123"},B,"/Cuenta/Login"),"Inicio de sesión de quien recibe");async Task<string> Bd(string ruta)=>WebUtility.HtmlDecode(await (await B.GetAsync(ruta)).Content.ReadAsStringAsync());
+  var bandeja=await Bd(dp);Check(bandeja.Contains("Entrega de Calidad")&&bandeja.Contains("Indicadores de Calidad · Junio de 2025")&&bandeja.Contains("origen=Calidad"),"Calidad: llega a Dirección de Proyectos con aviso");
+  Check((await Bd(dp+"?anio=2025&mes=6")).Length==0,"Calidad: su reporte no se confunde con el de Sistemas");
+  var reporte=await Bd(dp+"?anio=2025&mes=6&origen=Calidad");Check(reporte.Contains("Indicadores de Calidad")&&reporte.Contains("plan de intervención")&&!reporte.Contains("Mantenimiento preventivo mensual"),"Calidad: el Director abre el reporte");
+  foreach(var x in new[]{"Presentacion","Informe"})Check((await Bd(dp+$"/{x}?anio=2025&mes=6&origen=Calidad")).Contains("Prevalencia de la enfermedad laboral"),"Calidad en Dirección de Proyectos: "+x);
+  await Post(dp+"/Devolver",new(){["anio"]="2025",["mes"]="6",["origen"]="Calidad",["nota"]="Revisar los días cargados."},B,dp+"?anio=2025&mes=6&origen=Calidad");Check((await Ver(r)).Contains("Indicadores devueltos · Junio de 2025"),"Calidad: quien presentó recibe el aviso de devolución");
+  await Post(r+"/Presentar",new(){["anio"]="2025",["mes"]="6"},origen:r);await Post(dp+"/Recibir",new(){["anio"]="2025",["mes"]="6",["origen"]="Calidad"},B,dp+"?anio=2025&mes=6&origen=Calidad");Check((await Ver(r+"?anio=2025&mes=6")).Contains("✓ Recibido por"),"Calidad: el Director recibe");
+  Check((await (await A.GetAsync(r+"/Excel?anio=2025")).Content.ReadAsByteArrayAsync()) is [0x50,0x4B,..],"Calidad: Excel");var pdf=await (await A.GetAsync(r+"/Informe?anio=2025&mes=6&pdf=1")).Content.ReadAsByteArrayAsync();Check(pdf is [0x25,0x50,0x44,0x46,..],"Calidad: informe en PDF");var salida=Environment.GetEnvironmentVariable("IND_PDF");if(salida!=null)await File.WriteAllBytesAsync(salida+".cal.pdf",pdf);
+  await Db.Database.ExecuteSqlAsync($"UPDATE Usuarios SET idRol={rolB} WHERE idCliente={UsrB};UPDATE Usuarios SET idRol={director} WHERE idCliente={titular}");
  }
  private async Task FormatosSistemas()
  {
-  var lista=await Get("/TalentoHumano/Formatos/Sistemas");foreach(var f in FormatosInstitucionalesTh.Todos.Where(f=>f.DeSistemas))
+  var lista=await Get("/TalentoHumano/Formatos/Sistemas");foreach(var f in FormatosInstitucionalesTh.Todos.Where(f=>f.Modulo.StartsWith("af.sistemas")))
   {
-   Check(lista.Contains(f.Nombre),"Listado de Sistemas: "+f.Nombre);var ruta="/TalentoHumano/GestionIntegral/Nueva?proceso="+f.Proceso.Codigo;var html=await Get(ruta);foreach(var c in f.Campos)if(!html.Contains($"name=\"Datos[{c.Clave}]\""))throw new Exception("Falta el campo "+f.Id+"/"+c.Clave);
+   if(f.DeCompras)continue;Check(lista.Contains(f.Nombre),"Listado de Sistemas: "+f.Nombre);if(f.Hoja!=null)continue; // Las hojas iguales al original se prueban en Talento Humano, --hojas.
+   var ruta="/TalentoHumano/GestionIntegral/Nueva?proceso="+f.Proceso.Codigo;var html=await Get(ruta);foreach(var c in f.Campos)if(!html.Contains($"name=\"Datos[{c.Clave}]\""))throw new Exception("Falta el campo "+f.Id+"/"+c.Clave);
    var d=new Dictionary<string,string>{["Id"]="0",["Proceso"]=f.Proceso.Codigo,["Titulo"]=f.Nombre+" "+Tag,["Descripcion"]="Verificación del formato",["Responsable"]="Sistemas",["Fecha"]="2026-12-01",["Limite"]="2026-12-15"};
    foreach(var c in f.Campos)d[$"Datos[{c.Clave}]"]=f.Iniciales.GetValueOrDefault(c.Clave)??(c.Columnas.Length>0?string.Join(" | ",c.Columnas.Select((_,i)=>"dato"+i))+"\n":c.Tipo=="date"?"2026-12-02":c.Tipo=="number"?"10":c.Tipo=="checkbox"?"true":c.Tipo.StartsWith("select:")?c.Tipo[7..].Split('|')[0]:"Texto");
    var g=await Post("/TalentoHumano/GestionIntegral/Nueva",d,origen:ruta);await Redirect(g,"Diligenciar "+f.Id);var detalle=await Get(g.Headers.Location!.ToString());Check(detalle.Contains(f.Campos[0].Nombre),"Detalle "+f.Id);

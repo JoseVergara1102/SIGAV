@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -21,19 +22,38 @@ public partial class EscenarioTh
   Check(Es(Suma(regla,T(dia.AddDays(5),19,12)),0,5,1,6,0,0,0,0),"La noche del sábado pasa a dominical desde las 00:00");
   Check(Es(Suma(regla,T(new(2027,7,12),7,12)),0,0,12,0,0,0,0,0),"El festivo nuevo de julio cuenta como festivo");
   Check(Es(Suma(regla,T(dia,8,9,60)),8,0,0,0,0,0,0,0),"El descanso no pagado se resta");
-  Check(Es(Suma(regla,[..Enumerable.Range(0,4).Select(i=>T(dia.AddDays(i),7,12))]),42,0,0,0,6,0,0,0),"Más de 42 horas en la semana son extra");
-  Check(Es(Suma(regla,T(dia,19,12),T(dia.AddDays(2),19,12),T(dia.AddDays(4),19,12),T(dia.AddDays(6),7,12)),3,33,6,0,0,0,6,0),"Las extras del domingo son extra festivas y no se duplican");
+  // Ciclo del 25/01 al 14/02 de 2027; el siguiente empieza el lunes 15.
+  var c0=new DateOnly(2027,1,25);ThTurno[] En(params int[] d)=>[..d.Select(i=>T(c0.AddDays(i),7,12))];
+  Check(new[]{c0,dia,new(2027,2,14)}.All(d=>CalculoHorasTurno.Ciclo(d,regla)==c0)&&CalculoHorasTurno.Ciclo(new(2027,2,15),regla)==new DateOnly(2027,2,15)&&CalculoHorasTurno.Ciclo(new(2026,11,1),regla)==new DateOnly(2026,10,12),"Los ciclos son de tres semanas y empiezan en lunes");
+  Check(regla.HorasCiclo==126&&Es(Suma(regla,En(0,1,2,3,4)),60,0,0,0,0,0,0,0),"Pasar de 42 horas en una semana no genera extras: se compensa en el ciclo");
+  Check(Es(Suma(regla,En(0,1,2,3,4,7,8,9,10,11,14)),126,0,0,0,6,0,0,0),"Más de 126 horas en tres semanas son extra");
+  Check(Es(Suma(regla,En(0,1,2,3,4,7,8,9,10,11,20)),120,0,6,0,0,0,6,0),"Las extras del domingo son extra festivas y no se duplican");
+  Check(Suma(regla,[..En(0,1,2,3,4,7,8,9,10,11),T(c0.AddDays(20),19,12)]).Extras==0,"El turno que cruza de ciclo reparte sus horas entre los dos");
+  var mes=RangoTurnos.Crear("mes",dia);List<string> Avisos(Func<DateOnly,decimal>? nov,params ThTurno[] t)=>CalculoHorasTurno.Alertas(t,CalculoHorasTurno.PorDia(t,regla,nov),regla,mes,nov);
+  Check(Avisos(null,En(0,1,2,3,4)).Any(x=>x.Contains("faltan 66"))&&Avisos(null,En(0,1,2,3,4,7,8,9,10,11,14)).Any(x=>x.Contains("6 h extra")),"El cuadro avisa lo que falta o sobra en el ciclo, no en la semana");
+  var corto=new ThReglaTurno{SemanasCiclo=1};Check(corto.HorasCiclo==42&&CalculoHorasTurno.Ciclo(new(2027,2,10),corto)==new DateOnly(2027,2,8)&&Suma(corto,En(0,1,2,3,4)).Extras==18,"Con el parámetro en una semana, las extras se cuentan desde 42 horas");
+  // Vacaciones o ausencias: 7 h por día de lunes a sábado.
+  decimal Vac(DateOnly d)=>d>=c0.AddDays(14)&&d.DayOfWeek!=DayOfWeek.Sunday?7:0;HorasClasificadas ConVac(params ThTurno[] t){var s=new HorasClasificadas();foreach(var x in CalculoHorasTurno.PorDia(t,regla,Vac).Values)s.Sumar(x);return s;}
+  Check(CalculoHorasTurno.Meta(regla,c0,Vac)==84&&CalculoHorasTurno.Meta(regla,c0,_=>7)==0&&CalculoHorasTurno.Meta(regla,c0,null)==126,"Una semana de vacaciones baja la meta de 126 a 84 horas");
+  Check(ConVac(En(0,1,2,3,7,8,9)).Extras==0&&Es(ConVac(En(0,1,2,3,7,8,9,10)),84,0,0,0,12,0,0,0),"Con una semana de vacaciones, lo que pasa de 84 horas es extra");
+  Check(Avisos(Vac,En(0,1,2,3,4)).Any(x=>x.Contains("faltan 24")&&x.Contains("se restan 42")),"El aviso explica la meta reducida");
+  ThAusencia Au(DateOnly d,int h,int n)=>new(){Inicio=RelojTh.Inicio(d).AddHours(h),Fin=RelojTh.Inicio(d).AddHours(h+n)};decimal Aus(DateOnly d,params ThAusencia[] a)=>CalculoHorasTurno.HorasAusente(d,a,regla);
+  Check(Aus(c0,Au(c0,8,2))==2&&Aus(c0,Au(c0,0,48))==7&&Aus(c0.AddDays(1),Au(c0,0,48))==7&&Aus(c0.AddDays(2),Au(c0,0,48))==0&&Aus(c0.AddDays(6),Au(c0.AddDays(6),0,24))==0&&Aus(c0,Au(c0,6,5),Au(c0,11,5))==7,"Un permiso corto baja solo sus horas, un día completo 7 y el domingo nada");
   Check(Es(Suma(new(){HorasDia=8},T(dia,7,12)),8,0,0,0,4,0,0,0),"El límite diario opcional genera extras");
   Check(Suma(regla,T(dia.AddDays(3),7,24),T(dia.AddDays(5),7,24)).Total==48,"No se pierden ni duplican minutos");
   Check(FestivosColombia.Pascua(2027)==new DateOnly(2027,3,28)&&FestivosColombia.DelAnio(2027).Count==19&&FestivosColombia.Nombre(new(2027,5,10))!=null&&FestivosColombia.Nombre(new(2027,3,22))!=null&&FestivosColombia.DelAnio(2026).Count==18,"Festivos de 2027 completos: 19");
  }
- public async Task Turnos()
+ private async Task PrepararTurnos()
  {
-  CalculoTurnos();
   var tipoId=await Db.TiposIdentificacion.FirstAsync(t=>t.codigo=="CC"&&t.estado);var rol=await Db.Roles.SingleAsync(r=>r.nombre=="Usuario");
   var usuario=new Usuario{usuario=UserA,nombre=Prefix,idRol=rol.idRol,idTipoIdentificacion=tipoId.idTipoIdentificacion,numeroIdentificacion=DocA,pass=BCrypt.Net.BCrypt.HashPassword("123"),estado=true,fechaRegistro=RelojTh.Ahora};Db.Usuarios.Add(usuario);await Db.SaveChangesAsync();UsrA=usuario.idCliente;
   var a=new ThEmpleado{TipoIdentificacionId=tipoId.idTipoIdentificacion,NumeroIdentificacion=DocA,Nombres=Prefix,Apellidos="Turnos A",FechaIngreso=Hoy,FechaRegistro=RelojTh.Ahora,Activo=true,UsuarioId=UsrA};var b=new ThEmpleado{TipoIdentificacionId=tipoId.idTipoIdentificacion,NumeroIdentificacion=DocB,Nombres=Prefix,Apellidos="Turnos B",FechaIngreso=Hoy,FechaRegistro=RelojTh.Ahora,Activo=true};
   Db.ThEmpleados.AddRange(a,b);await Db.SaveChangesAsync();EmpA=a.Id;EmpB=b.Id;await Redirigir(await Login(Admin,"admin"),"Sesión administrativa");await Redirigir(await Login(A,UserA),"Sesión de colaborador");
+ }
+ public async Task Turnos()
+ {
+  CalculoTurnos();
+  await PrepararTurnos();
   Check((await Html(await Admin.GetAsync("/TalentoHumano/Turnos?servicio=UCI"))).Contains("<span>UCI</span>"),"El filtro por servicio muestra solo ese servicio");
   const string ruta="/TalentoHumano/Turnos";var filtro=ruta+"?vista=mes&fecha=2027-03-01&q="+Prefix;var html=await Html(await Admin.GetAsync(filtro));
   Check(html.Contains("tq-grid")&&html.Contains("Jueves Santo")&&html.Contains(Prefix+" Turnos A"),"Cuadro mensual con festivos y colaboradores");
@@ -58,7 +78,13 @@ public partial class EscenarioTh
   await Json(Admin,"Pintar",new{tipoId=0,celdas=Enumerable.Range(1,4).Select(i=>Celda(EmpA,$"2027-03-0{i}"))});Check((await De(EmpA)).Count==0,"Borrar retira los turnos del cuadro");
   Db.ThVacaciones.Add(new(){EmpleadoId=EmpB,CausacionInicio=Hoy.AddYears(-1),CausacionFin=Hoy,Inicio=new(2027,3,10),Fin=new(2027,3,12),Reintegro=new(2027,3,13),DiasHabiles=3,Estado=EstadoNovedad.Aprobada,RegistradoPorId=UsrA});await Db.SaveChangesAsync();
   var ciclo=await Json(Admin,"Patron",new{empleados=new[]{EmpA,EmpB},ciclo=new[]{tipos["D"].Id,tipos["N"].Id,0,0},desde="2027-03-01",hasta="2027-03-28",escalonar=1,reemplazar=true});deA=await De(EmpA);var deB=await De(EmpB);
+  {var soloVac=await Html(await Admin.GetAsync(ruta+"?vista=semana&fecha=2027-03-10&mostrar=con&q="+Prefix));Check(Regex.Matches(soloVac,"<span class=\"tq-off tq-vac\" title").Count==3&&soloVac.Contains(Prefix+" Turnos B"),"El cuadro marca los días de vacaciones aprobadas");}
   Check(ciclo.Codigo==HttpStatusCode.OK&&deA.Count==14&&deA[0].Tipo=="Día"&&deB[0].Tipo=="Noche"&&deB.All(t=>CalculoHorasTurno.Dia(t) is var d&&(d<new DateOnly(2027,3,9)||d>new DateOnly(2027,3,12))),"La secuencia escalona personas y respeta vacaciones");
+  var conVac=await Html(await Admin.GetAsync(ruta+"?vista=mes&fecha=2027-03-01&q="+Prefix));Check(conVac.Contains("se restan 21 por vacaciones o ausencias")&&!conVac.Contains("Personas en "),"El cuadro baja la meta por los tres días de vacaciones y ya no lista personas por turno");
+  // Aprobar una ausencia normal baja la meta; el tiempo compensatorio no.
+  async Task<bool> BajaMeta(string codigo){Db.ChangeTracker.Clear();var au=new ThAusencia{EmpleadoId=EmpA,MotivoId=await Db.Set<ThMotivoAusencia>().Where(x=>x.Codigo==codigo).Select(x=>x.Id).SingleAsync(),Inicio=RelojTh.Inicio(new(2027,3,11)),Fin=RelojTh.Inicio(new(2027,3,12)),Horas=24,Estado=EstadoNovedad.Aprobada,RegistradoPorId=UsrA};Db.ThAusencias.Add(au);await Db.SaveChangesAsync();
+   try{return(await Html(await Admin.GetAsync(ruta+"/Colaborador/"+EmpA+"?fecha=2027-03-01"))).Contains("se restan 7 por vacaciones");}finally{Db.ThAusencias.Remove(au);await Db.SaveChangesAsync();Db.ChangeTracker.Clear();}}
+  Check(await BajaMeta("INCAPACIDAD")&&!await BajaMeta("COMPENSATORIO"),"Una incapacidad baja la meta y el tiempo compensatorio no");
   Check(ciclo.Datos.GetProperty("totalOmitidos").GetInt32()>0,"Los días omitidos se informan");
   var copia=await Json(Admin,"Copiar",new{empleados=new[]{EmpA},vista="semana",fecha="2027-03-30"});Check(copia.Codigo==HttpStatusCode.OK&&(await De(EmpA)).Count(t=>t.Inicio>=RelojTh.Inicio(new(2027,3,29)))==deA.Count(t=>t.Inicio>=RelojTh.Inicio(new(2027,3,22))),"Copiar repite la semana anterior");
   var total=(await De(EmpA)).Count;await Json(Admin,"Copiar",new{empleados=new[]{EmpA},vista="semana",fecha="2027-03-30"});Check((await De(EmpA)).Count==total,"Repetir la copia no duplica turnos");

@@ -70,16 +70,17 @@ public abstract partial class GestionCalidadController
         TempData["Mensaje"]="Evidencia adjunta correctamente.";return RedirectToAction(nameof(Detalle),new{id});
     }
     [HttpGet]
-    public async Task<IActionResult> DescargarEvidencia(int id,int evidenciaId)
+    public async Task<IActionResult> DescargarEvidencia(int id,int evidenciaId,bool ver=false)
     {
         if(!await Consulta.AsNoTracking().AnyAsync(x=>x.Id==id))return NotFound();
         var e=await db.CalEvidencias.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==evidenciaId&&x.RegistroId==id);if(e==null)return NotFound();
         if(!System.Text.RegularExpressions.Regex.IsMatch(e.Clave,@"\A[a-f0-9]{32}\.(pdf|png|jpe?g)\z"))return NotFound();
         var ruta=Path.Combine(CarpetaEvidencias(),e.Clave);if(!System.IO.File.Exists(ruta))return NotFound();
         Response.Headers["X-Content-Type-Options"]="nosniff";Response.Headers.CacheControl="no-store";
+        if(ver)return PhysicalFile(ruta,Path.GetExtension(e.Clave) switch{".pdf"=>"application/pdf",".png"=>"image/png",_=>"image/jpeg"});
         return PhysicalFile(ruta,"application/octet-stream",e.Nombre);
     }
-    private string CarpetaEvidencias()=>Path.Combine(HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().ContentRootPath,"App_Data","Calidad","Evidencias");
+    protected string CarpetaEvidencias()=>Path.Combine(HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().ContentRootPath,"App_Data","Calidad","Evidencias");
     private static bool PuedeModificar(CalRegistro r,byte[] version)=>r.Estado is not "Cerrado" and not "Anulado"&&version is {Length:8};
     private void Tocar(CalRegistro r,byte[] version){db.Entry(r).Property(x=>x.Version).OriginalValue=version;r.Actualizado=DateTimeOffset.UtcNow;}
     private void Anotar(CalRegistro r,string nota)=>db.CalSeguimientos.Add(new CalSeguimiento{RegistroId=r.Id,Nota=nota,Estado=r.Estado,Usuario=User.Identity!.Name??"Usuario"});

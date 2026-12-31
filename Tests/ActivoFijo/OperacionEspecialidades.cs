@@ -35,6 +35,8 @@ public partial class EscenarioAf
    var panel=await AreaGet(Mant,"/ActivoFijo/Biomedica");Check(panel.Contains("Puesta en marcha de Biomédica")&&panel.Contains("Solicitudes de la ticketera")&&panel.Contains("Vencimientos"),"El panel de Biomédica orienta la puesta en marcha y muestra la operación");
    await Guardar(Mant,"/ActivoFijo/Biomedica","panel-inicio");await Guardar(Mant,"/ActivoFijo/CatalogosBiomedica?seccion=ubicaciones","ubicaciones");
    var sistemas=await Get("/ActivoFijo/Sistemas");Check(!sistemas.Contains("Puesta en marcha")&&!sistemas.Contains("af-flujo"),"El panel de Sistemas no cambia");
+   async Task DetalleUbicaciones(string ruta,string nombre){var pagina=await AreaGet(Mant,"/ActivoFijo/"+ruta+"?seccion=ubicaciones");Check(System.Text.RegularExpressions.Regex.IsMatch(pagina,"<option selected=\"selected\" value=\"\\d+\">[^<]*· "+nombre+"</option>")&&pagina.Contains("· "+nombre+"</td>")&&!pagina.Contains("· SISTEMAS</td>"),"Las ubicaciones de "+nombre+" muestran su propia dependencia");}
+   await DetalleUbicaciones("CatalogosBiomedica","BIOMEDICA");
    var antesUb=await Db.AfUbicaciones.Where(u=>u.Especialidad==EspecialidadAf.Biomedica).Select(u=>u.Id).ToListAsync();var dep=await Db.Dependencias.Where(d=>d.Activa&&d.Sede.Activa).Select(d=>d.Id).FirstAsync();
    await Redirect(await Enviar(Mant,"/ActivoFijo/CatalogosBiomedica/CopiarUbicaciones",new(){["dependenciaId"]=dep.ToString()},"/ActivoFijo/CatalogosBiomedica?seccion=ubicaciones"),"Copia de ubicaciones");
    var copiadas=await Db.AfUbicaciones.Where(u=>u.Especialidad==EspecialidadAf.Biomedica&&!antesUb.Contains(u.Id)).ToListAsync();
@@ -91,6 +93,7 @@ public partial class EscenarioAf
    Check((await AreaGet(Mant,"/ActivoFijo/ReportesBiomedica")).Contains("Reportes de Biomédica"),"El título corresponde al área");
    // Mantenimiento: instalación sin inventario previo
    await Db.Usuarios.Where(u=>u.idCliente==UsrM).ExecuteUpdateAsync(s=>s.SetProperty(u=>u.idRol,rolMnt.idRol));Mant.Dispose();Mant=Cliente();await Redirect(await Post("/Cuenta/Login",new(){["usuario"]=Usuario+"M",["pass"]="123"},Mant,"/Cuenta/Login"),"Ingreso Mantenimiento");
+   await DetalleUbicaciones("CatalogosMantenimiento","MANTENIMIENTO");
    await Db.Usuarios.Where(u=>u.idCliente==UsrB).ExecuteUpdateAsync(s=>s.SetProperty(u=>u.idRol,tecMnt.idRol));B.Dispose();B=Cliente();await Redirect(await Post("/Cuenta/Login",new(){["usuario"]=Usuario+"B",["pass"]="123"},B,"/Cuenta/Login"),"Ingreso técnico de Mantenimiento");
    Check((await AreaGet(B,"/ActivoFijo/Mantenimiento")).Contains("Órdenes de trabajo")&&!(await B.GetAsync("/ActivoFijo/Biomedica")).IsSuccessStatusCode,"El técnico de Mantenimiento entra solo a su área");
    var ubM=new AfUbicacion{Especialidad=EspecialidadAf.Mantenimiento,Nombre=Prefix+"UM",DependenciaId=dep};Db.AfUbicaciones.Add(ubM);await Db.SaveChangesAsync();var catM=await Db.AfCategorias.Where(c=>c.Especialidad==EspecialidadAf.Mantenimiento&&c.Activa).Select(c=>c.Id).FirstAsync();

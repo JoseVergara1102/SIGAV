@@ -1,0 +1,14 @@
+@model HojaFormato
+<div class="hoja" style="width:523pt"><table class="hf-acta" style="width:522.3pt;font:bold 10pt Arial,sans-serif;border:1.5pt solid #000"><colgroup><col style="width:152.2pt"/><col style="width:203pt"/><col style="width:20.2pt"/><col style="width:70.8pt"/><col style="width:76.1pt"/></colgroup><tbody>
+<tr class="hf-verdana" style="height:34.5pt"><td rowspan="3"><img src="@Url.Content("~/img/formatos/logo.png")" style="width:54pt" alt="Logo de la clínica"/></td><td colspan="2">SISTEMA GESTIÓN DE CALIDAD</td><td>VERSION</td><td>00</td></tr>
+<tr class="hf-verdana" style="height:26.5pt"><td colspan="2">CLINICA CARDIOVASCULAR DEL CARIBE S.A.S</td><td>CODIGO</td><td>GIN-FOR-03</td></tr>
+<tr class="hf-verdana b" style="height:14pt"><td colspan="2">ACTA DE @Model.C("movimiento","hf-corto") DE EQUIPOS</td><td>PAG</td><td>1</td></tr>
+<tr class="b" style="height:29pt"><td>ENTREGA</td><td>@Model.C("entrega")</td><td colspan="3" class="i"><span class="hf-par">CARGO:&nbsp; @Model.C("entrega-cargo")</span></td></tr>
+<tr class="b" style="height:18.5pt"><td>RECEPCIONA</td><td>@Model.C("recibe")</td><td colspan="3" class="i"><span class="hf-par">CARGO:&nbsp; @Model.C("recibe-cargo")</span></td></tr>
+<tr style="height:20.4pt"><td>NOMBRE DEL EQUIPO</td><td>@Model.C("equipo")</td><td colspan="3" class="i" style="font-weight:400;font-size:11pt"><span class="hf-par">CANTIDAD:&nbsp; @Model.C("cantidad","hf-corto")</span></td></tr>
+<tr style="height:111.2pt"><td>EQUIPO,COMPONENTES, PARTES O DOCUMENTOS</td><td>@Model.C("componentes","hf-alto")</td><td colspan="3">@Model.C("serie","hf-alto")</td></tr>
+<tr style="height:27.5pt"><td>FECHA DE ADQUISICIÓN Y VIDA UTIL</td><td colspan="4" style="font-weight:400">@Model.C("adquisicion")</td></tr>
+<tr class="b" style="height:12.5pt"><td>ESTADO DEL EQUIPO</td><td colspan="4" style="font-weight:400">@Model.C("estado")</td></tr>
+<tr class="b" style="height:57pt"><td colspan="5" class="i" style="font:italic bold 11pt Arial,sans-serif;vertical-align:top;padding-top:10pt">@if(Model.Editar){<text>OBSERVACIONES: @Model.C("observaciones")</text>}else{<text>OBSERVACIONES: @Model.C("observaciones")</text>}</td></tr>
+<tr style="height:12.5pt"><td colspan="5"></td></tr></tbody></table>
+<div style="display:flex;justify-content:space-between;margin-top:66pt;font:11pt/12pt Arial,sans-serif;text-align:center"><div style="width:133pt;border-top:.75pt solid #000">ENTREGA</div><div style="width:123pt;border-top:.75pt solid #000;margin-right:52pt">RECIBIDO POR</div></div></div>

@@ -12,7 +12,14 @@ namespace Sigav.Areas.ActivoFijo.Controllers;
 [Modulo("af.sistemas.catalogos")]
 public class CatalogosController(SigavSeguridadContext db,NavegacionService nav,ActivoFijoService af,TalentoHumanoService r,ILogger<CatalogosController> log):AfController(db,nav,af,r,log)
 {
- private async Task Dependencias(){ViewBag.Dependencias=new SelectList(await Db.Dependencias.AsNoTracking().Where(d=>d.Activa&&d.Sede.Activa).Select(d=>new{d.Id,Nombre=d.Sede.Nombre+" · "+d.Nombre}).ToListAsync(),"Id","Nombre");}
+ // La dependencia que lleva el nombre del área queda elegida: así el detalle dice Biomédica o Mantenimiento y no Sistemas.
+ private async Task Dependencias()
+ {
+  var lista=await Db.Dependencias.AsNoTracking().Where(d=>d.Activa&&d.Sede.Activa).OrderBy(d=>d.Sede.Nombre).ThenBy(d=>d.Nombre).Select(d=>new{d.Id,Propio=d.Nombre,Nombre=d.Sede.Nombre+" · "+d.Nombre}).ToListAsync();
+  var area=HttpContext.RequestServices.GetRequiredService<ContextoAf>().Especialidad.ToString();
+  var propia=lista.FirstOrDefault(d=>string.Compare(d.Propio.Trim(),area,System.Globalization.CultureInfo.InvariantCulture,System.Globalization.CompareOptions.IgnoreCase|System.Globalization.CompareOptions.IgnoreNonSpace)==0);
+  ViewBag.Dependencias=new SelectList(lista,"Id","Nombre",propia?.Id);
+ }
  [HttpGet,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Editar(string tipo,int id)
  {
   CatalogoEntrada? x=null;
@@ -68,15 +75,9 @@ public class CatalogosController(SigavSeguridadContext db,NavegacionService nav,
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Grupo(string nombre)=>Ejecutar(async()=>{Db.AfGruposResponsables.Add(new(){Nombre=await NombreGrupo(nombre)});await Db.SaveChangesAsync();},"Grupo registrado. Ya aparece al asignar responsable.",valores:new{seccion="grupos"});
  [HttpPost,Elimina,Permiso(AccionPermiso.Editar)]public Task<IActionResult> EliminarGrupo(int id,string version)=>Ejecutar(async()=>{var g=await Db.AfGruposResponsables.SingleOrDefaultAsync(g=>g.Id==id)??throw new ReglaThException("Grupo no encontrado.");Af.Version(g,version);if(await Db.AfEquipos.AnyAsync(e=>e.ResponsableGenerico==g.Nombre))throw new ReglaThException("El grupo tiene equipos a cargo. Desactívalo para que no se ofrezca en nuevas asignaciones.");Db.AfGruposResponsables.Remove(g);await Db.SaveChangesAsync();},"Grupo eliminado.",valores:new{seccion="grupos"});
  // Mantenimiento y Biomédica parten de los servicios ya registrados por Sistemas; no se duplican los existentes.
- [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> CopiarUbicaciones(int dependenciaId)=>Ejecutar(async()=>
- {
-  var especialidad=HttpContext.RequestServices.GetRequiredService<ContextoAf>().Especialidad;if(especialidad==EspecialidadAf.Sistemas)throw new ReglaThException("Las ubicaciones de Sistemas son el origen de esta copia.");
-  if(!await Db.Dependencias.AnyAsync(d=>d.Id==dependenciaId&&d.Activa&&d.Sede.Activa))throw new ReglaThException("Selecciona una dependencia activa.");
-  var origen=await Db.AfUbicaciones.IgnoreQueryFilters().AsNoTracking().Where(u=>u.Especialidad==EspecialidadAf.Sistemas&&u.Activa).Select(u=>u.Nombre).Distinct().ToListAsync();
-  var propias=(await Db.AfUbicaciones.Select(u=>u.Nombre).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-  var nuevas=origen.Where(propias.Add).ToList();if(nuevas.Count==0)throw new ReglaThException("Todas las ubicaciones de Sistemas ya existen en esta área.");
-  foreach(var nombre in nuevas)Db.AfUbicaciones.Add(new(){DependenciaId=dependenciaId,Nombre=nombre});await Db.SaveChangesAsync();
- },"Ubicaciones copiadas. Puedes editarlas o desactivarlas sin afectar a Sistemas.",valores:new{seccion="ubicaciones"});
+ [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> CopiarUbicaciones(int? dependenciaId)=>Ejecutar(async()=>
+  await HttpContext.RequestServices.GetRequiredService<ProcesosSp>().Guardar("usp_Af_UbicacionesCopiar",ProcesosSp.P("@Especialidad",System.Data.SqlDbType.NVarChar,HttpContext.RequestServices.GetRequiredService<ContextoAf>().Especialidad.ToString(),30),ProcesosSp.P("@DependenciaId",System.Data.SqlDbType.Int,dependenciaId))
+ ,"Ubicaciones copiadas. Puedes editarlas o desactivarlas sin afectar a Sistemas.",valores:new{seccion="ubicaciones"});
  [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Estado(string tipo,int id,string version,bool activo)=>Ejecutar(async()=>{switch(tipo){case "Categoria":var c=await Db.AfCategorias.SingleOrDefaultAsync(c=>c.Id==id)??throw new ReglaThException("Categoría no encontrada.");Af.Version(c,version);c.Activa=activo;break;case "Proveedor":var p=await Db.AfProveedores.SingleOrDefaultAsync(p=>p.Id==id)??throw new ReglaThException("Proveedor no encontrado.");Af.Version(p,version);p.Activo=activo;break;case "Ubicacion":var u=await Db.AfUbicaciones.SingleOrDefaultAsync(u=>u.Id==id)??throw new ReglaThException("Ubicación no encontrada.");Af.Version(u,version);u.Activa=activo;break;case "Grupo":var g=await Db.AfGruposResponsables.SingleOrDefaultAsync(g=>g.Id==id)??throw new ReglaThException("Grupo no encontrado.");Af.Version(g,version);g.Activo=activo;break;default:throw new ReglaThException("Catálogo no válido.");}await Db.SaveChangesAsync();},"Estado del catálogo actualizado.",valores:new{seccion=Seccion(tipo)});
 }
 [Modulo("af.sistemas.documentos")]
@@ -174,7 +175,7 @@ public class ReportesController(SigavSeguridadContext db,NavegacionService nav,A
   }
   else if(tipo is "Inventario" or "Garantias" or "Depreciacion")
   {
-   var q=inventario;if(tipo=="Garantias")q=q.Where(e=>e.Estado!=EstadoEquipo.Baja&&e.GarantiaHasta!=null&&e.GarantiaHasta<=fecha.AddDays(30));if(await q.CountAsync()>10000)throw new ReglaThException("Filtra por ubicación para reportar hasta 10000 equipos.");var equipos=await q.OrderBy(e=>e.Codigo).ToListAsync();
+   var q=inventario;if(tipo=="Garantias"){var limite=fecha.AddDays((await Nav.ParametrosAsync()).DiasVencimientosActivos);q=q.Where(e=>e.Estado!=EstadoEquipo.Baja&&e.GarantiaHasta!=null&&e.GarantiaHasta<=limite);}if(await q.CountAsync()>10000)throw new ReglaThException("Filtra por ubicación para reportar hasta 10000 equipos.");var equipos=await q.OrderBy(e=>e.Codigo).ToListAsync();
    if(tipo=="Depreciacion"){reporte.Columnas=["Código","Equipo","Costo COP","Residual COP","Vida meses","Meses transcurridos","Depreciación COP","Valor libro COP"];foreach(var e in equipos){var v=ActivoFijoService.Valor(e,fecha);reporte.Filas.Add([e.Codigo,e.Nombre,e.Costo.ToString("0.00"),e.ValorResidual.ToString("0.00"),e.VidaUtilMeses.ToString(),v?.Meses.ToString()??"Sin inicio",v?.Depreciacion.ToString("0.00")??"",v?.ValorLibro.ToString("0.00")??""]);}reporte.Nota="Referencia lineal por meses completos desde puesta en servicio o compra, limitada a la vida útil y al residual registrados. No realiza asientos contables ni sustituye la política contable institucional.";}
    else{reporte.Columnas=["Código","Equipo","Categoría","Marca / modelo","Serie","Ubicación","Responsable","Estado","Garantía hasta"];reporte.Filas=equipos.Select(e=>new List<string>{e.Codigo,e.Nombre,e.Categoria.Nombre,e.Marca+" "+e.Modelo,e.Serie??"",e.Ubicacion.Descripcion,e.ResponsableNombre??"",e.Estado.ToString(),e.GarantiaHasta?.ToString("dd/MM/yyyy")??""}).ToList();if(tipo=="Inventario"&&Af.EspecialidadNombre=="Sistemas"){reporte.Columnas.AddRange(["Antivirus instalado","Maneja teclado","Maneja mouse","Licencia Windows"]);for(var j=0;j<equipos.Count;j++){reporte.Filas[j].Add(equipos[j].AntivirusInstalado==null?"Sin verificar":equipos[j].AntivirusInstalado==true?"Sí":"No");reporte.Filas[j].Add(equipos[j].ManejaTeclado?"Sí":"No");reporte.Filas[j].Add(equipos[j].ManejaMouse?"Sí":"No");reporte.Filas[j].Add(equipos[j].LicenciaWindows==null?"Sin verificar / no aplica":equipos[j].LicenciaWindows==true?"Sí":"No");}var equiposVigentes=equipos.Where(e=>e.Activo&&e.Estado!=EstadoEquipo.Baja).ToList();reporte.Parrafos.Add($"Periféricos asociados a equipos vigentes: {equiposVigentes.Count(e=>e.ManejaTeclado)} teclados y {equiposVigentes.Count(e=>e.ManejaMouse)} mouse. Una unidad por equipo marcado.");}}
   }

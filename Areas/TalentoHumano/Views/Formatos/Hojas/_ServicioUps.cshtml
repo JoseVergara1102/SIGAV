@@ -1,0 +1,24 @@
+@model HojaFormato
+@{var colores=new[]{"#f00","#ffc000","#92d050","#00b050"};var cargas=Model.Campo("carga").Tipo[7..].Split('|');}
+<div class="hoja" style="width:526pt"><table class="hf-gruesa hf-servicio" style="--verde:#92d050;width:525pt;font:bold 9pt Arial,sans-serif"><colgroup><col style="width:62pt"/><col style="width:80.8pt"/><col style="width:65.2pt"/><col style="width:53.2pt"/><col style="width:53.2pt"/><col style="width:62pt"/><col style="width:61.4pt"/><col style="width:87.2pt"/></colgroup><tbody>
+<tr class="hf-tahoma" style="height:16.2pt"><td colspan="2" rowspan="3" style="padding-left:12pt;text-align:left"><img src="@Url.Content("~/img/formatos/logo.png")" style="width:62pt;height:47pt;margin-left:10pt" alt="Logo de la clínica"/></td><td colspan="4">SISTEMA DE GESTION DE LA CALIDAD</td><td class="hf-ver">VERSION</td><td class="hf-ver">1</td></tr>
+<tr class="hf-tahoma" style="height:18.6pt"><td colspan="4">CLÍNICA CARDIOVASCULAR DEL CARIBE S.A.S</td><td class="hf-ver">CODIGO</td><td class="hf-ver">GIN-FOR-05</td></tr>
+<tr class="hf-tahoma" style="height:19.2pt"><td colspan="4">REPORTES DE SERVICIOS</td><td class="hf-ver">PAG</td><td class="hf-ver">1</td></tr>
+<tr style="height:24pt"><td colspan="2" class="v">AREA DE UBICACIÓN DEL EQUIPO:</td><td colspan="3" style="font-size:7pt">@Model.C("area")</td><td colspan="2" class="v">FECHA</td><td>@Model.C("fecha")</td></tr>
+<tr style="height:14.4pt"><td colspan="8" class="i">TIPO DE SERVICIO: &nbsp; &nbsp; | @Model.Marca("tipo","Preventivo","hf-suelta") | Mantenimiento Preventivo &nbsp; &nbsp; Ó &nbsp; &nbsp; | @Model.Marca("tipo","Correctivo","hf-suelta") | &nbsp;Mantenimiento Corectivo</td></tr>
+<tr style="height:14.4pt"><td colspan="8" class="v">DATOS&nbsp; DEL EQUIPO</td></tr>
+<tr style="height:15pt"><td class="v i">NOMBRE:</td><td>@Model.C("nombre")</td><td class="v" style="border-left:0;border-right:0">INVENTARIO</td><td colspan="2">@Model.C("inventario")</td><td class="v">MARCA:</td><td colspan="2">@Model.C("marca")</td></tr>
+<tr style="height:14.4pt"><td class="v i">MODELO:</td><td colspan="4">@Model.C("modelo")</td><td class="v">SERIE:</td><td colspan="2">@Model.C("serie")</td></tr>
+<tr style="height:19.8pt;font-size:10pt"><td colspan="8" class="i" style="vertical-align:top"><span class="hf-par">Falla reportada:&nbsp;@Model.C("falla")</span></td></tr>
+<tr style="height:15pt;font-size:10pt"><td colspan="8" class="v">ACTIVIDADES REALIZADAS</td></tr>
+<tr style="height:136.2pt"><td colspan="8" class="hf-lista" style="vertical-align:top"><div class="hf-actividades" style="grid-template-rows:repeat(2,29pt);grid-template-columns:315pt 1fr">@for(var n=0;n<4;n++){@Model.Casilla("actividad-"+n)}</div>
+ <div style="text-align:center;font-size:11pt;margin-bottom:1pt">DURACION DE CARGA EN MINUTOS</div>
+ <div class="hf-carga">@for(var n=0;n<4;n++){<div><span style="background:@colores[n]">@cargas[n]</span>@Model.Marca("carga",cargas[n],"hf-check","✓")</div>}</div></td></tr>
+<tr style="height:14.4pt;font-size:10pt"><td colspan="8" class="v">REPUESTOS INSTALADOS @Model.Agregar("repuestos")</td></tr>
+<tr style="height:13.8pt;font-size:10pt"><td class="v" style="font-size:9pt">Cantidad</td><td colspan="3" class="v">Nombre</td><td class="v">Marca</td><td colspan="3" class="v">Serie</td></tr>
+@foreach(var f in Model.Filas("repuestos",2)){<tr data-fila="repuestos" style="height:14pt;font:10pt Arial,sans-serif"><td>@Model.Quitar()@Model.T("repuestos",f,0,"number")</td><td colspan="3">@Model.T("repuestos",f,1,"sugerida:repuestos")</td><td>@Model.T("repuestos",f,2,"sugerida:marcas")</td><td colspan="3">@Model.T("repuestos",f,3)</td></tr>}
+<tr style="height:14.4pt;font-size:10pt"><td colspan="8" class="v">OBSERVACIONES @Model.Oculto("repuestos")</td></tr>
+<tr style="height:42.6pt"><td colspan="8" class="i" style="padding:0;vertical-align:top"><div class="hf-renglones" style="--alto:21.3pt;min-height:42.6pt;font:8pt/21.3pt Arial,sans-serif;padding:0 1.5pt">@Model.Rayas()@Model.C("observaciones")</div></td></tr>
+<tr style="height:14.4pt;font-size:10pt"><td colspan="4" class="v">Recibe a Satisfaccion</td><td colspan="4" class="v">Servicio realizado por</td></tr>
+@foreach(var (rotulo,campo,alto) in new[]{("Nombre:","","19.2pt"),("Cargo:","-cargo","18.6pt")}){<tr class="hf-firma" style="height:@alto;font-size:10pt"><td colspan="4" class="i"><span class="hf-par">@rotulo&nbsp;@Model.C("recibe"+campo)</span></td><td colspan="4" class="i"><span class="hf-par">@rotulo&nbsp;@Model.C("realizo"+campo)</span></td></tr>}
+<tr style="height:33pt;font-size:10pt"><td colspan="4" class="i" style="vertical-align:top">Firma:</td><td colspan="4"></td></tr></tbody></table></div>

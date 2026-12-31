@@ -39,42 +39,62 @@ public static class MenuModulos
    new("plataforma","Plataforma y parámetros","sliders-horizontal","Módulos y configuración general","modulos","submodulos","parametros"),
    new("control","Auditoría y control","history","Trazabilidad de las operaciones","auditoria")
   ],
+  // Sigue el recorrido del colaborador: quién es, cómo entra y sale, cuándo trabaja, cuánto gana, cómo crece y qué se controla.
   ["th"]=
   [
-   new("personas","Personas y vinculación","users","Selección, colaboradores y contratos","candidatos","empleados","organigrama","contratos","retiros"),
-   new("laboral","Gestión laboral","calendar-days","Jornadas, ausencias y novedades","turnos","asistencia","ausentismo","vacaciones","novedades","nomina","prestamos","certificados","dimensionamiento"),
-   new("desarrollo","Desarrollo y bienestar","users-round","Formación y participación del personal","induccion","formacion","capacitaciones","evaluaciones","bienestar","elecciones","votacion"),
-   new("cumplimiento","Seguimiento y cumplimiento","shield-check","Requisitos, alertas y procesos especiales","integral","habilitacion","privilegios","sst","disciplinarios","alertas","vencimientos"),
-   new("informacion","Documentación y reportes","folder","Expedientes, informes y manuales","documentos","reportes","documentacion"),
-   new("direccion","Dirección de proyectos","chart-no-axes-combined","Reportes que las áreas envían a Dirección","direccion.indicadores"),
-   new("administracion","Administración","sliders-horizontal","Cargos y catálogos de personal","cargos","administracion","configuracion")
+   new("personas","Colaboradores","users","Hojas de vida, documentos y estructura","empleados","documentos","certificados","organigrama","cargos","dependencias","sedes"),
+   new("vinculacion","Ingreso, contratos y retiro","file-text","De la selección al paz y salvo","candidatos","contratos","induccion","retiros"),
+   new("jornada","Turnos y ausencias","calendar-days","Programación, asistencia y permisos","turnos","asistencia","novedades","vacaciones","ausentismo","dimensionamiento"),
+   new("compensacion","Salarios y nómina","wallet","Salarios, novedades de pago y préstamos","salarios","nomina","prestamos"),
+   new("desarrollo","Formación y desempeño","badge-check","Capacitación, cursos y evaluaciones","formacion","capacitaciones","evaluaciones"),
+   new("bienestar","Bienestar y participación","heart-pulse","Salud en el trabajo, actividades y votaciones","sst","bienestar","comunicaciones","elecciones","votacion"),
+   new("cumplimiento","Habilitación y cumplimiento","shield-check","Requisitos, vigencias y disciplina","habilitacion","privilegios","vencimientos","disciplinarios"),
+   new("seguimiento","Seguimiento y reportes","chart-no-axes-combined","Alertas, compromisos e indicadores","alertas","integral","reportes","direccion.indicadores"),
+   new("administracion","Administración y ayuda","sliders-horizontal","Corrección de registros y guía","administracion","configuracion","documentacion")
   ],
+  // Primero lo que se consulta y diligencia a diario; al final, la administración.
   ["cal"]=
   [
-   new("procesos","Procesos y documentación","list-tree","Documentos, normas y protocolos","procesos","documentos","normativa","guias","documentacion"),
-   new("cumplimiento","Cumplimiento y habilitación","building-2","Estándares y control sanitario","habilitacion","acreditacion","vigilancia","riesgos","continuidad"),
-   new("evaluacion","Evaluación y mejora","circle-check","Auditorías, hallazgos e indicadores","pamec","auditorias","hallazgos","mejoramiento","indicadores","reportes"),
-   new("paciente","Paciente y experiencia","heart-pulse","Seguridad y atención al usuario","seguridad","pqrsf","humanizacion"),
-   new("direccion","Dirección y seguimiento","calendar-days","Compromisos y gestión institucional","integracion","agenda","direccion","cambios","comites","capacitaciones"),
-   new("administracion","Administración","sliders-horizontal","Parámetros del sistema de calidad","configuracion","administracion")
+   new("procesos","Documentos y formatos","file-text","Procesos, formatos, normas y protocolos","documentos","formatos","procesos","normativa","guias"),
+   new("cumplimiento","Habilitación y acreditación","building-2","Estándares, PAMEC y control sanitario","habilitacion","acreditacion","pamec","vigilancia"),
+   new("evaluacion","Auditoría y mejora","circle-check","Auditorías, hallazgos, planes y cambios","auditorias","hallazgos","mejoramiento","cambios"),
+   new("paciente","Paciente y riesgos","heart-pulse","Seguridad, atención al usuario y continuidad","seguridad","pqrsf","humanizacion","riesgos","continuidad"),
+   new("seguimiento","Indicadores e informes","chart-no-axes-combined","Resultados y control integrado","tablero","indicadores","reportes","integracion"),
+   new("direccion","Comités y compromisos","calendar-days","Agenda, comités, capacitaciones y dirección","agenda","comites","capacitaciones","direccion"),
+   new("administracion","Administración y ayuda","sliders-horizontal","Parámetros y guía del módulo","configuracion","administracion","documentacion")
   ],
   ["af.mantenimiento"]=Activos(false),
   ["af.biomedica"]=Activos(true)
  };
+ // Biomédica, Mantenimiento y Sistemas comparten el orden: activos, trabajo técnico, compras, información y administración.
  private static Seccion[] Activos(bool biomedica)=>
  [
   new("activos","Inventario y activos","package","Equipos, custodia y disposición","inventario","movimientos","salidas","conteos","etiquetas","bajas"),
-  new("operacion","Mantenimiento y operación","wrench","Planes, órdenes y solicitudes","mantenimientos","incidencias","delegacion"),
-  new("seguridad",biomedica?"Metrología y seguridad":"Inspecciones y seguridad","shield-check",biomedica?"Calibración y tecnovigilancia":"Verificaciones y control técnico","controles","tecnovigilancia","verificacion"),
-  new("recursos","Recursos y proveedores","users-round","Repuestos, contratos y formación","repuestos","contratos","capacitaciones"),
-  new("informacion","Informes y documentación","chart-no-axes-combined","Indicadores y evidencias de los activos","reportes","documentos","documentacion","renovacion"),
+  biomedica
+   ?new("operacion","Mantenimiento y soporte","wrench","Solicitudes, planes y órdenes","incidencias","mantenimientos","delegacion")
+   :new("operacion","Mantenimiento y soporte","wrench","Solicitudes, planes, órdenes e inspecciones","incidencias","mantenimientos","delegacion","controles","tecnovigilancia","verificacion"),
+  ..biomedica?new[]{new Seccion("seguridad","Metrología y seguridad","shield-check","Calibración y tecnovigilancia","controles","tecnovigilancia","verificacion")}:[],
+  new("recursos","Compras y recursos","shopping-cart","Compras, repuestos, contratos y formación","compras","repuestos","contratos","capacitaciones"),
+  new("informacion","Formatos e informes","file-text","Formatos, documentos y resultados","formatos","documentos","reportes","documentacion","renovacion"),
   new("administracion","Administración","sliders-horizontal","Catálogos e importación de inventario","catalogos","importacion","administracion")
  ];
+ // Mismos nombres en Biomédica y Mantenimiento.
+ private static readonly Dictionary<string,string> NombresActivos=new()
+ {
+  ["inventario"]="Equipos y hojas de vida",["salidas"]="Salidas a proveedores",["conteos"]="Inventarios físicos",["etiquetas"]="Etiquetas de activos",
+  ["incidencias"]="Solicitudes e incidencias",["compras"]="Órdenes de compra",["repuestos"]="Almacén de repuestos",["formatos"]="Formatos del área",
+  ["documentos"]="Documentos de equipos",["reportes"]="Reportes e indicadores"
+ };
  private static readonly Dictionary<string,string> Nombres=new()
  {
   ["dashboard"]="Vista general",["portal"]="Mi portal",["empleados"]="Colaboradores y hojas de vida",
   ["formacion"]="Formación y competencias",["asistencia"]="Asistencia y horarios",["documentacion"]="Guía del módulo",
-  ["th.administracion"]="Administración de registros",["cal.configuracion"]="Configuración de Calidad",
+  ["th.administracion"]="Administración de registros",
+  ["th.documentos"]="Documentos y solicitudes",["th.organigrama"]="Organigrama",["th.candidatos"]="Selección de candidatos",["th.induccion"]="Inducción",
+  ["th.vacaciones"]="Vacaciones",["th.ausentismo"]="Indicadores de ausentismo",["th.novedades"]="Permisos e incapacidades",["th.salarios"]="Salarios",
+  ["th.capacitaciones"]="Cursos normativos",["th.integral"]="Procesos y compromisos",["th.direccion.indicadores"]="Indicadores para Dirección de Proyectos",
+  ["th.comunicaciones"]="Correos al personal",["th.vencimientos"]="Pólizas y vencimientos",["cal.configuracion"]="Configuración de Calidad",["cal.tablero"]="Tablero de indicadores SST",["cal.dashboard"]="Vista general",
+  ["cal.formatos"]="Formatos de Calidad y SST",["cal.integracion"]="Control integrado",
   ["humanizacion"]="Humanización y experiencia",["capacitaciones"]="Capacitaciones",["importacion"]="Importar inventario",
   ["movimientos"]="Custodia y traslados",["mantenimientos"]="Planes y órdenes de mantenimiento",
   ["controles"]="Inspecciones y controles",["af.biomedica.controles"]="Calibración y metrología",
@@ -123,6 +143,12 @@ public static class MenuModulos
  private static NodoMenu Enlace(NodoMenu nodo,string raiz)=>new()
  {
   Modulo=nodo.Modulo,PuedeAbrir=nodo.PuedeAbrir,Seleccionado=nodo.Seleccionado,
-  NombrePresentacion=Nombres.GetValueOrDefault(nodo.Modulo.Codigo,Nombres.GetValueOrDefault(nodo.Modulo.Codigo.StartsWith(raiz+".")?nodo.Modulo.Codigo[(raiz.Length+1)..]:"",nodo.Nombre))
+  NombrePresentacion=Nombre(nodo,raiz)
  };
+ private static string Nombre(NodoMenu nodo,string raiz)
+ {
+  var codigo=nodo.Modulo.Codigo;var corto=codigo.StartsWith(raiz+".")?codigo[(raiz.Length+1)..]:"";
+  if(Nombres.TryGetValue(codigo,out var nombre)||raiz.StartsWith("af.")&&NombresActivos.TryGetValue(corto,out nombre)||Nombres.TryGetValue(corto,out nombre))return nombre;
+  return nodo.Nombre;
+ }
 }

@@ -9,7 +9,7 @@
  var inv=System.Globalization.CultureInfo.InvariantCulture;string N(double v)=>v.ToString("0.##",inv);
  var datos=Enumerable.Range(1,12).Select(m=>i.En(m)).ToList();var metaLinea=i.En(Model.Mes)?.Meta??i.Meta;
  var maximo=(double)Math.Max(datos.Max(d=>d?.Resultado??0),Math.Max(metaLinea,datos.Max(d=>d?.Meta??0)));
- double salto;if(i.EsPorcentaje&&maximo<=100)salto=25;else{var bruto=maximo/4;var p10=Math.Pow(10,Math.Floor(Math.Log10(Math.Max(bruto,0.0001))));salto=new[]{1,2,2.5,5,10}.Select(f=>f*p10).First(s=>s>=bruto-1e-9);}
+ if(maximo<=0)maximo=1;double salto;if(i.EsPorcentaje&&maximo<=100)salto=25;else{var bruto=maximo/4;var p10=Math.Pow(10,Math.Floor(Math.Log10(Math.Max(bruto,0.0001))));salto=new[]{1,2,2.5,5,10}.Select(f=>f*p10).First(s=>s>=bruto-1e-9);}
  var tope=salto*Math.Max(1,Math.Ceiling(maximo/salto-1e-9));double Y(double v)=>sup+alto-v/tope*alto;var co=System.Globalization.CultureInfo.GetCultureInfo("es-CO");
  var ancho=Math.Min(ancha?34:24,paso*.55);
 }
@@ -28,10 +28,11 @@
     @if(d.Resultado==null){@Texto("ti-eje",cx,Y(0)-6,"middle","s/c")}
     else if(ancha||m==Model.Mes||d.Cumple==false){var yc=Y((double)d.Resultado);var dentro=Y(0)-yc>=36;var yt=yc+15;var ym=Y((double)metaLinea);if(ym>yc&&ym<yt+18)yt=ym+15;var cifra=d.Resultado.Value.ToString(i.EsPorcentaje?"0":ancha||d.Resultado<0.1m?"0.##":"0.#",co);
      // Dentro de la barra para que la cifra nunca quede sobre la línea de meta.
-     @Texto(dentro?"ti-cifra ti-dentro":"ti-cifra",cx,dentro?yt:yc-7,"middle",cifra)
-     @if(d.Cumple==false&&dentro){@Texto("ti-cifra ti-dentro",cx,yt+14,"middle","✕")}}
+     @* Cuatro caracteres o más no caben en el ancho de la barra: van encima. *@
+     var arriba=!dentro||cifra.Length>3;@Texto(arriba?"ti-cifra":"ti-cifra ti-dentro",cx,arriba?yc-7:yt,"middle",cifra)
+     @if(d.Cumple==false&&dentro){@Texto("ti-cifra ti-dentro",cx,arriba?yt:yt+14,"middle","✕")}}
    </g>
   }
  }
- <line class="ti-meta" x1="@N(izq)" x2="@N(W-der)" y1="@N(Y((double)metaLinea))" y2="@N(Y((double)metaLinea))"/>@Texto("ti-meta-texto",W-der+8,Y((double)metaLinea)+4,"start","Meta "+i.Valor(metaLinea))
+ <line class="ti-meta" x1="@N(izq)" x2="@N(W-der)" y1="@N(Y((double)metaLinea))" y2="@N(Y((double)metaLinea))"/>@Texto("ti-meta-texto",W-der+8,Y((double)metaLinea)+4,"start","Meta "+i.Corto(metaLinea))
 </svg>

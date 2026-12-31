@@ -29,7 +29,7 @@
 </dl></section>
 <section class="af-card systems-panel af-operacion"><div class="systems-section-heading"><div><h2>Vencimientos</h2></div><a asp-controller="Mantenimientos" asp-action="Agenda">Abrir calendario →</a></div>
 @foreach(var v in Model.Vencimientos){<a class="systems-expiry-row" asp-controller="@v.Controlador" asp-action="@v.Accion" asp-route-id="@v.Id"><div><strong>@v.Titulo</strong><small>@v.Tipo · @v.Detalle · @v.Fecha.ToString("dd/MM/yyyy")</small></div><span class="systems-badge @(v.Fecha<Model.Hoy?"tone-danger":"tone-warning")">@Plazo(v.Fecha)</span></a>}
-@if(Model.Vencimientos.Count==0){<p class="systems-empty">Nada vencido ni por vencer en los próximos 30 días.</p>}
+@if(Model.Vencimientos.Count==0){<p class="systems-empty">Nada vencido ni por vencer en los próximos @((await Nav.ParametrosAsync()).DiasVencimientosActivos) días.</p>}
 else if(Model.TotalVencimientos>Model.Vencimientos.Count){<p class="systems-caption">Se muestran los @Model.Vencimientos.Count más próximos de @Model.TotalVencimientos.</p>}
 </section></div>
 }

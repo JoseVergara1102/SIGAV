@@ -19,7 +19,7 @@ public partial class EscenarioAf
   Check(Sigav.Models.Navegacion.MenuSistemas.Organizar([],true).Count==0,"Sin permisos no agrega funciones");
   await Preparar();
   var html=await Get("/ActivoFijo/Sistemas");
-  foreach(var grupo in new[]{"Inventario y activos","Soporte técnico","Seguridad y continuidad","Planeación y control","Reportes y documentación","Administración"})Check(html.Contains(grupo),"Menú renderiza "+grupo);
+  foreach(var grupo in new[]{"Inventario y activos","Mantenimiento y soporte","Software y seguridad","Planeación e indicadores","Formatos e informes","Compras y administración"})Check(html.Contains(grupo),"Menú renderiza "+grupo);
   Check(html.Contains("Bajas de equipos y accesorios")&&html.Contains("nav-section-caption"),"Nombres claros y descripciones de los grupos");
   var inventarioHtml=await Get("/ActivoFijo/Equipos");
   Check(Regex.IsMatch(inventarioHtml,"<details[^>]*has-current[^>]*data-node=\"af.sistemas.menu.activos\"[^>]*open"),"La categoría actual queda expandida en el HTML");

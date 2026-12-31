@@ -21,10 +21,14 @@ Cada formato permite diligenciar un expediente, adjuntar evidencias, registrar a
 | GH-F-09 Base de personal | Contiene nombres y datos diligenciados; no es una plantilla vacía | Se conserva bajo permiso de exportación de colaboradores. El formulario digital empieza vacío y no importa automáticamente el listado histórico. |
 | GH-F-15 Matriz de capacitaciones | Incluye programación de 2017 e instructores diligenciados | Se conserva como original histórico; no crea actividades ni asignaciones actuales. |
 | GH-FOR-20 Prueba | Cuatro categorías de valoración | Selectores Excelente, Buena, Regular y Mala en los diez factores. |
-| Acta de entrega y paz y salvo | Solicitan claves de acceso | Campos digitales de cuentas y referencias de transferencia o revocación; sin campo de contraseña. |
+| Acta de entrega y paz y salvo | Solicitan claves de acceso | Referencias de transferencia o revocación; sin campo de contraseña. El acta de usuario de Sistemas sí la recibe: se guarda cifrada y la ve quien puede editar o imprimir el formato. |
 | Dotación, convenio y paz y salvo | Fechas y nombres de responsables fijos | Campos diligenciables con responsables actuales y soportes autorizados. |
 | Convenio de inducción | Contiene condiciones contractuales y personas prefijadas | Registro de condiciones revisadas y documento institucional autorizado; no genera esas cláusulas automáticamente. |
 | Remisión ocupacional | Información administrativa del examen | Permiso específico SST; sin registro de historia clínica en el formulario. |
+| Orden de compra | GC-FOR-06 vigente y una versión anterior en Biomédica | Una hoja para Sistemas, Mantenimiento y Biomédica; la versión anterior se conserva como formato propio de Biomédica. |
+| Biomédica | GBIO-FOR-05, 06 y 07 repetidos en hojas distintas | Se imprimen como vienen; cada formato tiene su propio identificador. |
+| Calidad y SST | SST-FOR-22, 23, 24, 26 y 38 repetidos; plan de auditoría y mediciones sin código | Se imprimen como vienen; la observación aparece en el catálogo. |
+| Investigación de accidentes | El archivo recibido está diligenciado con un caso real | No se digitalizó. Falta una copia en blanco. |
 
 La revisión es técnica y documental. No certifica vigencia jurídica de cláusulas o normas citadas en los originales. Los archivos fuente se conservan como referencia histórica sin modificar su contenido.
 
@@ -51,3 +55,14 @@ dotnet run --project Tests/TalentoHumano/TalentoHumanoTests.csproj -- --integral
 El primer conjunto comprueba integridad de los 28 originales, campos obligatorios, fechas, escalas, rechazo de campos ajenos, renderizado de los 28 formularios, permisos antes de descargar o persistir y PDF de muestra. Las salidas visuales quedan en `artifacts/validacion-formatos-th`. La generación PDF utiliza la configuración de Chrome/Edge ya existente; el host aislado de pruebas activa `Impresion:DesactivarSandbox` solamente en Development, igual que `EscenarioTh`.
 
 Verificación realizada: compilación correcta, catálogo, 28 formularios Razor con buscador, reglas de diligenciamiento e integridad, denegación sin permisos, PDF de muestra y regresión de Gestión Integral. No se modificó SQL Server ni se ejecutó una prueba de persistencia contra una base real en esta entrega.
+
+## Hojas de Sistemas
+
+Diez formatos de Sistemas se diligencian y se imprimen sobre la misma plantilla (`Areas/TalentoHumano/Views/Formatos/Hojas`), con las medidas, los textos y los colores de los archivos originales. `FormatosSistemas.sql` (repetible) crea las listas y sus tres procedimientos; debe instalarse antes de publicar esta versión.
+
+La prueba de punta a punta guarda registros, por eso solo acepta una copia de la base en LocalDB:
+
+```powershell
+$env:SIGAV_ENSAYO = 'Server=(localdb)\SigavEnsayo;Database=SigavSeguridad;Integrated Security=true;TrustServerCertificate=true'
+dotnet run --project Tests/TalentoHumano/TalentoHumanoTests.csproj -- --hojas .
+```

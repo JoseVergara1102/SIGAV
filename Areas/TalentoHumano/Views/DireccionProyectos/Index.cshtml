@@ -1,14 +1,14 @@
 @using Sigav.Areas.ActivoFijo.Models
 @model List<EntregaIndicadores>
 @{ViewData["Title"]="Indicadores";var pendientes=Model.Count(e=>e.Estado=="Presentado");}
-<header class="ti-cabecera"><div><h1>Indicadores de Sistemas</h1><p>Dirección de proyectos · Reportes enviados por Sistemas</p></div></header>
+<header class="ti-cabecera"><div><h1>Indicadores</h1><p>Dirección de proyectos · Reportes enviados por Sistemas y por Calidad</p></div></header>
 <partial name="_Mensajes"/>
 <section class="af-card surface-card ti-bloque ti-caja">
-@if(Model.Count==0){<h2>Todavía no hay reportes</h2><p class="ti-nota">Cuando Sistemas presente un mes, aparecerá aquí y te llegará una notificación.</p>}
+@if(Model.Count==0){<h2>Todavía no hay reportes</h2><p class="ti-nota">Cuando Sistemas o Calidad presente un mes, aparecerá aquí y te llegará una notificación.</p>}
 else{<h2>@(pendientes==0?"Reportes al día":pendientes==1?"1 reporte por revisar":pendientes+" reportes por revisar")</h2>
-<div class="table-responsive"><table class="ti-tabla ti-entregas"><thead><tr><th scope="col">Mes</th><th scope="col">Estado</th><th scope="col">Cumplen la meta</th><th scope="col">Enviado por</th><th scope="col">Fecha de envío</th><th scope="col">Nota</th><th scope="col"><span class="visually-hidden">Opciones</span></th></tr></thead><tbody>
-@foreach(var e in Model){var abre=e.Estado!="Devuelto";<tr><th scope="row">@if(abre){<a asp-action="Index" asp-route-anio="@e.Anio" asp-route-mes="@e.Mes">@e.Periodo</a>}else{@e.Periodo}</th>
+<div class="table-responsive"><table class="ti-tabla ti-entregas"><thead><tr><th scope="col">Mes</th><th scope="col">Área</th><th scope="col">Estado</th><th scope="col">Cumplen la meta</th><th scope="col">Enviado por</th><th scope="col">Fecha de envío</th><th scope="col">Nota</th><th scope="col"><span class="visually-hidden">Opciones</span></th></tr></thead><tbody>
+@foreach(var e in Model){var abre=e.Estado!="Devuelto";<tr><th scope="row">@if(abre){<a asp-action="Index" asp-route-anio="@e.Anio" asp-route-mes="@e.Mes" asp-route-origen="@e.Area">@e.Periodo</a>}else{@e.Periodo}</th><td>@e.Area</td>
 <td><span class="ti-estado @(e.Estado switch{"Recibido"=>"ti-ok","Presentado"=>"ti-mal",_=>""})">@(e.Estado switch{"Presentado"=>"Por revisar","Recibido"=>"✓ Recibido",_=>"En corrección"})</span></td>
 <td>@(abre?$"{e.Cumplen} de {e.Medidos}":"—")</td><td>@e.PresentadoPor</td><td>@RelojTh.Fecha(e.Presentado)</td><td class="ti-texto">@(abre?e.Nota:e.Observacion)</td>
-<td>@if(abre){<a class="btn btn-sm @(e.Estado=="Presentado"?"btn-primary":"btn-outline-secondary")" asp-action="Index" asp-route-anio="@e.Anio" asp-route-mes="@e.Mes">@(e.Estado=="Presentado"?"Revisar":"Ver")</a>}</td></tr>}
+<td>@if(abre){<a class="btn btn-sm @(e.Estado=="Presentado"?"btn-primary":"btn-outline-secondary")" asp-action="Index" asp-route-anio="@e.Anio" asp-route-mes="@e.Mes" asp-route-origen="@e.Area">@(e.Estado=="Presentado"?"Revisar":"Ver")</a>}</td></tr>}
 </tbody></table></div>}</section>

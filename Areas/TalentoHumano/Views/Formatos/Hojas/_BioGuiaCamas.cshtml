@@ -1,0 +1,14 @@
+@model HojaFormato
+<div class="hoja" style="width:475pt"><table class="hf-gruesa" style="--verde:#9bbb59;width:475pt;font:bold 9pt Arial,sans-serif"><colgroup><col style="width:42pt"/><col style="width:65pt"/><col style="width:65pt"/><col style="width:53pt"/><col style="width:40pt"/><col style="width:62pt"/><col style="width:61pt"/><col style="width:87pt"/></colgroup><tbody>
+<partial name="~/Areas/TalentoHumano/Views/Formatos/Hojas/_CabezaTabla.cshtml" model='new CabezaHoja("GUIA LIMPIEZA Y DESINFECCION DE CAMAS","",2,4,1,1,"14.6pt")'/>
+<tr style="height:18pt"><td colspan="3" class="v">AREA DE UBICACIÓN DEL EQUIPO: </td><td colspan="2" style="font-size:7pt">@Model.C("area")</td><td colspan="2" class="v">CUBICULO:</td><td>@Model.C("cubiculo")</td></tr>
+<tr style="height:14.4pt"><td colspan="8" class="v">DATOS&nbsp; DEL EQUIPO</td></tr>
+<tr style="height:14.4pt"><td colspan="5" class="i"><span class="hf-par">Nombre:&nbsp;@Model.C("nombre")</span></td><td colspan="3" class="i"><span class="hf-par">Serie:&nbsp;@Model.C("serie")</span></td></tr>
+<tr style="height:15pt;font-size:10pt"><td colspan="8" class="v">ACTIVIDADES REALIZADAS</td></tr>
+<tr><td colspan="8" class="hf-lista hf-guia"><div class="hf-actividades" style="grid-template-rows:repeat(17,15pt)">@for(var n=0;n<17;n++){@Model.Casilla("actividad-"+n)}</div></td></tr>
+<tr style="height:14pt;font-size:10pt"><td colspan="8" class="v">OBSERVACIONES</td></tr>
+<tr style="height:14.4pt"><td colspan="8" class="i" style="font-weight:400">@Model.C("observaciones")</td></tr>
+<tr style="height:14pt;font-size:10pt"><td colspan="8" class="v i">REALIZADO POR:</td></tr>
+<tr style="height:14pt;font-size:10pt"><td colspan="8" class="i"><span class="hf-par">Nombre:&nbsp;@Model.C("realizo")</span></td></tr>
+<tr style="height:14pt;font-size:10pt"><td colspan="4" class="i"><span class="hf-par">Cargo:&nbsp;@Model.C("realizo-cargo")</span></td><td colspan="4" class="i"><span class="hf-par">Fecha:&nbsp;@Model.C("fecha")</span></td></tr>
+<tr style="height:15pt;font-size:10pt"><td colspan="8" class="i"><span class="hf-par">Numero de Cedula:&nbsp;@Model.C("realizo-documento")</span></td></tr></tbody></table></div>

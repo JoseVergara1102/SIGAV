@@ -11,6 +11,8 @@ public class ThVacacion : IRegistroTh
  [DataType(DataType.Date)] public DateOnly Fin {get;set;}
  [DataType(DataType.Date)] public DateOnly Reintegro {get;set;}
  [Range(typeof(decimal),"0.5","365",ParseLimitsInInvariantCulture=true)] public decimal DiasHabiles {get;set;}
+ /// <summary>Si el sábado cuenta como día hábil para esta persona. Sin marcar, tampoco se cuentan los sábados.</summary>
+ public bool SabadoLaboral {get;set;}=true;
  [StringLength(1000)] public string? Observaciones {get;set;}
  public EstadoNovedad Estado {get;set;}=EstadoNovedad.Pendiente;
  public int RegistradoPorId {get;set;} public Usuario RegistradoPor {get;set;}=null!;

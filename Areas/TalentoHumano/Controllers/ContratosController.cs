@@ -12,7 +12,17 @@ public class ContratosController(SigavSeguridadContext db,NavegacionService nav,
 {
  private IQueryable<ThContrato> Consulta(int? empleadoId,EstadoContrato? estado=null){var consulta=Db.ThContratos.AsNoTracking().Include(c=>c.Empleado).AsQueryable();if(empleadoId.HasValue)consulta=consulta.Where(c=>c.EmpleadoId==empleadoId);if(estado.HasValue)consulta=consulta.Where(c=>c.Estado==estado);return consulta;}
  [HttpGet]public async Task<IActionResult> Detalle(int id){var c=await Db.ThContratos.AsNoTracking().Include(c=>c.Empleado).ThenInclude(e=>e.Cargo).SingleOrDefaultAsync(c=>c.Id==id);if(c==null)return NotFound();await HttpContext.RequestServices.GetRequiredService<NotificacionesService>().MarcarRegistroTalento("th.contratos",id);return View(c);}
- [HttpGet]public async Task<IActionResult>Index(int? empleadoId,EstadoContrato? estado,int pagina=1){pagina=Math.Clamp(pagina,1,100000);if(estado.HasValue&&!Enum.IsDefined(estado.Value))estado=null;var consulta=Consulta(empleadoId,estado);var total=await consulta.CountAsync();pagina=Math.Min(pagina,Math.Max(1,(total+14)/15));ViewBag.Total=total;ViewBag.Pagina=pagina;ViewBag.EmpleadoId=empleadoId;ViewBag.Estado=estado;await Opciones();return View(await consulta.OrderByDescending(c=>c.Inicio).ThenByDescending(c=>c.Id).Skip((pagina-1)*15).Take(15).ToListAsync());}
+ [HttpGet]public async Task<IActionResult>Index(int? empleadoId,EstadoContrato? estado,int pagina=1,string? q=null){pagina=Math.Clamp(pagina,1,100000);if(await Nav.NominaEnContratosAsync())return await ListaNomina(empleadoId,q,pagina);if(estado.HasValue&&!Enum.IsDefined(estado.Value))estado=null;var consulta=Consulta(empleadoId,estado);var total=await consulta.CountAsync();pagina=Math.Min(pagina,Math.Max(1,(total+14)/15));ViewBag.Total=total;ViewBag.Pagina=pagina;ViewBag.EmpleadoId=empleadoId;ViewBag.Estado=estado;await Opciones();return View(await consulta.OrderByDescending(c=>c.Inicio).ThenByDescending(c=>c.Id).Skip((pagina-1)*15).Take(15).ToListAsync());}
+ /// <summary>Parámetro general «Maneja Nómina en contratos» en S: la lista de contratos de Nómina, con sus mismas acciones y permisos.</summary>
+ private async Task<IActionResult>ListaNomina(int? empleadoId,string? q,int pagina)
+ {
+  q=q?.Trim();if(q?.Length>150)return BadRequest();
+  if(empleadoId is{ } id&&string.IsNullOrEmpty(q)){q=await Db.ThEmpleados.Where(e=>e.Id==id).Select(e=>e.NumeroIdentificacion).SingleOrDefaultAsync();if(q==null)return NotFound();}
+  // Los enlaces guardados de la vista de Talento Humano traen sus propios estados.
+  var estado=Request.Query["estado"].ToString().ToLowerInvariant() switch{"activo"=>"activo","inactivo" or "finalizado" or "anulado"=>"inactivo",_=>""};
+  var contratos=ActivatorUtilities.CreateInstance<Sigav.Areas.Nomina.Controllers.ContratosController>(HttpContext.RequestServices);
+  ModelState.Clear();ViewData["EstiloNomina"]=true;return View("~/Areas/Nomina/Views/Shared/Lista.cshtml",await contratos.ListaParaTalento(q,estado,pagina));
+ }
  [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult>Registrar(int? empleadoId)=>await RegistrarCompartido(empleadoId);
  [HttpGet,Permiso(AccionPermiso.Editar)]public async Task<IActionResult>Editar(int id){var c=await Db.ThContratos.AsNoTracking().SingleOrDefaultAsync(c=>c.Id==id);if(c==null)return NotFound();await HttpContext.RequestServices.GetRequiredService<NotificacionesService>().MarcarRegistroTalento("th.contratos",id);await Opciones();return View(c);}
  [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult>Registrar([Bind("EmpleadoId,Tipo,Inicio,Fin,Objeto")]ThContrato x)=>RegistrarCompartido(x.EmpleadoId);

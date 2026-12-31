@@ -1,0 +1,7 @@
+@model HojaFormato
+<div class="hoja" style="width:686pt"><table class="hf-gruesa" style="width:686pt;font:11pt Calibri,sans-serif"><colgroup><col style="width:52pt"/><col style="width:144pt"/><col style="width:119pt"/><col style="width:107pt"/><col style="width:87pt"/><col style="width:83pt"/><col style="width:94pt"/></colgroup><tbody>
+<partial name="~/Areas/TalentoHumano/Views/Formatos/Hojas/_CabezaTabla.cshtml" model='new CabezaHoja("RONDA DIARIA ","GBIO-FOR-05",1,4,1,1,"16.2pt")'/>
+<tr style="height:15pt;font-weight:700"><td colspan="7" class="i"><span class="hf-par">AREA:&nbsp;@Model.C("area")</span></td></tr>
+<tr style="height:34pt;font-weight:700"><td>FECHA</td><td>GESTION SOLICITADA</td><td>PARAMETRO A VERIFICAR</td><td>EVIDENCIA ENCONTRADA</td><td>RESPONSABLE DEL REPORTE</td><td>FIRMA</td><td>OBSERVACIONES</td></tr></tbody>
+@foreach(var f in Model.Filas("rondas",2)){<tbody data-fila="rondas" style="break-inside:avoid">@for(var i=0;i<5;i++){<tr style="height:36pt">@if(i==0){<td rowspan="5" style="font-size:8.5pt;padding:0;white-space:nowrap">@Model.Quitar()@Model.T("rondas",f,0,"date")</td><td rowspan="5">@Model.T("rondas",f,1)</td>}<td class="i" style="font-weight:700;font-size:9pt">@FormatosInstitucionalesTh.RondaDiaria[i]</td><td>@Model.T("rondas",f,2+i)</td>@if(i==0){<td rowspan="5">@Model.T("rondas",f,7,"persona")</td><td rowspan="5"></td><td rowspan="5">@Model.T("rondas",f,8)</td>}</tr>}</tbody>}
+@if(Model.Editar){<tbody><tr><td class="n i" colspan="7">@Model.Oculto("rondas")@Model.Agregar("rondas")</td></tr></tbody>}</table></div>

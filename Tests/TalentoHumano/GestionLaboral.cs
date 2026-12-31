@@ -1,3 +1,4 @@
+using Sigav.Services.TalentoHumano;
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Sigav.Areas.TalentoHumano.Models;
@@ -16,7 +17,13 @@ public partial class EscenarioTh
   var vacaciones=new Dictionary<string,string>{["EmpleadoId"]=EmpA.ToString(),["CausacionInicio"]=Date(Hoy.AddYears(-1)),["CausacionFin"]=Date(Hoy.AddDays(-1)),["Inicio"]=Date(Hoy.AddDays(30)),["Fin"]=Date(Hoy.AddDays(34)),["Reintegro"]=Date(Hoy.AddDays(35)),["DiasHabiles"]="5",["Observaciones"]=Prefix};
   await Post(Admin,"/TalentoHumano/Vacaciones/Registrar",vacaciones);
   var v=await Db.ThVacaciones.AsNoTracking().SingleAsync(v=>v.EmpleadoId==EmpA);
-  Check(v.Estado==EstadoNovedad.Pendiente,"Vacaciones registradas con período causado y reintegro");
+  Check(v.Estado==EstadoNovedad.Pendiente&&v.SabadoLaboral&&v.DiasHabiles==CalculoVacaciones.Dias(v.Inicio,v.Fin,true),"Vacaciones registradas con período causado y reintegro; los días los calcula SIGAV");
+  DateOnly F(int a,int m,int d)=>new(a,m,d);Check(CalculoVacaciones.Dias(F(2026,12,21),F(2027,1,8),true)==15&&CalculoVacaciones.Dias(F(2026,12,21),F(2027,1,8),false)==13&&CalculoVacaciones.Dias(F(2026,12,23),F(2027,1,12),true)==15&&CalculoVacaciones.Dias(F(2026,12,25),F(2026,12,25),true)==0,"Los días hábiles descuentan domingos y festivos, y los sábados solo si no son laborales");
+  var viernes=Hoy.AddDays(400);while(viernes.DayOfWeek!=DayOfWeek.Friday||Enumerable.Range(0,4).Any(i=>FestivosColombia.Nombre(viernes.AddDays(i))!=null))viernes=viernes.AddDays(1);
+  await Post(Admin,"/TalentoHumano/Vacaciones/Registrar",new(vacaciones){["Inicio"]=Date(viernes),["Fin"]=Date(viernes.AddDays(3)),["Reintegro"]=Date(viernes.AddDays(4)),["DiasHabiles"]="99",["SabadoLaboral"]="false"});
+  var sinSabado=await Db.ThVacaciones.AsNoTracking().SingleAsync(x=>x.EmpleadoId==EmpA&&x.Id!=v.Id);Check(sinSabado.DiasHabiles==2&&!sinSabado.SabadoLaboral,"Sin sábado laboral, de viernes a lunes son dos días aunque el formulario envíe otro valor");
+  var formulario=await Html(await Admin.GetAsync("/TalentoHumano/Vacaciones/Registrar"));Check(formulario.Contains("El sábado es laboral")&&formulario.Contains("data-vacaciones-dias")&&!formulario.Contains("name=\"DiasHabiles\""),"El formulario calcula los días y pregunta por el sábado");
+  await Db.ThVacaciones.Where(x=>x.Id==sinSabado.Id).ExecuteDeleteAsync();
   var overlap=await Html(await Post(Admin,"/TalentoHumano/Vacaciones/Registrar",vacaciones));
   Check(overlap.Contains("superponen")&&await Db.ThVacaciones.CountAsync(v=>v.EmpleadoId==EmpA)==1,"Vacaciones superpuestas rechazadas");
   Check((await Admin.GetAsync("/TalentoHumano/Vacaciones/Aviso/"+v.Id)).StatusCode==HttpStatusCode.NotFound,"No se imprime comunicación de vacaciones sin aprobación");
