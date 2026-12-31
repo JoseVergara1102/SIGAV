@@ -140,11 +140,20 @@ try
     Console.WriteLine("-- Retiro y nómina final");
     var retiro=await Prestacion("Retiro",new(2027,2,15),contratos[0],"Voluntario");
     Check(await Uno<int>($"SELECT COUNT(*) FROM dbo.NmPrestacionLinea l JOIN dbo.NmPrestacionEmpleado e ON e.Id=l.PrestacionEmpleadoId WHERE e.PrestacionId={retiro} AND l.Orden=1 AND l.Dias=15")==1,"El retiro liquida solo la prima posterior a la ya reconocida");
-    await AccionPrestacion(retiro,"Aprobar");Check(await Uno<int>($"SELECT COUNT(*) FROM dbo.NmContrato WHERE Id={contratos[0]} AND Fin='20270215' AND Activo=1")==1,"El retiro aprobado fija la fecha final del contrato");
+    async Task<bool> Cerrado(int id)=>await Uno<int>($"SELECT COUNT(*) FROM dbo.NmContrato WHERE Id={contratos[0]} AND Fin='20270215' AND Activo=0 AND RetiroId={id}")==1;async Task<bool> Abierto()=>await Uno<int>($"SELECT COUNT(*) FROM dbo.NmContrato WHERE Id={contratos[0]} AND Fin IS NULL AND Activo=1 AND RetiroId IS NULL")==1;
+    Check(await Cerrado(retiro),"Liquidar el contrato lo desactiva de inmediato en la fecha de retiro");
+    var lista=WebUtility.HtmlDecode(await cliente.GetStringAsync("/Nomina/Contratos?q="+tag+"0"));Check(lista.Contains("Revertir liquidación")&&!lista.Contains("Liquidar contrato"),"El listado ofrece revertir la liquidación del contrato");
+    Check(WebUtility.HtmlDecode(await cliente.GetStringAsync("/Nomina/Contratos/Liquidar/"+contratos[0])).Contains("name=\"retiroId\"")&&WebUtility.HtmlDecode(await cliente.GetStringAsync("/Nomina/Contratos/Resumen/"+contratos[0])).Contains("Revertir liquidación"),"La ventana y el resumen permiten revertirla");
+    var revertida=await Enviar("/Nomina/Contratos","/Nomina/Contratos/RevertirLiquidacion",new(){{"retiroId",retiro.ToString()},{"version",await Version("NmPrestacion",retiro)},{"motivo","Registro equivocado"},{"volver","/Nomina/Contratos?q="+tag+"0"}});
+    Check(revertida.Contains("Liquidación revertida")&&revertida.Contains("Liquidar contrato")&&await Abierto(),"Revertir desde Contratos lo deja activo y sin fecha final");
+    var saldosAntes=await Saldo(contratos[0],"Cesantias");retiro=await Prestacion("Retiro",new(2027,2,15),contratos[0],"Voluntario");await AccionPrestacion(retiro,"Aprobar");var pagoRetiro=await Pagar("Prestacion",retiro,"Todos");await AccionPrestacion(retiro,"Anular");
+    Check(await Abierto()&&await Saldo(contratos[0],"Cesantias")==saldosAntes&&await Uno<string>($"SELECT Estado FROM dbo.NmPago WHERE Id={pagoRetiro}")=="Anulado","Revertir una liquidación aprobada devuelve saldos y anula el pago preparado");
+    retiro=await Prestacion("Retiro",new(2027,2,15),contratos[0],"Voluntario");await AccionPrestacion(retiro,"Aprobar");pagoRetiro=await Pagar("Prestacion",retiro,"Todos");await AccionPago(pagoRetiro,"Pagar");await Rechaza(()=>AccionPrestacion(retiro,"Anular"),"Una liquidación pagada no se revierte");await AccionPago(pagoRetiro,"Anular");
+    Check(await Cerrado(retiro),"El retiro aprobado mantiene el contrato inactivo");
     var febrero=await Periodo(2);await Preparar(febrero);var final=await Calcular(febrero);await Liquidacion(final,"Revisar");await Liquidacion(final,"Aprobar");
     Check(await Linea(final,contratos[0],"DV01")==salarios[0]/2&&await Linea(final,contratos[0],"PR-PRIMA")==0&&await Linea(final,contratos[1],"PR-PRIMA")>0,"La nómina final paga quince días y no provisiona de nuevo lo liquidado");
     foreach(var s in new[]{"Prima","Cesantias","InteresesCesantias","VacacionesDias"})Check(await Saldo(contratos[0],s)==0,"El contrato retirado queda sin saldo: "+s);
-    Check(await Uno<int>($"SELECT CONVERT(int,Activo) FROM dbo.NmContrato WHERE Id={contratos[0]}")==0,"El último periodo cierra el contrato");await Rechaza(()=>AccionPrestacion(retiro,"Anular"),"El retiro no se anula mientras la nómina final dependa de él");
+    Check(await Uno<int>($"SELECT CONVERT(int,Activo) FROM dbo.NmContrato WHERE Id={contratos[0]}")==0,"El contrato sigue inactivo después de la nómina final");await Rechaza(()=>AccionPrestacion(retiro,"Anular"),"El retiro no se anula mientras la nómina final dependa de él");
     await Proceso("usp_Nm_GenerarAsiento",P("@LiquidacionId",SqlDbType.Int,final),P("@Version",SqlDbType.Binary,Convert.FromBase64String(await Version("NmLiquidacion",final)),8));
 
     Console.WriteLine("-- Aportes, comparativos y pantallas");

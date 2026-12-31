@@ -108,6 +108,8 @@ public class NmContrato : IRegistroNm
     [StringLength(40), Display(Name="Cuenta bancaria")] public string? Cuenta { get; set; }
     [StringLength(1000)] public string? Observaciones { get; set; }
     public bool Activo { get; set; } = true;
+    /// <summary>Liquidación definitiva que cerró el contrato. La escriben solo los procedimientos.</summary>
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public int? RetiroId { get; set; }
     [Timestamp] public byte[] Version { get; set; } = [];
 }
 

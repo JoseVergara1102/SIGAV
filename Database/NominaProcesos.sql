@@ -4,6 +4,8 @@ IF DB_NAME()<>N'SigavSeguridad' COLLATE Latin1_General_CI_AS THROW 51000,N'Insta
 IF OBJECT_ID(N'dbo.NmEmpresa',N'U') IS NULL THROW 51000,N'Prepara primero la base de Nómina.',1;
 IF OBJECT_ID(N'dbo.NmTrazaProceso',N'U') IS NULL
 CREATE TABLE dbo.NmTrazaProceso(Id bigint IDENTITY PRIMARY KEY,Fecha datetimeoffset NOT NULL,UsuarioId int NOT NULL,Entidad nvarchar(80) NOT NULL,RegistroId int NOT NULL,Operacion nvarchar(30) NOT NULL,Antes nvarchar(max) NULL,Despues nvarchar(max) NULL,Motivo nvarchar(1000) NULL);
+-- Liquidación definitiva que cerró el contrato. La nómina lo sigue incluyendo hasta su fecha final para pagar los últimos días.
+IF COL_LENGTH(N'dbo.NmContrato',N'RetiroId') IS NULL ALTER TABLE dbo.NmContrato ADD RetiroId int NULL;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_Nm_ExigirAcceso @UsuarioId int,@Modulo nvarchar(80),@Accion nvarchar(20)=N'Consultar'
 AS
@@ -159,6 +161,8 @@ BEGIN
   DECLARE @Numero nvarchar(4000)=UPPER(LTRIM(RTRIM(JSON_VALUE(@Datos,'$.Numero')))),@Salario decimal(18,4)=TRY_CONVERT(decimal(18,4),JSON_VALUE(@Datos,'$.Salario')),@Horas decimal(18,4)=TRY_CONVERT(decimal(18,4),JSON_VALUE(@Datos,'$.HorasMes'));
   IF ISNULL(@Numero,N'')=N'' OR ISNULL(@Salario,0)<=0 OR ISNULL(@Horas,0)<=0 OR @Horas>744 OR JSON_VALUE(@Datos,'$.TipoSalario') NOT IN(N'Ordinario',N'Integral') THROW 51003,N'Completa número, salario, horas y tipo de salario válidos.',1;
   IF NOT EXISTS(SELECT 1 FROM dbo.NmEmpleado WHERE Id=@Empleado AND Activo=1) THROW 51003,N'Selecciona un empleado activo.',1;
+  SET @Datos=JSON_MODIFY(@Datos,'$.RetiroId',NULL);-- Solo la liquidación definitiva marca o libera el contrato.
+  IF EXISTS(SELECT 1 FROM dbo.NmContrato WHERE Id=@Id AND RetiroId IS NOT NULL) THROW 51007,N'El contrato está liquidado. Para modificarlo o activarlo, revierte primero su liquidación.',1;
   IF @Id<>0 AND (EXISTS(SELECT 1 FROM dbo.NmNovedad WHERE ContratoId=@Id) OR EXISTS(SELECT 1 FROM dbo.NmLiquidacionEmpleado WHERE ContratoId=@Id)) THROW 51007,N'El contrato ya tiene novedades o resultados. Se conservan sus condiciones históricas.',1;
   IF EXISTS(SELECT 1 FROM dbo.NmContrato WHERE Id<>@Id AND EmpresaId=@Empresa AND Numero=@Numero) THROW 51006,N'Ya existe ese número de contrato en la empresa.',1;
   IF @Activo=1 AND EXISTS(SELECT 1 FROM dbo.NmContrato WITH(UPDLOCK,HOLDLOCK) WHERE Id<>@Id AND Activo=1 AND EmpresaId=@Empresa AND EmpleadoId=@Empleado AND (Fin IS NULL OR Fin>=@Inicio) AND (@Fin IS NULL OR Inicio<=@Fin)) THROW 51008,N'El empleado ya tiene un contrato activo con fechas cruzadas.',1;
@@ -186,7 +190,7 @@ BEGIN
  BEGIN
   IF @Id<>0 AND EXISTS(SELECT 1 FROM dbo.NmCuotaPeriodo WHERE NovedadId=@Id) THROW 51007,N'La novedad pertenece a una cuota. Cancela la cuota desde Obligaciones antes de corregirla.',1;
   DECLARE @Periodo int=TRY_CONVERT(int,JSON_VALUE(@Datos,'$.PeriodoId')),@Contrato int=TRY_CONVERT(int,JSON_VALUE(@Datos,'$.ContratoId')),@Concepto int=TRY_CONVERT(int,JSON_VALUE(@Datos,'$.ConceptoId')),@Fecha date=TRY_CONVERT(date,JSON_VALUE(@Datos,'$.Fecha'),23),@Referencia nvarchar(4000)=LTRIM(RTRIM(JSON_VALUE(@Datos,'$.Referencia')));
-  IF NOT EXISTS(SELECT 1 FROM dbo.NmPeriodo p WITH(UPDLOCK,HOLDLOCK) JOIN dbo.NmContrato c ON c.Id=@Contrato AND c.Activo=1 AND c.EmpresaId=p.EmpresaId AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0) AND c.Periodicidad=p.Periodicidad JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE p.Id=@Periodo AND p.Estado=N'Abierto' AND @Fecha BETWEEN p.Inicio AND p.Fin AND @Fecha>=c.Inicio AND (c.Fin IS NULL OR @Fecha<=c.Fin)) THROW 51009,N'El periodo debe estar abierto y coincidir con la empresa, grupo, periodicidad y vigencia del contrato.',1;
+  IF NOT EXISTS(SELECT 1 FROM dbo.NmPeriodo p WITH(UPDLOCK,HOLDLOCK) JOIN dbo.NmContrato c ON c.Id=@Contrato AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND c.EmpresaId=p.EmpresaId AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0) AND c.Periodicidad=p.Periodicidad JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE p.Id=@Periodo AND p.Estado=N'Abierto' AND @Fecha BETWEEN p.Inicio AND p.Fin AND @Fecha>=c.Inicio AND (c.Fin IS NULL OR @Fecha<=c.Fin)) THROW 51009,N'El periodo debe estar abierto y coincidir con la empresa, grupo, periodicidad y vigencia del contrato.',1;
   IF @Id<>0 AND TRY_CONVERT(int,JSON_VALUE(@Antes,'$.PeriodoId'))<>@Periodo THROW 51003,N'No puede trasladarse una novedad a otro periodo.',1;
   IF NOT EXISTS(SELECT 1 FROM dbo.NmConcepto WHERE Id=@Concepto AND Activo=1) OR ISNULL(TRY_CONVERT(decimal(18,4),JSON_VALUE(@Datos,'$.Cantidad')),0)<=0 OR ISNULL(TRY_CONVERT(decimal(18,4),JSON_VALUE(@Datos,'$.Valor')),0)<=0 OR ISNULL(@Referencia,N'')=N'' THROW 51003,N'Completa concepto activo, cantidad, valor y referencia válidos.',1;
   IF EXISTS(SELECT 1 FROM dbo.NmNovedad WHERE Id<>@Id AND PeriodoId=@Periodo AND ContratoId=@Contrato AND ConceptoId=@Concepto AND Referencia=@Referencia) THROW 51006,N'La referencia ya fue registrada para ese contrato, concepto y periodo.',1;
@@ -239,7 +243,7 @@ BEGIN
   IF NOT EXISTS(SELECT 1 FROM dbo.vw_Nm_Empresa WHERE Id=@Empresa AND Activa=1) THROW 51003,N'La empresa debe estar activa.',1;
   IF YEAR(@Inicio)<>YEAR(@Fin) OR NOT EXISTS(SELECT 1 FROM dbo.NmParametroAnual WHERE Anio=YEAR(@Inicio)) THROW 51003,N'Registra parámetros de la vigencia y un periodo dentro de un mismo año.',1;
   IF NOT EXISTS(SELECT 1 FROM dbo.NmConcepto WHERE Activo=1) THROW 51003,N'Registra al menos un concepto activo.',1;
-  IF NOT EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE c.EmpresaId=@Empresa AND c.Activo=1 AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Periodicidad=@Periodicidad AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio)) THROW 51003,N'No hay contratos vigentes de la empresa, grupo y periodicidad.',1;
+  IF NOT EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE c.EmpresaId=@Empresa AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Periodicidad=@Periodicidad AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio)) THROW 51003,N'No hay contratos vigentes de la empresa, grupo y periodicidad.',1;
   SET @Estado=N'Abierto';
  END
  ELSE IF @Accion=N'bloquear' AND @Estado=N'Abierto' SET @Estado=N'Bloqueado';

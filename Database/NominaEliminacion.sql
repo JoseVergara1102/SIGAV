@@ -107,6 +107,7 @@ BEGIN
   IF EXISTS(SELECT 1 FROM dbo.NmDocumentoAsiento WHERE Origen=STUFF(@Entidad,1,2,N'') AND OrigenId=@Id) THROW 51007,N'El documento tuvo efectos contables y se conserva anulado en el historial.',1;
   IF @Entidad=N'NmPrestacion'
   BEGIN
+   EXEC dbo.usp_Nm_RestaurarContrato @UsuarioId,@Id,N'Eliminación de la liquidación del contrato';
    SET @Antes=JSON_MODIFY(@Antes,'$.Empleados',JSON_QUERY((SELECT e.*,JSON_QUERY((SELECT l.* FROM dbo.NmPrestacionLinea l WHERE l.PrestacionEmpleadoId=e.Id FOR JSON PATH)) Lineas FROM dbo.NmPrestacionEmpleado e WHERE e.PrestacionId=@Id FOR JSON PATH)));
    DELETE l FROM dbo.NmPrestacionLinea l JOIN dbo.NmPrestacionEmpleado e ON e.Id=l.PrestacionEmpleadoId WHERE e.PrestacionId=@Id;DELETE dbo.NmPrestacionEmpleado WHERE PrestacionId=@Id;
   END

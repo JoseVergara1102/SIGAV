@@ -59,6 +59,7 @@ AS
 BEGIN
  SET NOCOUNT ON;SET XACT_ABORT ON;
  IF NOT EXISTS(SELECT 1 FROM dbo.NmContrato WHERE Id=@Id AND Version=@Version_Original) BEGIN SELECT CAST(NULL AS binary(8)) Version WHERE 1=0;RETURN;END;
+ IF EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion p ON p.Id=pe.PrestacionId WHERE pe.ContratoId=@Id AND p.Tipo=N'Retiro' AND p.Estado<>N'Anulada') THROW 51140,N'El contrato está liquidado. Para modificarlo o activarlo, revierte primero su liquidación en Nómina.',1;
  IF EXISTS(SELECT 1 FROM dbo.NmNovedad WHERE ContratoId=@Id) OR EXISTS(SELECT 1 FROM dbo.NmLiquidacionEmpleado WHERE ContratoId=@Id)
  THROW 51140,N'El contrato tiene movimientos de Nómina y conserva sus condiciones históricas.',1;
  IF @Estado NOT IN(N'Activo',N'Finalizado',N'Anulado') OR @Inicio IS NULL OR @Fin<@Inicio THROW 51140,N'Estado o fechas contractuales inválidas.',1;

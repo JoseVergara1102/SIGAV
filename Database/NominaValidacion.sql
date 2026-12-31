@@ -107,7 +107,7 @@ BEGIN
  -- Allá las vacaciones se pagan completas al salir: los días que pasan de la quincena corresponden a la siguiente.
  SELECT r.Inicio,r.ContratoId,SUM(r.Cantidad)-15 Dias INTO #Exceso FROM #R r JOIN dbo.NmConcepto q ON q.Id=r.ConceptoId AND q.Codigo IN(N'DV01',N'DV20',N'DV21',N'DV25',N'DV50',N'DV51',N'DV52',N'DV53',N'DV54',N'DV55',N'DV59',N'DV71',N'DV72') GROUP BY r.Inicio,r.ContratoId HAVING SUM(r.Cantidad)>15;
  SELECT r.Id,r.ContratoId,r.ConceptoId,q.Codigo,z.Cantidad,CASE WHEN z.Cantidad=r.Cantidad THEN r.Total ELSE ROUND(r.Total*z.Cantidad/r.Cantidad,2) END Total,v.Ini,v.Fin
- INTO #Origen FROM #R r JOIN dbo.NmConcepto q ON q.Id=r.ConceptoId JOIN dbo.NmContrato c ON c.Id=r.ContratoId AND c.EmpresaId=@Empresa AND c.Activo=1 AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio) JOIN dbo.NmEmpleado p ON p.Id=c.EmpleadoId AND p.Activo=1
+ INTO #Origen FROM #R r JOIN dbo.NmConcepto q ON q.Id=r.ConceptoId JOIN dbo.NmContrato c ON c.Id=r.ContratoId AND c.EmpresaId=@Empresa AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio) JOIN dbo.NmEmpleado p ON p.Id=c.EmpleadoId AND p.Activo=1
  LEFT JOIN #Exceso x ON x.Inicio=r.Inicio AND x.ContratoId=r.ContratoId AND q.Codigo=N'DV25' AND x.Dias<r.Cantidad
  CROSS APPLY(SELECT CASE WHEN r.Inicio=@Inicio THEN r.Cantidad-ISNULL(x.Dias,0) ELSE x.Dias END Cantidad)z
  CROSS APPLY(SELECT CASE WHEN c.Inicio>@Inicio THEN c.Inicio ELSE @Inicio END Ini,CASE WHEN c.Fin<@Fin THEN c.Fin ELSE @Fin END Fin)v

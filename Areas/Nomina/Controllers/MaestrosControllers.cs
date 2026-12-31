@@ -120,14 +120,15 @@ public class ContratosController(SigavNominaContext db,NominaService s,ILogger<C
         var hoy=DateOnly.FromDateTime(DateTime.Today);
         var salario=await Db.Database.SqlQuery<decimal?>($"SELECT TOP(1) Salario Value FROM dbo.NmSalarioVigencia WHERE ContratoId={id} AND Desde<={hoy} ORDER BY Desde DESC").FirstOrDefaultAsync()??c.Salario;
         var acciones=new List<AccionFicha>();
-        if(await nav.PuedeAsync("nom.contratos",Sigav.Models.Navegacion.AccionPermiso.Editar))acciones.Add(new("Editar contrato",Url.Action(nameof(Editar),new{id})!,true));
+        if(c.RetiroId==null&&await nav.PuedeAsync("nom.contratos",Sigav.Models.Navegacion.AccionPermiso.Editar))acciones.Add(new("Editar contrato",Url.Action(nameof(Editar),new{id})!,true));
         acciones.Add(new("Conceptos del contrato",Url.Action(nameof(Conceptos),new{id})!));
         if(c.Activo&&await nav.PuedeAsync("nom.contratos",Sigav.Models.Navegacion.AccionPermiso.Editar))acciones.Add(new("Actualizar contrato",Url.Action(nameof(Actualizar),new{id})!,Ventana:true));
         if(c.Activo&&await nav.PuedeAsync("nom.liquidaciones",Sigav.Models.Navegacion.AccionPermiso.Crear))acciones.Add(new("Simular pago del mes",Url.Action(nameof(Simular),new{id})!,Ventana:true));
         if(c.Activo&&await nav.PuedeAsync("nom.retiro"))acciones.Add(new("Liquidar contrato",Url.Action(nameof(Liquidar),new{id})!,Ventana:true));
+        if(c.RetiroId!=null&&await nav.PuedeAsync("nom.retiro"))acciones.Add(new("Revertir liquidación",Url.Action(nameof(Liquidar),new{id})!,Ventana:true));
         var conceptos=(await sql.Ejecutar("usp_Nm_ConceptosContrato",NominaSp.P("@ContratoId",System.Data.SqlDbType.Int,id))).Tables[1].Rows.Cast<System.Data.DataRow>().Where(r=>(bool)r["Activo"]).Select(r=>((string)r["Nombre"],(string?)(r["Valor"] is decimal v?FichaRapida.Cop(v)+((string)r["Naturaleza"]=="Deduccion"?" de descuento":""):(string)r["Detalle"]))).ToArray();
         var vencido=c.Activo&&c.Fin<hoy;
-        return PartialView("_FichaRapida",new FichaRapida("Contrato "+c.Numero,c.Empleado.NombreCompleto+" · "+c.Empleado.TipoIdentificacion+" "+c.Empleado.Identificacion,vencido?"Activo con fecha vencida":c.Activo?"Activo":"Inactivo",c.Activo&&!vencido,[
+        return PartialView("_FichaRapida",new FichaRapida("Contrato "+c.Numero,c.Empleado.NombreCompleto+" · "+c.Empleado.TipoIdentificacion+" "+c.Empleado.Identificacion,vencido?"Activo con fecha vencida":c.Activo?"Activo":c.RetiroId!=null?"Inactivo · liquidado":"Inactivo",c.Activo&&!vencido,[
             new("Vinculación",("Empresa",c.Empresa.Nombre),("Tipo de contrato",c.TipoContrato.Nombre),("Tipo de vinculación",c.Vinculacion?.Nombre),("Fecha de inicio",FichaRapida.Dia(c.Inicio)),("Fecha de terminación",FichaRapida.Dia(c.Fin)??"Sin fecha final"),("Municipio de trabajo",c.Municipio?.NombreCompleto)),
             new("Cargo y ubicación",("Cargo",c.Cargo.Nombre),("Centro de costo",c.CentroCosto.Nombre),("Centro de trabajo",c.CentroTrabajo?.Nombre),("Unidad funcional",c.Unidad?.Nombre)),
             new("Salario y jornada",("Salario vigente",FichaRapida.Cop(salario)),("Tipo de salario",c.TipoSalario),("Periodicidad",c.Periodicidad),("Horas por mes",c.HorasMes.ToString("0.##")),("Grupo de nómina",c.Grupo?.Nombre)),
@@ -195,18 +196,33 @@ public class ContratosController(SigavNominaContext db,NominaService s,ILogger<C
         }
         catch(ReglaNominaException ex){return PartialView("_SimularPago",new SimulacionPagoVista(datos,texto,Error:ex.Message,SinExtras:sinExtras));}
     }
-    /// <summary>Calcula la liquidación definitiva sin registrarla. Se registra desde Prestaciones y retiros.</summary>
+    /// <summary>Calcula la liquidación definitiva sin registrarla. Si el contrato ya está liquidado, muestra su liquidación y la opción de revertirla.</summary>
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
-    public async Task<IActionResult> Liquidar(int id,RetiroRapidoEntrada x,[FromServices]NominaSp sql)
+    public async Task<IActionResult> Liquidar(int id,RetiroRapidoEntrada x,string? volver,[FromServices]NominaSp sql)
     {
+        ViewData["Volver"]=Url.IsLocalUrl(volver)?volver:null;
         System.Data.DataSet datos;try{datos=await sql.Ejecutar("usp_Nm_ConsultarContratoFechas",NominaSp.P("@ContratoId",System.Data.SqlDbType.Int,id));}catch(ReglaNominaException){return NotFound();}
         if(!ModelState.IsValid)return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Error:"Revisa las fechas y los valores.",Retiro:x));
         var hoy=DateOnly.FromDateTime(DateTime.Today);var c=datos.Tables[0].Rows[0];var fin=c["Fin"] is DateTime f?DateOnly.FromDateTime(f):(DateOnly?)null;
         // Un contrato vencido se propone a su fecha final.
+        if(c["RetiroId"] is int)return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Retiro:x));
         x.Fecha??=fin<hoy?fin:hoy;x.Causa??=fin.HasValue&&fin<=hoy?"Vencimiento":"Voluntario";
         if(!(bool)c["Activo"])return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Error:"El contrato está inactivo: ya no se puede liquidar.",Retiro:x));
         try{return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Retiro:x,Calculo:await sql.Ejecutar("usp_Nm_SimularRetiro",NominaSp.P("@ContratoId",System.Data.SqlDbType.Int,id),Fecha("@Retiro",x.Fecha),NominaSp.P("@Causa",System.Data.SqlDbType.NVarChar,x.Causa,30),NominaSp.P("@Variable",System.Data.SqlDbType.Decimal,x.SinExtras?0m:x.Variable),NominaSp.P("@DiasVacaciones",System.Data.SqlDbType.Decimal,x.DiasVacaciones),Fecha("@DesdePrima",x.DesdePrima),Fecha("@DesdeCesantias",x.DesdeCesantias))));}
         catch(ReglaNominaException ex){return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Error:ex.Message,Retiro:x));}
+    }
+    /// <summary>Deshace la liquidación definitiva: el contrato vuelve a quedar activo, con la fecha final que tenía.</summary>
+    [HttpPost,Permiso(Sigav.Models.Navegacion.AccionPermiso.Aprobar)]
+    public async Task<IActionResult> RevertirLiquidacion(int retiroId,byte[] version,string motivo,string? volver,[FromServices]NominaSp sql)
+    {
+        if(!ModelState.IsValid)TempData["Error"]="Escribe el motivo de la reversión. No se hizo ningún cambio.";
+        else try
+        {
+            await sql.Ejecutar("usp_Nm_AccionPrestacion",NominaSp.P("@Id",System.Data.SqlDbType.Int,retiroId),NominaSp.P("@Version",System.Data.SqlDbType.Binary,version,8),NominaSp.P("@Accion",System.Data.SqlDbType.NVarChar,"Anular",20),NominaSp.P("@Motivo",System.Data.SqlDbType.NVarChar,motivo,1000));
+            TempData["Mensaje"]="Liquidación revertida. El contrato quedó activo y con las condiciones que tenía antes de liquidarlo.";
+        }
+        catch(ReglaNominaException ex){TempData["Error"]=ex.Message;}
+        return Url.IsLocalUrl(volver)?LocalRedirect(volver!):RedirectToAction(nameof(Index));
     }
     static Microsoft.Data.SqlClient.SqlParameter Fecha(string nombre,DateOnly? valor)=>NominaSp.P(nombre,System.Data.SqlDbType.Date,valor?.ToDateTime(TimeOnly.MinValue));
     async Task<IActionResult> Ventana(string vista,int id,NominaSp sql,string? mensaje=null,string? error=null,int? editar=null)
@@ -224,7 +240,7 @@ public class ContratosController(SigavNominaContext db,NominaService s,ILogger<C
     protected override string Titulo=>"Contratos";protected override string Descripcion=>"Relaciona empleado, empresa, salario, afiliaciones y datos de pago. Los contratos con novedades conservan su información histórica.";
     protected override string[] Columnas=>["Colaborador","Cargo","Vigencia","Salario","Estado"];
     protected override IQueryable<NmContrato> Consulta(string? q,string? tipo)=>Db.Contratos.AsNoTracking().Include(x=>x.Empresa).Include(x=>x.Empleado).Include(x=>x.Cargo).Include(x=>x.CentroCosto).Where(x=>q==null||x.Numero.Contains(q)||x.Empleado.Nombres.Contains(q)||x.Empleado.Apellidos.Contains(q)||x.Empleado.Identificacion.Contains(q));
-    protected override FilaNm Fila(NmContrato x)=>new(x.Id,[x.Numero,x.Empleado.NombreCompleto,x.Cargo.Nombre,x.CentroCosto.Nombre,x.Inicio.ToString("dd/MM/yyyy"),x.Fin?.ToString("dd/MM/yyyy")??"",x.Salario.ToString("N0"),!x.Activo?"Inactivo":x.Fin<DateOnly.FromDateTime(DateTime.Today)?"Vencido":"Activo",VariasEmpresas?x.Empresa.Nombre:""],x.Version);
+    protected override FilaNm Fila(NmContrato x)=>new(x.Id,[x.Numero,x.Empleado.NombreCompleto,x.Cargo.Nombre,x.CentroCosto.Nombre,x.Inicio.ToString("dd/MM/yyyy"),x.Fin?.ToString("dd/MM/yyyy")??"",x.Salario.ToString("N0"),!x.Activo?"Inactivo":x.Fin<DateOnly.FromDateTime(DateTime.Today)?"Vencido":"Activo",VariasEmpresas?x.Empresa.Nombre:""],x.Version,x.RetiroId!=null?"Liquidado":null);
     private bool? variasEmpresas;private bool VariasEmpresas=>variasEmpresas??=Db.Contratos.Select(c=>c.EmpresaId).Distinct().Count()>1;
     protected override async Task<List<CampoNm>> Campos(NmContrato x)=>[
         await Empresas(),new("EmpleadoId","Empleado","select",(await Db.Empleados.AsNoTracking().OrderBy(e=>e.Apellidos).ToListAsync()).Select(e=>new OpcionNm(e.Id.ToString(),e.Identificacion+" · "+e.NombreCompleto+(e.Activo?"":" (inactivo)"))).ToList()),

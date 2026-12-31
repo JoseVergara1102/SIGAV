@@ -51,7 +51,7 @@ BEGIN
  BEGIN TRY
  BEGIN TRAN;EXEC dbo.usp_Nm_Bloqueo;
  IF @DiasSalario IS NULL OR @DiasSalario NOT BETWEEN 0 AND 31 OR @IBC IS NULL OR @IBC<0 OR @BasePrestaciones IS NULL OR @BasePrestaciones<0 OR ISNULL(LTRIM(RTRIM(@Fuente)),N'')=N'' THROW 51003,N'Completa días, bases y fuente de revisión válidos.',1;
- IF NOT EXISTS(SELECT 1 FROM dbo.NmPeriodo p JOIN dbo.NmContrato c ON c.Id=@ContratoId AND c.EmpresaId=p.EmpresaId AND c.Activo=1 AND c.Periodicidad=p.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0) JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE p.Id=@PeriodoId AND p.Estado=N'Abierto' AND c.Inicio<=p.Fin AND (c.Fin IS NULL OR c.Fin>=p.Inicio)) THROW 51009,N'La base requiere un periodo abierto y un contrato vigente del mismo grupo, empresa y periodicidad.',1;
+ IF NOT EXISTS(SELECT 1 FROM dbo.NmPeriodo p JOIN dbo.NmContrato c ON c.Id=@ContratoId AND c.EmpresaId=p.EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Periodicidad=p.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0) JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE p.Id=@PeriodoId AND p.Estado=N'Abierto' AND c.Inicio<=p.Fin AND (c.Fin IS NULL OR c.Fin>=p.Inicio)) THROW 51009,N'La base requiere un periodo abierto y un contrato vigente del mismo grupo, empresa y periodicidad.',1;
  DECLARE @Antes nvarchar(max),@Despues nvarchar(max);
  IF @Id<>0
  BEGIN
@@ -108,7 +108,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM dbo.NmLiquidacion WHERE PeriodoId=@PeriodoId AND Estado IN(N'Revisada',N'Aprobada',N'Cerrada')) THROW 51007,N'Hay una liquidación revisada, aprobada o cerrada. Debe revertirse antes de recalcular.',1;
  IF NOT EXISTS(SELECT 1 FROM dbo.vw_Nm_Empresa WHERE Id=@Empresa AND Activa=1) THROW 51003,N'La empresa está inactiva.',1;
  IF NOT EXISTS(SELECT 1 FROM dbo.NmParametroAnual WHERE Anio=YEAR(@Inicio)) THROW 51003,N'Faltan los parámetros de la vigencia.',1;
- SELECT c.Id INTO #Contratos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE c.EmpresaId=@Empresa AND c.Activo=1 AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio) AND (@Solo IS NULL OR c.EmpleadoId=@Solo);
+ SELECT c.Id INTO #Contratos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE c.EmpresaId=@Empresa AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio) AND (@Solo IS NULL OR c.EmpleadoId=@Solo);
  IF NOT EXISTS(SELECT 1 FROM #Contratos) THROW 51003,N'No hay contratos elegibles para calcular.',1;
  IF EXISTS(SELECT 1 FROM dbo.NmLiquidacion l JOIN dbo.NmPeriodo q ON q.Id=l.PeriodoId JOIN dbo.NmLiquidacionEmpleado le ON le.LiquidacionId=l.Id JOIN #Contratos x ON x.Id=le.ContratoId WHERE q.Id<>@PeriodoId AND q.EmpresaId=@Empresa AND YEAR(q.Inicio)=YEAR(@Inicio) AND MONTH(q.Inicio)=MONTH(@Inicio) AND l.EsPrueba<>@EsPrueba AND l.Estado NOT IN(N'Reversada',N'Sustituida')) THROW 51020,N'El mes tiene un resultado anterior que no se puede combinar con este. Reversa primero ese resultado.',1;
  IF EXISTS(SELECT 1 FROM #Contratos c WHERE NOT EXISTS(SELECT 1 FROM dbo.NmBasePeriodo WHERE PeriodoId=@PeriodoId AND ContratoId=c.Id)) THROW 51003,N'Cada contrato requiere días y bases explícitos con fuente de revisión.',1;
@@ -189,8 +189,8 @@ BEGIN
  SELECT e.Id,r.ConceptoId,r.Id,r.Codigo,r.Nombre,r.Naturaleza,r.MetodoRegla,b.Base,1,r.Factor,r.Divisor,ROUND(b.Base*r.Factor/100/r.Divisor,0),(SELECT r.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER)
  FROM dbo.NmLiquidacionEmpleado e CROSS JOIN #Reglas r CROSS APPLY(SELECT CASE r.Metodo WHEN N'PorcentajeIBC' THEN e.IBC WHEN N'PorcentajePrestaciones' THEN e.BasePrestaciones ELSE ISNULL((SELECT SUM(l.Valor) FROM dbo.NmLiquidacionLinea l WHERE l.LiquidacionEmpleadoId=e.Id AND l.Naturaleza=N'Devengo'),0) END Base)b
  WHERE e.LiquidacionId=@Id AND r.Metodo IN(N'PorcentajeDevengado',N'PorcentajeIBC',N'PorcentajePrestaciones');
- -- La liquidación definitiva aprobada ya reconoció las prestaciones: la nómina final no vuelve a provisionarlas.
- IF @EsPrueba=0 DELETE d FROM dbo.NmLiquidacionLinea d JOIN dbo.NmLiquidacionEmpleado e ON e.Id=d.LiquidacionEmpleadoId WHERE e.LiquidacionId=@Id AND d.Codigo IN(N'PR-PRIMA',N'PR-CESANTIAS',N'PR-INTCES',N'PR-VACACIONES') AND EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion p ON p.Id=pe.PrestacionId WHERE pe.ContratoId=e.ContratoId AND p.Tipo=N'Retiro' AND p.EsPrueba=0 AND p.Estado=N'Aprobada');
+ -- La liquidación definitiva del contrato ya reconoció las prestaciones: la nómina final no vuelve a provisionarlas.
+ IF @EsPrueba=0 DELETE d FROM dbo.NmLiquidacionLinea d JOIN dbo.NmLiquidacionEmpleado e ON e.Id=d.LiquidacionEmpleadoId WHERE e.LiquidacionId=@Id AND d.Codigo IN(N'PR-PRIMA',N'PR-CESANTIAS',N'PR-INTCES',N'PR-VACACIONES') AND EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion p ON p.Id=pe.PrestacionId WHERE pe.ContratoId=e.ContratoId AND p.Tipo=N'Retiro' AND p.EsPrueba=0 AND (p.Estado=N'Aprobada' OR EXISTS(SELECT 1 FROM dbo.NmContrato k WHERE k.Id=pe.ContratoId AND k.RetiroId=p.Id)));
  -- Parámetro anual «Se descuenta en ambos periodos»: en N, quien sigue trabajando en el mes recibe este periodo pleno y sus descuentos pasan al último.
  UPDATE e SET Diferida=1 FROM dbo.NmLiquidacionEmpleado e JOIN dbo.NmContrato c ON c.Id=e.ContratoId WHERE e.LiquidacionId=@Id AND @Fin<DATEADD(day,-1,EOMONTH(@Fin)) AND (c.Fin IS NULL OR c.Fin>@Fin) AND EXISTS(SELECT 1 FROM dbo.NmParametroAnual WHERE Anio=@Anio AND DescuentaAmbosPeriodos=N'N');
  UPDATE d SET Diferido=d.Valor,Valor=0 FROM dbo.NmLiquidacionLinea d JOIN dbo.NmLiquidacionEmpleado e ON e.Id=d.LiquidacionEmpleadoId WHERE e.LiquidacionId=@Id AND e.Diferida=1 AND d.Naturaleza=N'Deduccion' AND d.Valor<>0;
@@ -256,7 +256,7 @@ BEGIN
  SELECT Id,Nombre FROM dbo.vw_Nm_Empresa WHERE Activa=1 ORDER BY Nombre;
  SELECT Id,Codigo,Nombre,Naturaleza FROM dbo.NmConcepto WHERE Activo=1 ORDER BY Codigo;
  SELECT Id,Codigo,Estado,Version FROM dbo.NmPeriodo ORDER BY Inicio DESC,Id DESC;
- SELECT c.Id,c.Numero,e.Nombres+N' '+e.Apellidos Empleado FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.Activo=1 AND e.Activo=1 ORDER BY c.Numero;
+ SELECT c.Id,c.Numero,e.Nombres+N' '+e.Apellidos Empleado FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE (c.Activo=1 OR (c.RetiroId IS NOT NULL AND c.Fin>=DATEADD(month,-3,GETDATE()))) AND e.Activo=1 ORDER BY c.Numero;
 END;
 GO
 -- La captura no puede reabrirse mientras exista un resultado interno no revertido.

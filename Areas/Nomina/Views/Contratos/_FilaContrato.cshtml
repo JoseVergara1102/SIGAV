@@ -1,17 +1,18 @@
 @model (Sigav.Areas.Nomina.Models.FilaNm Fila,bool Editar,bool Simular,bool Retirar,string Volver)
 @using Sigav.Areas.Nomina.Models
 @* Valores: número, colaborador, cargo, centro de costo, inicio, fin, salario, estado, empresa (solo si hay varias). *@
-@{var f=Model.Fila;var v=f.Valores;var activo=v[7]!="Inactivo";
+@{var f=Model.Fila;var v=f.Valores;var activo=v[7]!="Inactivo";var liquidado=f.Estado=="Liquidado";
 var iconos=new List<(string Icono,string Texto,string Url,bool Ventana)>();
-if(activo&&Model.Simular)iconos.Add(("calculator","Simular pago",Url.Action("Simular",new{id=f.Id})!,true));
-iconos.Add(("list-tree","Conceptos del contrato",Url.Action("Conceptos",new{id=f.Id})!,false));
-if(activo&&Model.Editar)iconos.Add(("calendar-days","Actualizar contrato",Url.Action("Actualizar",new{id=f.Id})!,true));
-if(activo&&Model.Retirar)iconos.Add(("file-text","Liquidar contrato",Url.Action("Liquidar",new{id=f.Id})!,true));}
-<tr><td><button type="button" class="ficha-enlace nm-contrato-persona" data-ficha="@Url.Action("Resumen",new{id=f.Id})" aria-haspopup="dialog" title="Ver información del contrato">@v[1]</button><small class="nm-cell-subtitle">Contrato @v[0]@(v[8]==""?"":" · "+v[8])</small></td>
+if(activo&&Model.Simular)iconos.Add(("calculator","Simular pago",Url.Action("Simular","Contratos",new{area="Nomina",id=f.Id})!,true));
+iconos.Add(("list-tree","Conceptos del contrato",Url.Action("Conceptos","Contratos",new{area="Nomina",id=f.Id})!,false));
+if(activo&&Model.Editar)iconos.Add(("calendar-days","Actualizar contrato",Url.Action("Actualizar","Contratos",new{area="Nomina",id=f.Id})!,true));
+if(activo&&Model.Retirar)iconos.Add(("file-text","Liquidar contrato",Url.Action("Liquidar","Contratos",new{area="Nomina",id=f.Id,volver=Model.Volver})!,true));
+if(liquidado&&Model.Retirar)iconos.Add(("undo-2","Revertir liquidación",Url.Action("Liquidar","Contratos",new{area="Nomina",id=f.Id,volver=Model.Volver})!,true));}
+<tr><td><button type="button" class="ficha-enlace nm-contrato-persona" data-ficha="@Url.Action("Resumen","Contratos",new{area="Nomina",id=f.Id})" aria-haspopup="dialog" title="Ver información del contrato">@v[1]</button><small class="nm-cell-subtitle">Contrato @v[0]@(v[8]==""?"":" · "+v[8])</small></td>
 <td>@v[2]<small class="nm-cell-subtitle">@v[3]</small></td>
 <td class="text-nowrap">Desde @v[4]<small class="nm-cell-subtitle">@(v[5]==""?"Sin fecha final":(v[7]=="Vencido"?"Venció el ":"Hasta ")+v[5])</small></td>
 <td class="text-end text-nowrap"><strong class="nm-contrato-salario">$ @v[6]</strong></td>
-<td><span class="nm-status @(v[7]=="Activo"?"is-success":v[7]=="Vencido"?"is-pending":"is-muted")">@v[7]</span></td>
+<td><span class="nm-status @(v[7]=="Activo"?"is-success":v[7]=="Vencido"?"is-pending":"is-muted")">@v[7]</span>@if(liquidado){<small class="nm-cell-subtitle">Liquidado</small>}</td>
 <td><div class="nm-row-actions">@foreach(var (icono,texto,url,ventana) in iconos){if(ventana){<button type="button" class="btn nm-icono" data-visible data-ficha="@url" aria-haspopup="dialog" aria-label="@texto de @v[1]" data-consejo="@texto"><partial name="_Icon" model="icono"/></button>}else{<a class="btn nm-icono" data-visible href="@url" aria-label="@texto de @v[1]" data-consejo="@texto"><partial name="_Icon" model="icono"/></a>}}
-@if(Model.Editar){<a class="btn btn-sm btn-outline-secondary" asp-action="Editar" asp-route-id="@f.Id">Editar contrato</a>}
-<partial name="_Eliminar" model='@(new EliminarNm("NmContrato",f.Id,f.Version,"el contrato "+v[0],Model.Volver))'/></div></td></tr>
+@if(Model.Editar&&!liquidado){<a class="btn btn-sm btn-outline-secondary" asp-area="Nomina" asp-controller="Contratos" asp-action="Editar" asp-route-id="@f.Id">Editar contrato</a>}
+<partial name="~/Areas/Nomina/Views/Shared/_Eliminar.cshtml" model='@(new EliminarNm("NmContrato",f.Id,f.Version,"el contrato "+v[0],Model.Volver))'/></div></td></tr>

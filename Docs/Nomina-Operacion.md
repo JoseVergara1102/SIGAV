@@ -18,7 +18,9 @@ Instalación: `Database/NominaOperacion.sql`, después de `NominaGestion.sql` y 
 - Mientras una liquidación esté calculada o revisada no mueve saldos, cuotas, contratos, pagos ni contabilidad. Eso ocurre al aprobarla.
 - No se reversa un resultado con pagos vigentes. No se paga dos veces a la misma persona por el mismo resultado.
 - Al aprobar una prestación se cancela lo provisionado y la diferencia va al gasto. Las vacaciones se controlan en días: su pasivo en pesos se concilia en Contabilidad.
-- El retiro se aprueba antes de calcular la nómina final. Esa nómina paga los últimos días, no vuelve a provisionar y cierra el contrato.
+- Al registrar un retiro, el contrato queda inactivo de inmediato y termina en la fecha de retiro (`NmContrato.RetiroId` guarda la liquidación que lo cerró). La nómina de ese periodo lo sigue incluyendo hasta esa fecha: paga los últimos días y no vuelve a provisionar.
+- **Revertir liquidación** (Contratos o Prestaciones y retiros) deja el contrato activo con la fecha final que tenía, devuelve los saldos, reversa el asiento y anula el pago preparado. No procede si el pago ya se realizó, si una nómina se calculó después con ese retiro o si la persona tiene otro contrato activo que se cruza: el mensaje indica qué corregir primero.
+- Un contrato liquidado no se edita ni se activa a mano. Eliminar una liquidación calculada también restaura el contrato.
 - La prima no descuenta licencias no remuneradas ni suspensiones; cesantías e intereses sí. La base revisada por el responsable prevalece y queda en la traza.
 
 ## Hechos que recibe Contabilidad

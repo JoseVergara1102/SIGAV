@@ -24,10 +24,18 @@ public class PrestacionesController(NominaSp sql,ILogger<PrestacionesController>
         }
         catch(ReglaNominaException){return NotFound();}
     }
-    [HttpPost,Permiso(AccionPermiso.Crear)]public Task<IActionResult> Registrar(PrestacionEntrada x)=>Procesar(async()=>{
+    [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(PrestacionEntrada x)
+    {
+        var r=await Procesar(()=>Calcular(x),"Prestaciones");
+        if(x.Tipo=="Retiro"&&TempData.Peek("Mensaje")!=null)TempData["Mensaje"]="Contrato liquidado: quedó inactivo desde este momento. Si fue un error, usa «Revertir liquidación».";
+        return r;
+    }
+    private async Task<int?> Calcular(PrestacionEntrada x)
+    {
         static object? F(DateOnly? d)=>d?.ToDateTime(TimeOnly.MinValue);
         var r=await Sql.Ejecutar("usp_Nm_CalcularPrestaciones",NominaSp.P("@EmpresaId",SqlDbType.Int,x.EmpresaId),NominaSp.P("@Tipo",SqlDbType.NVarChar,x.Tipo,20),NominaSp.P("@Hasta",SqlDbType.Date,F(x.Hasta)),NominaSp.P("@Desde",SqlDbType.Date,F(x.Desde)),NominaSp.P("@ContratoId",SqlDbType.Int,x.ContratoId),NominaSp.P("@Causa",SqlDbType.NVarChar,x.Causa,30),NominaSp.P("@Variable",SqlDbType.Decimal,x.Variable),NominaSp.P("@DiasVacaciones",SqlDbType.Decimal,x.DiasVacaciones),NominaSp.P("@DesdePrima",SqlDbType.Date,F(x.DesdePrima)),NominaSp.P("@DesdeCesantias",SqlDbType.Date,F(x.DesdeCesantias)),NominaSp.P("@Soporte",SqlDbType.NVarChar,x.Soporte,1000),NominaSp.P("@Solicitud",SqlDbType.UniqueIdentifier,x.Solicitud));
-        return (int?)r.Tables[0].Rows[0]["Id"];},"Prestaciones");
+        return (int?)r.Tables[0].Rows[0]["Id"];
+    }
     [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Ajustar(int empleadoId,byte[] version,decimal? baseRevisada,int? conceptoId,decimal? valor,string motivo)=>Procesar(async()=>{var r=await Sql.Ejecutar("usp_Nm_AjustarPrestacion",NominaSp.P("@EmpleadoId",SqlDbType.Int,empleadoId),NominaSp.P("@Version",SqlDbType.Binary,version,8),NominaSp.P("@Base",SqlDbType.Decimal,baseRevisada),NominaSp.P("@ConceptoId",SqlDbType.Int,conceptoId),NominaSp.P("@Valor",SqlDbType.Decimal,valor),NominaSp.P("@Motivo",SqlDbType.NVarChar,motivo,1000));return (int?)r.Tables[0].Rows[0]["Id"];},"Prestaciones");
     [HttpPost,Permiso(AccionPermiso.Aprobar)]public Task<IActionResult> Accion(int id,byte[] version,string operacion,string motivo)=>Procesar(async()=>{await Sql.Ejecutar("usp_Nm_AccionPrestacion",NominaSp.P("@Id",SqlDbType.Int,id),NominaSp.P("@Version",SqlDbType.Binary,version,8),NominaSp.P("@Accion",SqlDbType.NVarChar,operacion,20),NominaSp.P("@Motivo",SqlDbType.NVarChar,motivo,1000));return id;},"Prestaciones");
     [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> Exportar(int id)

@@ -242,7 +242,7 @@ Empresas, catálogos, empleados, contratos, parámetros anuales y conceptos; bor
 
 ## Terminación y liquidación definitiva
 
-**Estado:** Parcial. La liquidación definitiva se calcula, ajusta, aprueba, paga y contabiliza; fija la fecha final del contrato. La nómina final del periodo la cierra. Los documentos de retiro se gestionan aparte.
+**Estado:** Parcial. La liquidación definitiva se calcula, ajusta, aprueba, paga, contabiliza y revierte; desactiva el contrato al registrarse. La nómina final del periodo paga los últimos días. Los documentos de retiro se gestionan aparte.
 
 - Causa y fecha, novedades finales, saldos y condiciones contractuales vigentes.
 - Salarios pendientes, prestaciones, vacaciones e indemnizaciones cuando correspondan.

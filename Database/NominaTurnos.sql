@@ -29,7 +29,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM(VALUES(N'th.turnos'),(N'th.salarios'))x(Codigo) WHERE (x.Codigo=N'th.turnos' OR @ConSalario=1) AND NOT EXISTS(SELECT 1 FROM dbo.Usuarios u JOIN dbo.Roles r ON r.idRol=u.idRol AND r.estado=1 JOIN dbo.NavPermisos p ON p.RolId=r.idRol AND p.Consultar=1 JOIN dbo.NavModulos m ON m.Id=p.ModuloId AND m.Activo=1 WHERE u.idCliente=@UsuarioId AND u.estado=1 AND m.Codigo COLLATE DATABASE_DEFAULT IN(x.Codigo COLLATE DATABASE_DEFAULT,N'nom.horas-extras'))) THROW 51001,N'Tu perfil no tiene autorización para consultar estas horas.',1;
  SELECT c.Id ContratoId,c.EmpleadoId,CASE WHEN @ConSalario=1 THEN COALESCE(s.Salario,c.Salario) ELSE CONVERT(decimal(18,4),0) END Salario,c.HorasMes,c.TipoSalario,c.EmpresaId,ISNULL(c.GrupoId,0) GrupoId,c.Periodicidad
  FROM dbo.NmContrato c OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=@Desde ORDER BY s.Desde DESC)s
- WHERE c.Activo=1 AND c.Inicio<=@Hasta AND (c.Fin IS NULL OR c.Fin>=@Desde);
+ WHERE (c.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Inicio<=@Hasta AND (c.Fin IS NULL OR c.Fin>=@Desde);
  SELECT DISTINCT c.Codigo,r.Desde,ISNULL(r.Hasta,CONVERT(date,'99991231')) Hasta,r.Factor/r.Divisor Factor FROM dbo.NmReglaCalculo r JOIN dbo.NmConcepto c ON c.Id=r.ConceptoId AND c.Activo=1
  WHERE r.Metodo=N'Horas' AND r.Activa=1 AND r.Desde<=@Hasta AND (r.Hasta IS NULL OR r.Hasta>=@Desde) AND c.Codigo IN(N'DV05',N'DV06',N'DV07',N'DV08',N'DV09',N'DV10',N'DV11');
  SELECT Id,Codigo,Nombre,Estado FROM dbo.NmPeriodo WHERE Inicio=@Desde AND Fin=@Hasta ORDER BY Id;
@@ -58,7 +58,7 @@ BEGIN
  DECLARE @SinDecidir int=(SELECT COUNT(DISTINCT f.EmpleadoId) FROM #F f WHERE f.Codigo IN(N'DV08',N'DV09',N'DV10',N'DV11') AND f.Cantidad>0 AND NOT EXISTS(SELECT 1 FROM dbo.NmDecisionHoras d WHERE d.PeriodoId=@PeriodoId AND d.EmpleadoId=f.EmpleadoId AND d.Decision<>N'Revertida'));
  UPDATE f SET Cantidad=0 FROM #F f WHERE f.Codigo IN(N'DV08',N'DV09',N'DV10',N'DV11') AND NOT EXISTS(SELECT 1 FROM dbo.NmDecisionHoras d WHERE d.PeriodoId=@PeriodoId AND d.EmpleadoId=f.EmpleadoId AND d.Decision=N'Pago');
  SELECT x.EmpleadoId,c.Id ContratoId,c.HorasMes,COALESCE(s.Salario,c.Salario) Salario,CASE WHEN c.Inicio>@Inicio THEN c.Inicio ELSE @Inicio END Fecha INTO #C
- FROM(SELECT DISTINCT EmpleadoId FROM #F)x JOIN dbo.NmContrato c ON c.EmpleadoId=x.EmpleadoId AND c.Activo=1 AND c.TipoSalario=N'Ordinario' AND c.EmpresaId=@Empresa AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Periodicidad=@Periodicidad AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio)
+ FROM(SELECT DISTINCT EmpleadoId FROM #F)x JOIN dbo.NmContrato c ON c.EmpleadoId=x.EmpleadoId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND c.TipoSalario=N'Ordinario' AND c.EmpresaId=@Empresa AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Periodicidad=@Periodicidad AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio)
  JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=@Inicio ORDER BY s.Desde DESC)s;
  SELECT @Texto=STRING_AGG(e.Nombres+N' '+e.Apellidos,N', ') FROM(SELECT TOP(8) x.EmpleadoId FROM(SELECT DISTINCT EmpleadoId FROM #F)x WHERE (SELECT COUNT(*) FROM #C c WHERE c.EmpleadoId=x.EmpleadoId)<>1)q JOIN dbo.NmEmpleado e ON e.Id=q.EmpleadoId;
  IF @Texto IS NOT NULL BEGIN SET @Texto=LEFT(N'No tienen un único contrato ordinario activo en este periodo: '+@Texto+N'.',2000);THROW 51009,@Texto,1;END;

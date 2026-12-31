@@ -124,8 +124,8 @@ AS
 BEGIN
  SET NOCOUNT ON;EXEC dbo.usp_Nm_ExigirAcceso @UsuarioId,N'nom.ausencias';
  SELECT TOP(500) a.Id,a.Tipo,a.Inicio,a.Fin,DATEDIFF(day,a.Inicio,a.Fin)+1 Dias,a.DiasPrevios,a.Soporte,a.Estado,a.Motivo,a.Version,c.Numero,e.Nombres+N' '+e.Apellidos Colaborador FROM dbo.NmAusencia a JOIN dbo.NmContrato c ON c.Id=a.ContratoId JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE @Desde IS NULL OR a.Fin>=@Desde ORDER BY a.Inicio DESC,a.Id DESC;
- SELECT c.Id,c.Numero,e.Nombres+N' '+e.Apellidos Empleado FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.Activo=1 AND e.Activo=1 ORDER BY e.Apellidos,e.Nombres;
- SELECT f.Clave,f.Tipo,f.Motivo,f.Inicio,f.Fin,DATEDIFF(day,f.Inicio,f.Fin)+1 Dias,f.Horas,f.Estado,f.Situacion,c.Numero,e.Nombres+N' '+e.Apellidos Colaborador,(SELECT STRING_AGG(p.Codigo,N', ') FROM dbo.NmAusenciaPeriodo a JOIN dbo.NmPeriodo p ON p.Id=a.PeriodoId WHERE a.ContratoId=f.ContratoId AND a.Clave=f.Clave) Periodos FROM dbo.fn_Nm_Ausencias(ISNULL(@Desde,DATEADD(month,-3,GETDATE())),DATEADD(year,1,GETDATE())) f JOIN dbo.NmContrato c ON c.Id=f.ContratoId AND c.Activo=1 JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE f.Origen=N'Talento Humano' ORDER BY f.Inicio DESC;
+ SELECT c.Id,c.Numero,e.Nombres+N' '+e.Apellidos Empleado FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE (c.Activo=1 OR (c.RetiroId IS NOT NULL AND c.Fin>=DATEADD(month,-3,GETDATE()))) AND e.Activo=1 ORDER BY e.Apellidos,e.Nombres;
+ SELECT f.Clave,f.Tipo,f.Motivo,f.Inicio,f.Fin,DATEDIFF(day,f.Inicio,f.Fin)+1 Dias,f.Horas,f.Estado,f.Situacion,c.Numero,e.Nombres+N' '+e.Apellidos Colaborador,(SELECT STRING_AGG(p.Codigo,N', ') FROM dbo.NmAusenciaPeriodo a JOIN dbo.NmPeriodo p ON p.Id=a.PeriodoId WHERE a.ContratoId=f.ContratoId AND a.Clave=f.Clave) Periodos FROM dbo.fn_Nm_Ausencias(ISNULL(@Desde,DATEADD(month,-3,GETDATE())),DATEADD(year,1,GETDATE())) f JOIN dbo.NmContrato c ON c.Id=f.ContratoId AND (c.Activo=1 OR (c.RetiroId IS NOT NULL AND c.Fin>=DATEADD(month,-3,GETDATE()))) JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE f.Origen=N'Talento Humano' ORDER BY f.Inicio DESC;
  SELECT m.Id,m.Nombre,m.Activo,t.Tipo FROM dbo.ThMotivoAusencia m LEFT JOIN dbo.NmMotivoAusencia t ON t.MotivoId=m.Id ORDER BY CASE WHEN t.Tipo IS NULL THEN 0 ELSE 1 END,m.Nombre;
 END;
 GO
@@ -140,7 +140,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM dbo.NmAusencia WHERE Solicitud=@Solicitud) THROW 51006,N'Clave utilizada en otra ausencia.',1;
  IF @Inicio IS NULL OR @Fin IS NULL OR @Fin<@Inicio OR DATEDIFF(day,@Inicio,@Fin)>730 OR ISNULL(LTRIM(RTRIM(@Soporte)),N'')=N'' OR @DiasPrevios IS NULL OR @DiasPrevios NOT BETWEEN 0 AND 720 OR ISNULL(@Tipo,N'') NOT IN(N'IncapacidadGeneral',N'AccidenteTrabajo',N'EnfermedadLaboral',N'MaternidadPaternidad',N'Luto',N'LicenciaRemunerada',N'LicenciaNoRemunerada',N'Suspension') THROW 51003,N'Registra tipo, fechas, días de prórroga y soporte válidos.',1;
  IF @DiasPrevios>0 AND @Tipo<>N'IncapacidadGeneral' THROW 51003,N'Los días de prórroga solo corresponden a incapacidades de origen general.',1;
- IF NOT EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE c.Id=@ContratoId AND c.Activo=1 AND @Inicio>=c.Inicio AND (c.Fin IS NULL OR @Fin<=c.Fin)) THROW 51003,N'La ausencia debe pertenecer a un contrato activo y quedar dentro de su vigencia.',1;
+ IF NOT EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE c.Id=@ContratoId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND @Inicio>=c.Inicio AND (c.Fin IS NULL OR @Fin<=c.Fin)) THROW 51003,N'La ausencia debe pertenecer a un contrato activo y quedar dentro de su vigencia.',1;
  IF EXISTS(SELECT 1 FROM dbo.NmAusencia WHERE ContratoId=@ContratoId AND Estado=N'Registrada' AND Inicio<=@Fin AND Fin>=@Inicio) OR EXISTS(SELECT 1 FROM dbo.NmSolicitudVacacion WHERE ContratoId=@ContratoId AND Estado=N'Aprobada' AND Inicio<=@Fin AND Fin>=@Inicio) THROW 51008,N'Las fechas se cruzan con otra ausencia o con vacaciones aprobadas del contrato.',1;
  IF EXISTS(SELECT 1 FROM dbo.NmLiquidacionEmpleado e JOIN dbo.NmLiquidacion l ON l.Id=e.LiquidacionId AND l.Estado=N'Cerrada' JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId WHERE e.ContratoId=@ContratoId AND p.Inicio<=@Fin AND p.Fin>=@Inicio) THROW 51007,N'La ausencia toca un periodo cerrado. Reabre ese periodo o registra una novedad de ajuste en el periodo abierto.',1;
  INSERT dbo.NmAusencia(ContratoId,Tipo,Inicio,Fin,DiasPrevios,Soporte,Estado,UsuarioId,Solicitud) VALUES(@ContratoId,@Tipo,@Inicio,@Fin,@DiasPrevios,LTRIM(RTRIM(@Soporte)),N'Registrada',@UsuarioId,@Solicitud);SET @Id=CONVERT(int,SCOPE_IDENTITY());
@@ -284,7 +284,7 @@ BEGIN
  FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 JOIN dbo.vw_Nm_CondicionContrato k ON k.ContratoId=c.Id
  OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=@Inicio ORDER BY s.Desde DESC)s
  CROSS APPLY(SELECT CASE WHEN c.Inicio>@Inicio THEN c.Inicio ELSE @Inicio END Ini,CASE WHEN c.Fin<@Fin THEN c.Fin ELSE @Fin END Fin)v
- WHERE c.EmpresaId=@Empresa AND c.Activo=1 AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio) AND (@Solo IS NULL OR c.EmpleadoId=@Solo);
+ WHERE c.EmpresaId=@Empresa AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio) AND (@Solo IS NULL OR c.EmpleadoId=@Solo);
  IF NOT EXISTS(SELECT 1 FROM #Prop) THROW 51003,N'No hay contratos elegibles para este periodo.',1;
 
  SELECT * INTO #Ori FROM dbo.fn_Nm_Ausencias(@Inicio,@Fin);

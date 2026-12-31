@@ -49,6 +49,33 @@ CREATE OR ALTER PROCEDURE dbo.usp_Nm_ExigirSinPagos @Origen nvarchar(20),@Origen
 AS
  IF EXISTS(SELECT 1 FROM dbo.NmPago WHERE Origen=@Origen AND OrigenId=@OrigenId AND Estado<>N'Anulado') THROW 51007,N'Hay pagos preparados o realizados sobre este resultado. Anula primero esos pagos.',1;
 GO
+-- Deja el contrato como estaba antes de su liquidación definitiva. Lo usan la reversión y la eliminación, dentro de su propia transacción.
+CREATE OR ALTER PROCEDURE dbo.usp_Nm_RestaurarContrato @UsuarioId int,@PrestacionId int,@Motivo nvarchar(1000)
+AS
+BEGIN
+ SET NOCOUNT ON;IF @@TRANCOUNT=0 THROW 51003,N'Restaurar el contrato requiere una transacción de proceso.',1;
+ DECLARE @Texto nvarchar(2000);
+ -- Un retiro aprobado antes de existir la marca no dejó RetiroId: su contrato se restaura igual.
+ SELECT c.Id,pe.FinAnterior,CASE WHEN c.RetiroId=p.Id THEN p.Creado ELSE p.Aprobado END Cerrado INTO #Restaurar FROM dbo.NmPrestacion p JOIN dbo.NmPrestacionEmpleado pe ON pe.PrestacionId=p.Id JOIN dbo.NmContrato c ON c.Id=pe.ContratoId WHERE p.Id=@PrestacionId AND p.Tipo=N'Retiro' AND p.EsPrueba=0 AND p.Estado<>N'Anulada' AND (c.RetiroId=p.Id OR (c.RetiroId IS NULL AND p.Estado=N'Aprobada'));
+ IF NOT EXISTS(SELECT 1 FROM #Restaurar) RETURN;
+ SELECT @Texto=STRING_AGG(x.Codigo,N', ') WITHIN GROUP(ORDER BY x.Inicio) FROM(SELECT DISTINCT q.Codigo,q.Inicio FROM #Restaurar r JOIN dbo.NmLiquidacionEmpleado le ON le.ContratoId=r.Id JOIN dbo.NmLiquidacion l ON l.Id=le.LiquidacionId AND l.EsPrueba=0 AND l.Estado NOT IN(N'Reversada',N'Sustituida') AND l.Creada>r.Cerrado JOIN dbo.NmPeriodo q ON q.Id=l.PeriodoId)x;
+ IF @Texto IS NOT NULL BEGIN SET @Texto=CONCAT(N'La nómina ',@Texto,N' se calculó con este contrato ya liquidado. Reabre esa nómina en Liquidación de nómina, revierte la liquidación del contrato y vuelve a calcular.');THROW 51007,@Texto,1;END;
+ SELECT TOP(1) @Texto=o.Numero FROM #Restaurar r JOIN dbo.NmContrato c ON c.Id=r.Id JOIN dbo.NmContrato o ON o.EmpleadoId=c.EmpleadoId AND o.EmpresaId=c.EmpresaId AND o.Id<>c.Id AND o.Activo=1 AND (r.FinAnterior IS NULL OR o.Inicio<=r.FinAnterior) AND (o.Fin IS NULL OR o.Fin>=c.Inicio);
+ IF @Texto IS NOT NULL BEGIN SET @Texto=CONCAT(N'La persona ya tiene activo el contrato ',@Texto,N', que se cruza con este. Termina o corrige ese contrato antes de revertir la liquidación.');THROW 51008,@Texto,1;END;
+ INSERT dbo.NmTrazaProceso(Fecha,UsuarioId,Entidad,RegistroId,Operacion,Antes,Despues,Motivo) SELECT SYSDATETIMEOFFSET(),@UsuarioId,N'NmContrato',c.Id,N'RevertirLiquidacion',(SELECT c.Fin,c.Activo,c.RetiroId FOR JSON PATH,WITHOUT_ARRAY_WRAPPER,INCLUDE_NULL_VALUES),(SELECT r.FinAnterior Fin,CONVERT(bit,1) Activo,CONVERT(int,NULL) RetiroId FOR JSON PATH,WITHOUT_ARRAY_WRAPPER,INCLUDE_NULL_VALUES),@Motivo FROM #Restaurar r JOIN dbo.NmContrato c ON c.Id=r.Id;
+ UPDATE c SET Fin=r.FinAnterior,Activo=1,RetiroId=NULL FROM dbo.NmContrato c JOIN #Restaurar r ON r.Id=c.Id;
+END;
+GO
+-- Cierra el contrato en la fecha de retiro en cuanto se registra su liquidación definitiva.
+CREATE OR ALTER PROCEDURE dbo.usp_Nm_CerrarContrato @UsuarioId int,@PrestacionId int,@Motivo nvarchar(1000)
+AS
+BEGIN
+ SET NOCOUNT ON;IF @@TRANCOUNT=0 THROW 51003,N'Cerrar el contrato requiere una transacción de proceso.',1;
+ SELECT c.Id,p.Hasta INTO #Cierre FROM dbo.NmPrestacion p JOIN dbo.NmPrestacionEmpleado pe ON pe.PrestacionId=p.Id JOIN dbo.NmContrato c ON c.Id=pe.ContratoId WHERE p.Id=@PrestacionId AND p.Tipo=N'Retiro' AND p.EsPrueba=0 AND c.RetiroId IS NULL;
+ INSERT dbo.NmTrazaProceso(Fecha,UsuarioId,Entidad,RegistroId,Operacion,Antes,Despues,Motivo) SELECT SYSDATETIMEOFFSET(),@UsuarioId,N'NmContrato',c.Id,N'Liquidar',(SELECT c.Fin,c.Activo,c.RetiroId FOR JSON PATH,WITHOUT_ARRAY_WRAPPER,INCLUDE_NULL_VALUES),(SELECT r.Hasta Fin,CONVERT(bit,0) Activo,@PrestacionId RetiroId FOR JSON PATH,WITHOUT_ARRAY_WRAPPER,INCLUDE_NULL_VALUES),@Motivo FROM #Cierre r JOIN dbo.NmContrato c ON c.Id=r.Id;
+ UPDATE c SET Fin=r.Hasta,Activo=0,RetiroId=@PrestacionId FROM dbo.NmContrato c JOIN #Cierre r ON r.Id=c.Id;
+END;
+GO
 CREATE OR ALTER PROCEDURE dbo.usp_Nm_EfectosLiquidacion @UsuarioId int,@Id int,@Accion nvarchar(20),@Motivo nvarchar(1000)
 AS
 BEGIN
@@ -64,7 +91,7 @@ BEGIN
    SELECT e.ContratoId,CASE d.Codigo WHEN N'PR-PRIMA' THEN N'Prima' WHEN N'PR-CESANTIAS' THEN N'Cesantias' ELSE N'InteresesCesantias' END Tipo,CONVERT(decimal(18,4),SUM(d.Valor)) Valor FROM dbo.NmLiquidacionLinea d JOIN dbo.NmLiquidacionEmpleado e ON e.Id=d.LiquidacionEmpleadoId WHERE e.LiquidacionId=@Id AND d.Codigo IN(N'PR-PRIMA',N'PR-CESANTIAS',N'PR-INTCES') GROUP BY e.ContratoId,d.Codigo
    UNION ALL SELECT e.ContratoId,N'VacacionesDias',CONVERT(decimal(18,4),(v.Dias-ISNULL(a.Dias,0))*15.0/360*CASE WHEN k.AltoRiesgo=1 THEN 2 ELSE 1 END) FROM dbo.NmLiquidacionEmpleado e JOIN dbo.NmContrato c ON c.Id=e.ContratoId JOIN dbo.vw_Nm_CondicionContrato k ON k.ContratoId=c.Id
     CROSS APPLY(SELECT dbo.fn_Nm_Dias30(CASE WHEN c.Inicio>@Ini THEN c.Inicio ELSE @Ini END,CASE WHEN c.Fin<@Fin THEN c.Fin ELSE @Fin END) Dias)v
-    OUTER APPLY(SELECT SUM(dbo.fn_Nm_Dias30(CASE WHEN u.Inicio>@Ini THEN u.Inicio ELSE @Ini END,CASE WHEN u.Fin<@Fin THEN u.Fin ELSE @Fin END)) Dias FROM dbo.fn_Nm_Ausencias(@Ini,@Fin) u WHERE u.ContratoId=c.Id AND u.Estado=N'Registrada' AND u.Tipo IN(N'LicenciaNoRemunerada',N'Suspension') AND u.Inicio<=@Fin AND u.Fin>=@Ini)a WHERE e.LiquidacionId=@Id AND NOT EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion pr ON pr.Id=pe.PrestacionId WHERE pe.ContratoId=e.ContratoId AND pr.Tipo=N'Retiro' AND pr.EsPrueba=0 AND pr.Estado=N'Aprobada'))x WHERE x.Valor<>0;
+    OUTER APPLY(SELECT SUM(dbo.fn_Nm_Dias30(CASE WHEN u.Inicio>@Ini THEN u.Inicio ELSE @Ini END,CASE WHEN u.Fin<@Fin THEN u.Fin ELSE @Fin END)) Dias FROM dbo.fn_Nm_Ausencias(@Ini,@Fin) u WHERE u.ContratoId=c.Id AND u.Estado=N'Registrada' AND u.Tipo IN(N'LicenciaNoRemunerada',N'Suspension') AND u.Inicio<=@Fin AND u.Fin>=@Ini)a WHERE e.LiquidacionId=@Id AND NOT EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion pr ON pr.Id=pe.PrestacionId WHERE pe.ContratoId=e.ContratoId AND pr.Tipo=N'Retiro' AND pr.EsPrueba=0 AND (pr.Estado=N'Aprobada' OR c.RetiroId=pr.Id)))x WHERE x.Valor<>0;
   -- La cuota descontada queda abonada a la obligación.
   DECLARE @Cuotas TABLE(Id int PRIMARY KEY,ObligacionId int,Valor decimal(18,2),Ref nvarchar(100));
   -- Si la quincena se pagó plena, sus cuotas se abonan con la última del mes, que es la que las descuenta.
@@ -76,9 +103,9 @@ BEGIN
   -- Las vacaciones de Talento Humano que empiezan en este periodo quedan disfrutadas en su periodo de causación.
   UPDATE a SET PeriodoVacacionalId=q.Id,DiasDescontados=CASE WHEN f.DiasHabiles>q.Libres THEN q.Libres ELSE f.DiasHabiles END FROM dbo.NmAusenciaPeriodo a JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=@Id AND e.ContratoId=a.ContratoId JOIN dbo.fn_Nm_Ausencias(@Ini,@Fin) f ON f.ContratoId=a.ContratoId AND f.Clave=a.Clave CROSS APPLY(SELECT TOP(1) v.Id,v.Dias-v.Disfrutados-v.Compensados Libres FROM dbo.NmPeriodoVacacional v WHERE v.ContratoId=a.ContratoId AND v.Dias>v.Disfrutados+v.Compensados AND ABS(DATEDIFF(day,v.Inicio,f.CausacionInicio))<=180 ORDER BY ABS(DATEDIFF(day,v.Inicio,f.CausacionInicio)))q WHERE a.PeriodoId=@Periodo AND a.Clave LIKE N'TV%' AND a.Inicio BETWEEN @Ini AND @Fin AND a.PeriodoVacacionalId IS NULL;
   UPDATE v SET Disfrutados+=x.D FROM dbo.NmPeriodoVacacional v JOIN(SELECT a.PeriodoVacacionalId,SUM(a.DiasDescontados) D FROM dbo.NmAusenciaPeriodo a WHERE a.PeriodoId=@Periodo AND a.DiasDescontados>0 GROUP BY a.PeriodoVacacionalId)x ON x.PeriodoVacacionalId=v.Id;
-  -- El último periodo de un retiro aprobado cierra el contrato.
+  -- El último periodo de un retiro aprobado paga el sueldo final. Cierra también los retiros anteriores a la marca del contrato.
   UPDATE c SET Activo=0 FROM dbo.NmContrato c JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=@Id AND e.ContratoId=c.Id WHERE c.Activo=1 AND c.Fin BETWEEN @Ini AND @Fin AND EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion p ON p.Id=pe.PrestacionId WHERE pe.ContratoId=c.Id AND p.Tipo=N'Retiro' AND p.EsPrueba=0 AND p.Estado=N'Aprobada');
-  UPDATE pe SET CierraContrato=1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion p ON p.Id=pe.PrestacionId AND p.Tipo=N'Retiro' AND p.EsPrueba=0 AND p.Estado=N'Aprobada' JOIN dbo.NmContrato c ON c.Id=pe.ContratoId AND c.Activo=0 JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=@Id AND e.ContratoId=c.Id;
+  UPDATE pe SET CierraContrato=1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion p ON p.Id=pe.PrestacionId AND p.Tipo=N'Retiro' AND p.EsPrueba=0 AND p.Estado=N'Aprobada' JOIN dbo.NmContrato c ON c.Id=pe.ContratoId AND c.Activo=0 AND c.Fin BETWEEN @Ini AND @Fin JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=@Id AND e.ContratoId=c.Id;
  END
  ELSE
  BEGIN
@@ -93,7 +120,9 @@ BEGIN
    UPDATE q SET Estado=N'Reservada' FROM dbo.NmCuotaPeriodo q JOIN @Ob o ON o.CuotaId=q.Id;UPDATE b SET Activa=1 FROM dbo.NmObligacion b JOIN @Ob o ON o.Id=b.Id;
    INSERT dbo.NmTrazaProceso(Fecha,UsuarioId,Entidad,RegistroId,Operacion,Antes,Motivo) VALUES(SYSDATETIMEOFFSET(),@UsuarioId,N'NmLiquidacion',@Id,N'ReversarAbonos',@Abonos,@Motivo);
   END;
-  UPDATE c SET Activo=1 FROM dbo.NmContrato c JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=@Id AND e.ContratoId=c.Id WHERE c.Activo=0 AND c.Fin BETWEEN @Ini AND @Fin AND EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion p ON p.Id=pe.PrestacionId WHERE pe.ContratoId=c.Id AND pe.CierraContrato=1 AND p.EsPrueba=0 AND p.Estado=N'Aprobada');
+  -- El contrato liquidado sigue inactivo: solo lo reactiva revertir su liquidación.
+  UPDATE c SET Activo=1 FROM dbo.NmContrato c JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=@Id AND e.ContratoId=c.Id WHERE c.Activo=0 AND c.RetiroId IS NULL AND c.Fin BETWEEN @Ini AND @Fin AND EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmPrestacion p ON p.Id=pe.PrestacionId WHERE pe.ContratoId=c.Id AND pe.CierraContrato=1 AND p.EsPrueba=0 AND p.Estado=N'Aprobada');
+  UPDATE pe SET CierraContrato=0 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmContrato c ON c.Id=pe.ContratoId AND c.RetiroId=pe.PrestacionId AND c.Fin BETWEEN @Ini AND @Fin JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=@Id AND e.ContratoId=c.Id;
  END;
  EXEC dbo.usp_Nm_SincronizarPrestamos @UsuarioId,NULL,@Periodo;
  IF EXISTS(SELECT 1 FROM(SELECT SUM(m.Valor) OVER(PARTITION BY m.ContratoId,m.Tipo ORDER BY m.Fecha,m.Id ROWS UNBOUNDED PRECEDING) Saldo FROM dbo.NmMovimientoSaldo m JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=@Id AND e.ContratoId=m.ContratoId)s WHERE s.Saldo<0) THROW 51023,N'El movimiento dejaría saldos negativos. Anula primero las prestaciones o vacaciones que ya usaron estos saldos.',1;
@@ -185,6 +214,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM dbo.NmPrestacionLinea l JOIN dbo.NmPrestacionEmpleado e ON e.Id=l.PrestacionEmpleadoId WHERE e.PrestacionId=@Id) THROW 51003,N'No resultaron valores por reconocer.',1;
  UPDATE l SET Provisionado=ISNULL((SELECT SUM(m.Valor) FROM dbo.NmMovimientoSaldo m WHERE m.ContratoId=e.ContratoId AND m.Tipo=l.Saldo AND (@Tipo=N'Retiro' OR m.Fecha<=@Hasta)),0) FROM dbo.NmPrestacionLinea l JOIN dbo.NmPrestacionEmpleado e ON e.Id=l.PrestacionEmpleadoId WHERE e.PrestacionId=@Id AND l.Saldo<>N'VacacionesDias';
  EXEC dbo.usp_Nm_TotalizarPrestacion @Id;
+ IF @Tipo=N'Retiro' EXEC dbo.usp_Nm_CerrarContrato @UsuarioId,@Id,@Soporte;
  INSERT dbo.NmTrazaProceso(Fecha,UsuarioId,Entidad,RegistroId,Operacion,Despues,Motivo) SELECT SYSDATETIMEOFFSET(),@UsuarioId,N'NmPrestacion',@Id,N'Calcular',(SELECT p.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER),@Soporte FROM dbo.NmPrestacion p WHERE Id=@Id;
  COMMIT;SELECT @Id Id;
  END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK;THROW;END CATCH;
@@ -230,7 +260,7 @@ BEGIN
  IF NOT(@Accion=N'Aprobar' AND @Estado=N'Calculada') AND NOT(@Accion=N'Anular' AND @Estado IN(N'Calculada',N'Aprobada')) THROW 51007,N'La liquidación no admite esta actuación en su estado actual.',1;
  IF @Accion=N'Aprobar' AND @Prueba=0
  BEGIN
-  IF @Tipo=N'Retiro' AND EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmContrato c ON c.Id=pe.ContratoId WHERE pe.PrestacionId=@Id AND (c.Activo=0 OR ISNULL(c.Fin,'99991231')<>ISNULL(pe.FinAnterior,'99991231'))) THROW 51007,N'El contrato cambió desde el cálculo. Anula este documento y vuelve a calcular.',1;
+  IF @Tipo=N'Retiro' AND EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmContrato c ON c.Id=pe.ContratoId WHERE pe.PrestacionId=@Id AND NOT((ISNULL(c.RetiroId,0)=@Id AND c.Activo=0 AND ISNULL(c.Fin,'99991231')=@Hasta) OR (ISNULL(c.RetiroId,0)=0 AND c.Activo=1 AND ISNULL(c.Fin,'99991231')=ISNULL(pe.FinAnterior,'99991231')))) THROW 51007,N'El contrato cambió desde el cálculo. Revierte esta liquidación y vuelve a calcular.',1;
   IF EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmLiquidacionEmpleado le ON le.ContratoId=pe.ContratoId JOIN dbo.NmLiquidacion l ON l.Id=le.LiquidacionId AND l.EsPrueba=0 AND l.Estado NOT IN(N'Reversada',N'Sustituida') JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId AND p.Inicio>@Hasta WHERE pe.PrestacionId=@Id AND @Tipo=N'Retiro') THROW 51007,N'El contrato tiene liquidaciones posteriores a la fecha de retiro.',1;
   -- Saldos vigentes al corte: el pasivo se cancela por lo provisionado y la diferencia va al gasto.
   UPDATE l SET Provisionado=ISNULL((SELECT SUM(m.Valor) FROM dbo.NmMovimientoSaldo m WHERE m.ContratoId=e.ContratoId AND m.Tipo=l.Saldo AND (@Tipo=N'Retiro' OR m.Fecha<=@Hasta)),0) FROM dbo.NmPrestacionLinea l JOIN dbo.NmPrestacionEmpleado e ON e.Id=l.PrestacionEmpleadoId WHERE e.PrestacionId=@Id AND l.Saldo<>N'VacacionesDias';
@@ -254,18 +284,24 @@ BEGIN
   SELECT e.ContratoId,l.Saldo,CASE WHEN @Tipo=N'Retiro' AND s.Ultima>@Hasta THEN s.Ultima ELSE @Hasta END,-s.Valor,@Ref,@Motivo,N'Prestacion',@UsuarioId,NEWID() FROM dbo.NmPrestacionLinea l JOIN dbo.NmPrestacionEmpleado e ON e.Id=l.PrestacionEmpleadoId CROSS APPLY(SELECT SUM(m.Valor) Valor,MAX(m.Fecha) Ultima FROM dbo.NmMovimientoSaldo m WHERE m.ContratoId=e.ContratoId AND m.Tipo=l.Saldo AND (@Tipo=N'Retiro' OR m.Fecha<=@Hasta))s WHERE e.PrestacionId=@Id AND l.Saldo IS NOT NULL AND s.Valor>0;
   IF @Tipo=N'Retiro'
   BEGIN
-   UPDATE c SET Fin=@Hasta FROM dbo.NmContrato c JOIN dbo.NmPrestacionEmpleado pe ON pe.ContratoId=c.Id WHERE pe.PrestacionId=@Id;
-   -- Si el sueldo final ya se liquidó, el contrato queda cerrado; si no, se cierra al aprobar ese periodo.
+   EXEC dbo.usp_Nm_CerrarContrato @UsuarioId,@Id,@Motivo;-- Solo actúa si se calculó antes de que el registro cerrara el contrato.
+   -- Indica si el sueldo final ya se liquidó; si no, lo marca la aprobación de ese periodo.
    UPDATE pe SET CierraContrato=1 FROM dbo.NmPrestacionEmpleado pe WHERE pe.PrestacionId=@Id AND EXISTS(SELECT 1 FROM dbo.NmLiquidacionEmpleado le JOIN dbo.NmLiquidacion l ON l.Id=le.LiquidacionId AND l.EsPrueba=0 AND l.Estado IN(N'Aprobada',N'Cerrada') JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId AND @Hasta BETWEEN p.Inicio AND p.Fin WHERE le.ContratoId=pe.ContratoId);
-   UPDATE c SET Activo=0 FROM dbo.NmContrato c JOIN dbo.NmPrestacionEmpleado pe ON pe.ContratoId=c.Id WHERE pe.PrestacionId=@Id AND pe.CierraContrato=1;
   END;
+ END;
+ IF @Accion=N'Anular' AND @Tipo=N'Retiro' AND @Prueba=0
+ BEGIN
+  IF EXISTS(SELECT 1 FROM dbo.NmPago WHERE Origen=N'Prestacion' AND OrigenId=@Id AND Estado=N'Pagado') THROW 51007,N'Esta liquidación ya se pagó. Anula primero el pago en Pagos y luego revierte la liquidación.',1;
+  -- Un pago solo preparado no movió dinero: se anula junto con la liquidación.
+  DECLARE @Pagos TABLE(Id int PRIMARY KEY,Antes nvarchar(max));INSERT @Pagos SELECT g.Id,(SELECT g.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) FROM dbo.NmPago g WHERE g.Origen=N'Prestacion' AND g.OrigenId=@Id AND g.Estado=N'Preparado';
+  UPDATE g SET Estado=N'Anulado',Anulado=SYSDATETIMEOFFSET(),Motivo=@Motivo FROM dbo.NmPago g JOIN @Pagos x ON x.Id=g.Id;
+  INSERT dbo.NmTrazaProceso(Fecha,UsuarioId,Entidad,RegistroId,Operacion,Antes,Despues,Motivo) SELECT SYSDATETIMEOFFSET(),@UsuarioId,N'NmPago',g.Id,N'Anular',x.Antes,(SELECT g.* FOR JSON PATH,WITHOUT_ARRAY_WRAPPER),@Motivo FROM dbo.NmPago g JOIN @Pagos x ON x.Id=g.Id;
+  EXEC dbo.usp_Nm_RestaurarContrato @UsuarioId,@Id,@Motivo;
  END;
  IF @Accion=N'Anular' AND @Estado=N'Aprobada' AND @Prueba=0
  BEGIN
   EXEC dbo.usp_Nm_ExigirSinPagos N'Prestacion',@Id;
-  IF @Tipo=N'Retiro' AND EXISTS(SELECT 1 FROM dbo.NmPrestacionEmpleado pe JOIN dbo.NmLiquidacionEmpleado le ON le.ContratoId=pe.ContratoId JOIN dbo.NmLiquidacion l ON l.Id=le.LiquidacionId AND l.EsPrueba=0 AND l.Estado NOT IN(N'Reversada',N'Sustituida') JOIN dbo.NmPrestacion pr ON pr.Id=pe.PrestacionId AND l.Creada>pr.Aprobado WHERE pe.PrestacionId=@Id) THROW 51007,N'La nómina final se calculó con este retiro. Reversa primero esa liquidación.',1;
   INSERT dbo.NmMovimientoSaldo(ContratoId,Tipo,Fecha,Valor,Referencia,Soporte,Origen,ReversaDeId,UsuarioId,Solicitud) SELECT m.ContratoId,m.Tipo,m.Fecha,-m.Valor,CONCAT(N'REV-',@Ref),@Motivo,N'Prestacion',m.Id,@UsuarioId,NEWID() FROM dbo.NmMovimientoSaldo m WHERE m.Origen=N'Prestacion' AND m.Referencia=@Ref;
-  IF @Tipo=N'Retiro' UPDATE c SET Fin=pe.FinAnterior,Activo=1 FROM dbo.NmContrato c JOIN dbo.NmPrestacionEmpleado pe ON pe.ContratoId=c.Id WHERE pe.PrestacionId=@Id;
  END;
  IF @Prueba=0 AND EXISTS(SELECT 1 FROM(SELECT SUM(m.Valor) OVER(PARTITION BY m.ContratoId,m.Tipo ORDER BY m.Fecha,m.Id ROWS UNBOUNDED PRECEDING) Saldo FROM dbo.NmMovimientoSaldo m JOIN dbo.NmPrestacionEmpleado pe ON pe.PrestacionId=@Id AND pe.ContratoId=m.ContratoId)s WHERE s.Saldo<0) THROW 51023,N'La actuación dejaría saldos negativos en una fecha posterior. Revisa los movimientos de saldos.',1;
  UPDATE dbo.NmPrestacion SET Estado=CASE @Accion WHEN N'Aprobar' THEN N'Aprobada' ELSE N'Anulada' END,Aprobado=CASE WHEN @Accion=N'Aprobar' THEN SYSDATETIMEOFFSET() ELSE Aprobado END,Anulado=CASE WHEN @Accion=N'Anular' THEN SYSDATETIMEOFFSET() END,Motivo=@Motivo WHERE Id=@Id;
@@ -552,7 +588,7 @@ BEGIN
  SELECT x.*,c.Numero,e.Nombres+N' '+e.Apellidos Colaborador,CONVERT(bit,CASE WHEN x.Resultado IN(N'Falta en la nómina',N'Cambió',N'Ya no aplica') THEN 1 ELSE 0 END) Diferente FROM(
   SELECT COALESCE(f.ContratoId,a.ContratoId) ContratoId,COALESCE(f.Origen,a.Origen) Origen,COALESCE(f.Motivo,a.Motivo) Motivo,COALESCE(f.Tipo,a.Tipo) Tipo,COALESCE(f.Inicio,a.Inicio) Inicio,COALESCE(f.Fin,a.Fin) Fin,COALESCE(f.Horas,a.Horas) Horas,f.Situacion,
    CASE WHEN a.Clave IS NOT NULL AND (f.Clave IS NULL OR f.Estado=N'Fuera') THEN N'Ya no aplica' WHEN f.Estado=N'Fuera' THEN N'No se aplica' WHEN a.Clave IS NULL THEN N'Falta en la nómina' WHEN a.Tipo<>f.Tipo OR a.Inicio<>f.Inicio OR a.Fin<>f.Fin OR a.DiasPrevios<>f.DiasPrevios OR ISNULL(a.Horas,0)<>ISNULL(f.Horas,0) THEN N'Cambió' ELSE N'Incluida' END Resultado
-  FROM(SELECT f.* FROM dbo.fn_Nm_Ausencias(@Ini,@Fin) f JOIN dbo.NmContrato c ON c.Id=f.ContratoId AND c.EmpresaId=@Empresa AND c.Activo=1 AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0))f FULL JOIN(SELECT * FROM dbo.NmAusenciaPeriodo WHERE PeriodoId=@PeriodoId)a ON a.ContratoId=f.ContratoId AND a.Clave=f.Clave)x
+  FROM(SELECT f.* FROM dbo.fn_Nm_Ausencias(@Ini,@Fin) f JOIN dbo.NmContrato c ON c.Id=f.ContratoId AND c.EmpresaId=@Empresa AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0))f FULL JOIN(SELECT * FROM dbo.NmAusenciaPeriodo WHERE PeriodoId=@PeriodoId)a ON a.ContratoId=f.ContratoId AND a.Clave=f.Clave)x
  JOIN dbo.NmContrato c ON c.Id=x.ContratoId JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId ORDER BY CASE WHEN x.Resultado IN(N'Falta en la nómina',N'Cambió',N'Ya no aplica') THEN 0 WHEN x.Resultado=N'No se aplica' THEN 1 ELSE 2 END,e.Apellidos,x.Inicio;
  -- Lo que cambió por persona frente a la versión anterior del mismo periodo.
  DECLARE @Previa int=(SELECT MAX(Id) FROM dbo.NmLiquidacion WHERE PeriodoId=@PeriodoId AND Id<@Lq);

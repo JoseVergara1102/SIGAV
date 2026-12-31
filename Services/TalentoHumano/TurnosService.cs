@@ -22,7 +22,7 @@ public class TurnosService(SigavSeguridadContext db,SigavNominaContext nomina,Na
  {
   q=string.IsNullOrWhiteSpace(q)?null:q.Trim();if(q?.Length>100)throw new ReglaThException("La búsqueda admite hasta 100 caracteres.");
   var m=new CuadroVista{Rango=rango,Area=string.IsNullOrWhiteSpace(area)?null:area,CargoId=cargoId,Q=q,Tipos=await Tipos(),Grupos=await Grupos(),Regla=await Regla()};
-  var contratos=await nomina.Contratos.AsNoTracking().Where(c=>c.Activo).OrderBy(c=>c.Id).Select(c=>new{c.EmpleadoId,c.CentroCostoId,c.CentroCosto.Nombre}).ToListAsync();
+  var contratos=await nomina.Contratos.AsNoTracking().Where(c=>c.Activo||c.RetiroId!=null&&c.Fin>=rango.Desde).OrderBy(c=>c.Activo).ThenBy(c=>c.Id).Select(c=>new{c.EmpleadoId,c.CentroCostoId,c.CentroCosto.Nombre}).ToListAsync();
   var ligados=await db.Set<ThServicioTurno>().AsNoTracking().ToDictionaryAsync(s=>s.CentroCostoId,s=>s.GrupoId);
   m.Servicios=contratos.DistinctBy(c=>c.CentroCostoId).Select(c=>new ServicioTurnos(c.CentroCostoId,c.Nombre,ligados.TryGetValue(c.CentroCostoId,out var g)?g:null)).OrderBy(s=>s.Nombre,StringComparer.CurrentCulture).ToList();
   var areas=contratos.GroupBy(c=>c.EmpleadoId).ToDictionary(g=>g.Key,g=>g.Last().Nombre);

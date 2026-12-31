@@ -39,10 +39,10 @@ BEGIN
  DECLARE @Hoy date=CONVERT(date,GETDATE());
  SELECT c.Id,c.Numero,c.EmpresaId,c.Inicio,c.Fin,c.Activo,e.Nombres+N' '+e.Apellidos Colaborador,e.Identificacion,COALESCE(s.Salario,c.Salario) Salario,
   f.UltimaPrima,f.UltimaCesantia,f.VacacionesHasta,CASE WHEN s.Desde>ISNULL(f.UltimoAumento,'19000101') THEN s.Desde ELSE f.UltimoAumento END UltimoAumento,ISNULL(f.ProvisionVacaciones,0) ProvisionVacaciones,f.Version,
-  CONVERT(decimal(9,2),v.Completos) Completos,v.Proporcional,r.Id RetiroId,r.Estado RetiroEstado
+  CONVERT(decimal(9,2),v.Completos) Completos,v.Proporcional,r.Id RetiroId,r.Estado RetiroEstado,r.Version RetiroVersion,r.Hasta RetiroHasta,r.Causa RetiroCausa,r.Neto RetiroNeto,r.Creado RetiroCreado
  FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId LEFT JOIN dbo.NmContratoFechas f ON f.ContratoId=c.Id CROSS APPLY dbo.fn_Nm_VacacionesPendientes(c.Id,@Hoy)v
  OUTER APPLY(SELECT TOP(1) Salario,Desde FROM dbo.NmSalarioVigencia WHERE ContratoId=c.Id AND Desde<=@Hoy ORDER BY Desde DESC)s
- OUTER APPLY(SELECT TOP(1) p.Id,p.Estado FROM dbo.NmPrestacion p JOIN dbo.NmPrestacionEmpleado pe ON pe.PrestacionId=p.Id WHERE pe.ContratoId=c.Id AND p.Tipo=N'Retiro' AND p.Estado<>N'Anulada' ORDER BY p.Id DESC)r WHERE c.Id=@ContratoId;
+ OUTER APPLY(SELECT TOP(1) p.Id,p.Estado,p.Version,p.Hasta,p.Causa,p.Neto,p.Creado FROM dbo.NmPrestacion p JOIN dbo.NmPrestacionEmpleado pe ON pe.PrestacionId=p.Id WHERE pe.ContratoId=c.Id AND p.Tipo=N'Retiro' AND p.Estado<>N'Anulada' ORDER BY p.Id DESC)r WHERE c.Id=@ContratoId;
  SELECT Id,Inicio,Fin,Dias,Disfrutados,Compensados,Version FROM dbo.NmPeriodoVacacional WHERE ContratoId=@ContratoId ORDER BY Inicio DESC;
 END;
 GO
