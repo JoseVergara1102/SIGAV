@@ -61,6 +61,51 @@ try
     Check(await db.Contratos.AsNoTracking().AnyAsync(c=>c.Id==contratos[0]&&c.Salario==1750905),"El ajuste del mínimo conserva el salario contractual de 2026");
     var normativa=await Proceso("usp_Nm_ConsultarNormativa",P("@EmpresaId",SqlDbType.Int,empresaId));Check((decimal)normativa.Tables[3].Rows.Cast<DataRow>().Single(r=>(int)r["Id"]==contratos[0])["Salario2027"]==minimo,"El salario vigente de enero aplica el mínimo de 2027");
     Check(normativa.Tables[4].Rows.Count==10,"Repetir la configuración no duplica las reglas");
+    // Aumento individual: se prueba con fechas posteriores a enero para no alterar el cálculo que sigue.
+    Task<DataSet> Aumento(int contrato,decimal valor,DateTime desde,bool reemplazar=false)=>Proceso("usp_Nm_RegistrarAumento",P("@ContratoId",SqlDbType.Int,contrato),P("@Desde",SqlDbType.Date,desde),P("@Salario",SqlDbType.Decimal,valor),P("@Motivo",SqlDbType.NVarChar,"Prueba",500),P("@Reemplazar",SqlDbType.Bit,reemplazar));
+    DateTime abril=new(2027,4,1),mayo=new(2027,5,16);
+    foreach(var (valor,desde,texto) in new[]{(2000000m,new DateTime(2026,12,16),"El aumento no admite fechas anteriores a 2027"),(2000000m,new DateTime(2027,4,10),"El aumento empieza con la quincena"),(2000000m,new DateTime(2029,1,1),"El aumento no se anticipa más de un año"),(minimo,abril,"El aumento debe superar el salario anterior"),(0m,abril,"El aumento exige un valor")})await Rechaza(()=>Aumento(contratos[0],valor,desde),texto);
+    await Aumento(contratos[0],2100000,abril);await Rechaza(()=>Aumento(contratos[0],2200000,abril),"Reemplazar un salario de la misma fecha exige confirmarlo");await Aumento(contratos[0],2200000,abril,true);
+    await Rechaza(()=>Aumento(contratos[0],2300000,new(2027,3,1)),"El aumento no puede superar un salario posterior");
+    var rutaAumento="/Nomina/Contratos/Aumento/"+contratos[0];var ventana=await cliente.GetStringAsync(rutaAumento);
+    async Task<string> PorVentana(string salario,string desde)=>WebUtility.HtmlDecode(await(await cliente.PostAsync(rutaAumento,new FormUrlEncodedContent(new Dictionary<string,string>{["__RequestVerificationToken"]=Regex.Match(ventana,"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value,["salario"]=salario,["desde"]=desde}))).Content.ReadAsStringAsync());
+    Check(ventana.Contains("value=\"2027-")&&(await PorVentana("2500000","2027-05-10")).Contains("día 1 o el 16"),"La ventana propone fecha y explica el rechazo");
+    Check((await PorVentana("2500000","2027-05-16")).Contains("data-ficha-recargar=\"true\""),"La ventana registra el aumento y pide actualizar el listado");
+    var salarios=(await Proceso("usp_Nm_ConsultarSalarios",P("@ContratoId",SqlDbType.Int,contratos[0]))).Tables[1].Rows.Cast<DataRow>().Select(r=>((DateTime)r["Desde"],(decimal)r["Salario"])).ToArray();
+    Check(salarios.SequenceEqual(new[]{(mayo,2500000m),(abril,2200000m),(new DateTime(2027,1,1),minimo),(new DateTime(2026,1,1),1750905m)}),"El historial conserva el salario original y cada aumento");
+    Check((await Consulta($"SELECT COUNT(*) FROM dbo.NmTrazaProceso WHERE Entidad=N'NmContrato' AND RegistroId={contratos[0]} AND Operacion=N'RegistrarAumento'")).Tables[0].Rows[0][0] is 3,"Cada aumento queda en la traza");
+    // Salario base de Talento Humano: contrato aparte, que se inactiva para no entrar en el cálculo que sigue.
+    Check((await Consulta($"SELECT SalarioBase FROM dbo.ThSalario WHERE EmpleadoId={empleados[0]}")).Tables[0].Rows[0][0] is decimal masivo&&masivo==minimo,"El ajuste masivo actualiza Talento Humano y un aumento futuro todavía no");
+    // Registro del mínimo de un año: el que se crea es el siguiente y se retira al terminar.
+    var nuevo=DateTime.Today.Year+1;if(!await db.Parametros.AnyAsync(p=>p.Anio==nuevo))
+    {
+        Task<DataSet> Registrar(int anio,decimal valor,decimal auxilio,byte[]? version=null)=>Proceso("usp_Nm_GuardarSalarioMinimo",P("@Anio",SqlDbType.Int,anio),P("@Minimo",SqlDbType.Decimal,valor),P("@Auxilio",SqlDbType.Decimal,auxilio),P("@Fuente",SqlDbType.NVarChar,"Prueba "+tag,500),P("@Version",SqlDbType.Binary,version,8));
+        try
+        {
+            await Rechaza(()=>Registrar(nuevo,minimo-1,300000),"El mínimo no puede bajar frente al año anterior");await Rechaza(()=>Registrar(nuevo+1,3000000,300000),"No se registra un año lejano");await Rechaza(()=>Registrar(2027,minimo,294254),"Una vigencia existente exige su versión");
+            var formulario=new Dictionary<string,string>(datosMinimo){["anio"]=nuevo.ToString(),["minimo"]="2100000",["auxilio"]="320000",["fuente"]="Prueba "+tag};formulario.Remove("contratos");
+            Check(paginaMinimo.Contains("Actualizar nuevo salario mínimo")||WebUtility.HtmlDecode(paginaMinimo).Contains("Actualizar nuevo salario mínimo"),"La pantalla ofrece registrar el salario mínimo");
+            var registro=await cliente.PostAsync("/Nomina/SalarioMinimo/Registrar",new FormUrlEncodedContent(formulario));var creado=await db.Parametros.AsNoTracking().SingleAsync(p=>p.Anio==nuevo);
+            Check(registro.StatusCode==HttpStatusCode.Redirect&&creado.SalarioMinimo==2100000&&creado.AuxilioTransporte==320000&&creado.Uvt==null&&creado.PensionEmpleador==12&&creado.PermiteAjusteMinimo=="S","La pantalla registra el mínimo y el subsidio, y copia los porcentajes");
+            await Registrar(nuevo,2150000,330000,creado.Version);creado=await db.Parametros.AsNoTracking().SingleAsync(p=>p.Anio==nuevo);Check(creado.SalarioMinimo==2150000&&creado.AuxilioTransporte==330000,"Los valores del año se corrigen con su versión");
+            Task<DataSet> AplicarNuevo()=>Proceso("usp_Nm_AplicarSalarioMinimo",P("@EmpresaId",SqlDbType.Int,empresaId),P("@Anio",SqlDbType.Int,nuevo),P("@Minimo",SqlDbType.Decimal,2150000m),P("@Contratos",SqlDbType.NVarChar,"[0]",-1));
+            creado.PermiteAjusteMinimo="N";await servicio.Guardar(creado,true);var oculta=await cliente.GetStringAsync($"/Nomina/SalarioMinimo?empresaId={empresaId}&anio={nuevo}");
+            Check(oculta.Contains("Aplicar salario m")==false&&WebUtility.HtmlDecode(oculta).Contains("desactivado para "+nuevo),"Con N el botón no aparece");
+            try{await AplicarNuevo();throw new Exception("Con N se aplicó el mínimo");}catch(ReglaNominaException ex){Check(ex.Message.Contains("desactivado"),"Con N el procedimiento también rechaza el ajuste");}
+        }
+        finally{await db.Parametros.Where(p=>p.Anio==nuevo&&p.Fuente=="Prueba "+tag).ExecuteDeleteAsync();}
+    }
+    Check((await cliente.GetStringAsync("/Nomina/Contratos")).Contains("/Nomina/SalarioMinimo"),"Con S el acceso aparece en Contratos");
+    var et=new NmEmpleado{Identificacion=tag+"T",Nombres="Prueba talento",Apellidos=tag};await servicio.Guardar(et,false);empleados.Add(et.Id);var ct=new NmContrato{EmpleadoId=et.Id,EmpresaId=empresaId,Numero=tag+"T",TipoContratoId=tipo.Id,CargoId=cargo.Id,CentroCostoId=centro.Id,Inicio=new(2026,1,1),Salario=2000000,HorasMes=210,Periodicidad="Quincenal"};await servicio.Guardar(ct,false);
+    async Task<(decimal,DateTime,string,int)> Talento(){var r=(await Consulta($"SELECT SalarioBase,VigenteDesde,Origen,(SELECT COUNT(*) FROM dbo.ThCambioSalario WHERE EmpleadoId={et.Id}) Cambios FROM dbo.ThSalario WHERE EmpleadoId={et.Id}")).Tables[0].Rows[0];return((decimal)r[0],(DateTime)r[1],(string)r[2],(int)r[3]);}
+    var hoy=DateTime.Today;var rige=new DateTime(hoy.Year,hoy.Month,hoy.Day>=16?16:1);
+    Check((string)(await Aumento(ct.Id,3000000,rige)).Tables[0].Rows[0]["Talento"]=="Actualizado"&&await Talento()==(3000000m,rige,"Nómina SIGAV",1),"El aumento vigente actualiza el salario base de Talento Humano y su historial");
+    await Aumento(ct.Id,3100000,rige,true);Check(await Talento()==(3100000m,rige,"Nómina SIGAV",2),"Corregir el aumento corrige Talento Humano");
+    Check((string)(await Aumento(ct.Id,3500000,rige.AddMonths(2))).Tables[0].Rows[0]["Talento"]=="Programado"&&(await Talento()).Item1==3100000,"Un aumento futuro queda programado");
+    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ThSalario SET SalarioBase=2000000,VigenteDesde='20260101' WHERE EmpleadoId={et.Id}");
+    await Proceso("usp_Nm_ActualizarSalarioTalento");await Proceso("usp_Nm_ActualizarSalarioTalento");Check(await Talento()==(3100000m,rige,"Nómina SIGAV",3),"La revisión periódica aplica el aumento que ya rige una sola vez");
+    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ThSalario SET SalarioBase=3200000,Origen=N'Manual' WHERE EmpleadoId={et.Id}");await Proceso("usp_Nm_ActualizarSalarioTalento");Check((await Talento()).Item1==3200000,"La revisión periódica respeta un cambio manual de Talento Humano");
+    await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.NmContrato SET Activo=0 WHERE Id={ct.Id}");
     var periodo=new NmPeriodo{EmpresaId=empresaId,Codigo=tag,Nombre="Escenario interno enero 2027",Inicio=new(2027,1,1),Fin=new(2027,1,15),Pago=new(2027,1,15),Periodicidad="Quincenal"};await servicio.Guardar(periodo,false);
     await servicio.CambiarPeriodo(periodo.Id,periodo.Version,"abrir");
     Check(await db.Periodos.AsNoTracking().AnyAsync(p=>p.Id==periodo.Id&&p.Estado=="Abierto"),"La captura se puede preparar mientras se verifica la UVT, sin generar resultados");
@@ -144,6 +189,7 @@ try
     var borrado=await PorPantalla(cliente,"/Nomina/Periodos?q="+tag);Check(borrado.Headers.Location?.ToString()=="/Nomina/Periodos"&&await Contar($"dbo.NmPeriodo WHERE Id={periodo.Id}")+await Contar($"dbo.NmBasePeriodo WHERE PeriodoId={periodo.Id}")+await Contar($"dbo.NmDatoLegalPeriodo WHERE PeriodoId={periodo.Id}")+await Contar($"dbo.NmLiquidacion WHERE PeriodoId={periodo.Id}")==0,"Administrador elimina el periodo con todo su contenido");
     Check(await Contar($"dbo.NmTrazaProceso WHERE Entidad=N'NmPeriodo' AND RegistroId={periodo.Id} AND Operacion=N'Eliminar' AND JSON_QUERY(Antes,'$.Bases') IS NOT NULL AND JSON_QUERY(Antes,'$.Liquidaciones[0].Empleados[0].Lineas') IS NOT NULL")==1,"La traza conserva una copia de lo eliminado");
     await Eliminar("NmContrato",contratos[0]);Check(await Contar($"dbo.NmSalarioVigencia WHERE ContratoId={contratos[0]}")==0,"El contrato sin movimientos se elimina con sus salarios fechados");
+    await Rechaza(()=>Eliminar("NmEmpleado",empleados[0]),"Un colaborador con historial salarial se conserva");await db.Database.ExecuteSqlInterpolatedAsync($"DELETE dbo.ThCambioSalario WHERE EmpleadoId={empleados[0]};DELETE dbo.ThSalario WHERE EmpleadoId={empleados[0]}");
     await Eliminar("NmEmpleado",empleados[0]);Check(await Contar($"dbo.NmEmpleado WHERE Id={empleados[0]}")==0,"El colaborador sin contratos ni gestión se elimina");
     // Préstamos, saldos, vacaciones, ausencias, novedades, mapas y conceptos sobre el contrato restante.
     var contrato=contratos[1];var concepto=(int)(await Consulta("SELECT Id FROM dbo.NmConcepto WHERE Codigo=N'DX01'")).Tables[0].Rows[0][0];
@@ -170,8 +216,9 @@ DELETE e FROM dbo.NmLiquidacionEmpleado e JOIN dbo.NmLiquidacion l ON l.Id=e.Liq
 DELETE l FROM dbo.NmLiquidacion l JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId WHERE p.EmpresaId={empresaId};
 DELETE d FROM dbo.NmDatoLegalPeriodo d JOIN dbo.NmPeriodo p ON p.Id=d.PeriodoId WHERE p.EmpresaId={empresaId};
 DELETE b FROM dbo.NmBasePeriodo b JOIN dbo.NmPeriodo p ON p.Id=b.PeriodoId WHERE p.EmpresaId={empresaId};DELETE FROM dbo.NmPeriodo WHERE EmpresaId={empresaId};DELETE FROM dbo.NmReglaCalculo WHERE EmpresaId={empresaId};
-DELETE z FROM dbo.NmTrazaProceso z JOIN dbo.NmContrato c ON c.Id=z.RegistroId AND z.Entidad=N'NmContrato' AND z.Operacion=N'AjustarSalarioMinimo' WHERE c.EmpresaId={empresaId};
+DELETE z FROM dbo.NmTrazaProceso z JOIN dbo.NmContrato c ON c.Id=z.RegistroId AND z.Entidad=N'NmContrato' AND z.Operacion IN(N'AjustarSalarioMinimo',N'RegistrarAumento') WHERE c.EmpresaId={empresaId};
 DELETE s FROM dbo.NmSalarioVigencia s JOIN dbo.NmContrato c ON c.Id=s.ContratoId WHERE c.EmpresaId={empresaId};DELETE FROM dbo.NmContrato WHERE EmpresaId={empresaId};DELETE FROM dbo.NmPerfilLegalEmpresa WHERE EmpresaId={empresaId};DELETE FROM dbo.NmEmpresa WHERE Id={empresaId};");
+    foreach(var e in empleados)await db.Database.ExecuteSqlInterpolatedAsync($"DELETE dbo.ThCambioSalario WHERE EmpleadoId={e};DELETE dbo.ThSalario WHERE EmpleadoId={e}");
     await db.Empleados.Where(e=>empleados.Contains(e.Id)).ExecuteDeleteAsync();await db.Catalogos.Where(c=>catalogos.Contains(c.Id)).ExecuteDeleteAsync();if(institucionId>0)await th.Instituciones.Where(i=>i.Id==institucionId).ExecuteDeleteAsync();await app.StopAsync();Console.WriteLine("Escenario ficticio eliminado. Se conservan los parámetros oficiales y los datos reales.");
 }
 static SqlParameter P(string n,SqlDbType t,object? v,int size=0)=>NominaSp.P(n,t,v,size);

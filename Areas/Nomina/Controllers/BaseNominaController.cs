@@ -18,6 +18,8 @@ public abstract class BaseNominaController<T>(SigavNominaContext db,NominaServic
     protected abstract string[] Columnas {get;}
     protected abstract IQueryable<T> Consulta(string? q,string? tipo);
     protected abstract FilaNm Fila(T registro);
+    /// <summary>Carga lo que necesiten las filas de la página antes de mostrarlas.</summary>
+    protected virtual Task PrepararFilas(List<T> registros)=>Task.CompletedTask;
     protected abstract Task<List<CampoNm>> Campos(T registro);
     protected virtual bool TipoValido(string? tipo)=>true;
     protected virtual T Nuevo(string? tipo)=>new();
@@ -37,7 +39,8 @@ public abstract class BaseNominaController<T>(SigavNominaContext db,NominaServic
         var consulta=Consulta(q,tipo);var filtrar=ConEstado;
         if(filtrar&&estado!="")consulta=consulta.Where(x=>EF.Property<bool>(x,"Activo")== (estado=="activo"));
         var total=await consulta.CountAsync();pagina=Math.Clamp(pagina,1,Math.Max(1,(total+14)/15));
-        return new ListaNominaVista{Titulo=Titulo,Descripcion=Descripcion,Columnas=Columnas,Total=total,Pagina=pagina,Q=q,Tipo=tipo,Estado=estado,FiltrarEstado=filtrar,Filas=(await consulta.OrderByDescending(x=>x.Id).Skip((pagina-1)*15).Take(15).ToListAsync()).Select(Fila).ToList()};
+        var registros=await consulta.OrderByDescending(x=>x.Id).Skip((pagina-1)*15).Take(15).ToListAsync();await PrepararFilas(registros);
+        return new ListaNominaVista{Titulo=Titulo,Descripcion=Descripcion,Columnas=Columnas,Total=total,Pagina=pagina,Q=q,Tipo=tipo,Estado=estado,FiltrarEstado=filtrar,Filas=registros.Select(Fila).ToList()};
     }
     [HttpGet,Permiso(AccionPermiso.Crear)]
     public async Task<IActionResult> Registrar(string? tipo,int? empleadoId=null)

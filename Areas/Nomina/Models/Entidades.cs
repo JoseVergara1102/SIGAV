@@ -171,6 +171,8 @@ public class NmParametroAnual : IRegistroNm
     [Range(typeof(decimal),"0","100",ParseLimitsInInvariantCulture=true,ConvertValueInInvariantCulture=true), Display(Name="Pensión empleador (%)")] public decimal PensionEmpleador { get; set; }
     /// <summary>S: cada quincena lleva sus descuentos. N: la primera se paga plena y la segunda descuenta todo el mes.</summary>
     [Required, RegularExpression("^[SN]$",ErrorMessage="Selecciona S o N."), StringLength(1), Display(Name="Se descuenta en ambos periodos")] public string DescuentaAmbosPeriodos { get; set; } = "N";
+    /// <summary>S: en ese año aparece el botón para subir los contratos al salario mínimo.</summary>
+    [Required, RegularExpression("^[SN]$",ErrorMessage="Selecciona S o N."), StringLength(1), Display(Name="Mostrar el botón de subir salario mínimo")] public string PermiteAjusteMinimo { get; set; } = "S";
     [Required, StringLength(500), Display(Name="Fuente de los valores / soporte de revisión")] public string Fuente { get; set; } = "";
     [Timestamp] public byte[] Version { get; set; } = [];
 }

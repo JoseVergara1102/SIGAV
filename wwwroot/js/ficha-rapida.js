@@ -41,5 +41,6 @@
             mensaje('No se pudo abrir la ficha', error.message === '404' ? 'El registro ya no existe. Actualiza el listado.' : error.message === '403' ? 'No tienes permiso para consultar este registro.' : 'Revisa la conexión e inténtalo de nuevo.');
         } finally { if (actual === pedido) modal.removeAttribute('aria-busy'); }
     }
-    modal.addEventListener('hidden.bs.modal', () => { pedido?.abort(); contenido.replaceChildren(); disparador?.isConnected && disparador.focus(); disparador = undefined; });
+    // Si la ventana guardó un dato que muestra el listado, este se actualiza al cerrarla.
+    modal.addEventListener('hidden.bs.modal', () => { pedido?.abort(); if (contenido.querySelector('[data-ficha-recargar]')) { location.reload(); return; } contenido.replaceChildren(); disparador?.isConnected && disparador.focus(); disparador = undefined; });
 })();

@@ -105,7 +105,7 @@ public class ParametrosController(SigavNominaContext db,NominaService s,ILogger<
     protected override string[] Columnas=>["Vigencia","Salario de referencia","UVT","Descuenta en ambos periodos","Fuente"];
     protected override IQueryable<NmParametroAnual> Consulta(string? q,string? tipo)=>Db.Parametros.AsNoTracking().Where(x=>q==null||x.Fuente.Contains(q));
     protected override FilaNm Fila(NmParametroAnual x)=>new(x.Id,[x.Anio.ToString(),x.SalarioMinimo.ToString("N0"),x.Uvt?.ToString("N0")??"Pendiente de publicación oficial",x.DescuentaAmbosPeriodos=="S"?"S · En las dos quincenas":"N · Todo en la segunda",x.Fuente],x.Version);
-    protected override Task<List<CampoNm>> Campos(NmParametroAnual x)=>Task.FromResult<List<CampoNm>>([Campo("Anio","Vigencia","number"),Campo("SalarioMinimo","Salario mínimo de referencia","decimal"),Campo("AuxilioTransporte","Auxilio de transporte","decimal"),Campo("Uvt","Valor UVT","decimal"),Campo("SaludEmpleado","Salud empleado (%)","decimal"),Campo("SaludEmpleador","Salud empleador (%)","decimal"),Campo("PensionEmpleado","Pensión empleado (%)","decimal"),Campo("PensionEmpleador","Pensión empleador (%)","decimal"),new("DescuentaAmbosPeriodos","Se descuenta en ambos periodos","select",[new("N","N · Primera quincena plena; todo se descuenta en la segunda"),new("S","S · Se descuenta en las dos quincenas")]),Campo("Fuente","Fuente de los valores / soporte de revisión","textarea")]);
+    protected override Task<List<CampoNm>> Campos(NmParametroAnual x)=>Task.FromResult<List<CampoNm>>([Campo("Anio","Vigencia","number"),Campo("SalarioMinimo","Salario mínimo de referencia","decimal"),Campo("AuxilioTransporte","Auxilio de transporte","decimal"),Campo("Uvt","Valor UVT","decimal"),Campo("SaludEmpleado","Salud empleado (%)","decimal"),Campo("SaludEmpleador","Salud empleador (%)","decimal"),Campo("PensionEmpleado","Pensión empleado (%)","decimal"),Campo("PensionEmpleador","Pensión empleador (%)","decimal"),new("DescuentaAmbosPeriodos","Se descuenta en ambos periodos","select",[new("N","N · Primera quincena plena; todo se descuenta en la segunda"),new("S","S · Se descuenta en las dos quincenas")]),new("PermiteAjusteMinimo","Mostrar el botón de subir salario mínimo","select",[new("S","S · Se muestra"),new("N","N · Se oculta")]),Campo("Fuente","Fuente de los valores / soporte de revisión","textarea")]);
 }
 
 [Modulo("nom.contratos")]
@@ -121,11 +121,11 @@ public class ContratosController(SigavNominaContext db,NominaService s,ILogger<C
         var c=await Db.Contratos.AsNoTracking().AsSplitQuery().Include(x=>x.Empresa).Include(x=>x.Empleado).Include(x=>x.TipoContrato).Include(x=>x.Vinculacion).Include(x=>x.Cargo).Include(x=>x.CentroCosto).Include(x=>x.CentroTrabajo).Include(x=>x.Unidad).Include(x=>x.Grupo).Include(x=>x.Municipio).Include(x=>x.Eps).Include(x=>x.Pension).Include(x=>x.Cesantias).Include(x=>x.Arl).Include(x=>x.Caja).Include(x=>x.Banco).Include(x=>x.MedioPago).SingleOrDefaultAsync(x=>x.Id==id);
         if(c==null)return NotFound();
         var hoy=DateOnly.FromDateTime(DateTime.Today);
-        var salario=await Db.Database.SqlQuery<decimal?>($"SELECT TOP(1) Salario Value FROM dbo.NmSalarioVigencia WHERE ContratoId={id} AND Desde<={hoy} ORDER BY Desde DESC").FirstOrDefaultAsync()??c.Salario;
+        var salario=(await Db.SalariosVigentesAsync([id])).GetValueOrDefault(id)?.Salario??c.Salario;
         var acciones=new List<AccionFicha>();
         if(c.RetiroId==null&&await nav.PuedeAsync("nom.contratos",Sigav.Models.Navegacion.AccionPermiso.Editar))acciones.Add(new("Editar contrato",Url.Action(nameof(Editar),new{id})!,true));
         acciones.Add(new("Conceptos del contrato",Url.Action(nameof(Conceptos),new{id})!));
-        if(c.Activo&&await nav.PuedeAsync("nom.contratos",Sigav.Models.Navegacion.AccionPermiso.Editar))acciones.Add(new("Actualizar contrato",Url.Action(nameof(Actualizar),new{id})!,Ventana:true));
+        if(c.Activo&&await nav.PuedeAsync("nom.contratos",Sigav.Models.Navegacion.AccionPermiso.Editar)){acciones.Add(new("Registrar aumento",Url.Action(nameof(Aumento),new{id})!,Ventana:true));acciones.Add(new("Actualizar contrato",Url.Action(nameof(Actualizar),new{id})!,Ventana:true));}
         if(c.Activo&&await nav.PuedeAsync("nom.liquidaciones",Sigav.Models.Navegacion.AccionPermiso.Crear))acciones.Add(new("Simular pago del mes",Url.Action(nameof(Simular),new{id})!,Ventana:true));
         if(c.Activo&&await nav.PuedeAsync("nom.retiro"))acciones.Add(new("Liquidar contrato",Url.Action(nameof(Liquidar),new{id})!,Ventana:true));
         if(c.RetiroId!=null&&await nav.PuedeAsync("nom.retiro"))acciones.Add(new("Revertir liquidación",Url.Action(nameof(Liquidar),new{id})!,Ventana:true));
@@ -157,6 +157,25 @@ public class ContratosController(SigavNominaContext db,NominaService s,ILogger<C
         }
         catch(ReglaNominaException ex){TempData["Error"]=ex.Message;}
         return RedirectToAction(nameof(Conceptos),new{id});
+    }
+    /// <summary>Registra un salario fechado sin tocar el original del contrato.</summary>
+    [HttpGet,Permiso(Sigav.Models.Navegacion.AccionPermiso.Editar),ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+    public Task<IActionResult> Aumento(int id,[FromServices]NominaSp sql)=>VentanaAumento(id,sql);
+    [HttpPost,Permiso(Sigav.Models.Navegacion.AccionPermiso.Editar)]
+    public async Task<IActionResult> Aumento(int id,decimal? salario,DateOnly? desde,string? motivo,bool reemplazar,[FromServices]NominaSp sql)
+    {
+        if(!ModelState.IsValid||motivo?.Length>500)return await VentanaAumento(id,sql,error:"Revisa el salario, la fecha y el motivo. No se guardó ningún cambio.");
+        try
+        {
+            var r=(await sql.Ejecutar("usp_Nm_RegistrarAumento",NominaSp.P("@ContratoId",System.Data.SqlDbType.Int,id),Fecha("@Desde",desde),NominaSp.P("@Salario",System.Data.SqlDbType.Decimal,salario),NominaSp.P("@Motivo",System.Data.SqlDbType.NVarChar,motivo,500),NominaSp.P("@Reemplazar",System.Data.SqlDbType.Bit,reemplazar))).Tables[0].Rows[0];
+            return await VentanaAumento(id,sql,$"Aumento registrado: {FichaRapida.Cop((decimal)r["Salario"])} desde el {(DateTime)r["Desde"]:dd/MM/yyyy}. {((string)r["Talento"] switch{"Actualizado"=>"El salario base de Talento Humano también quedó actualizado. ","Programado"=>"El salario base de Talento Humano se actualizará al llegar esa fecha. ",_=>""})}Si ya preparaste la nómina de esa fecha, vuelve a prepararla.");
+        }
+        catch(ReglaNominaException ex){return await VentanaAumento(id,sql,error:ex.Message);}
+    }
+    async Task<IActionResult> VentanaAumento(int id,NominaSp sql,string? mensaje=null,string? error=null)
+    {
+        try{return PartialView("_RegistrarAumento",new ContratoFechasVista(await sql.Ejecutar("usp_Nm_ConsultarSalarios",NominaSp.P("@ContratoId",System.Data.SqlDbType.Int,id)),mensaje,error));}
+        catch(ReglaNominaException){return NotFound();}
     }
     /// <summary>Fechas ya pagadas del contrato: prima, cesantías, vacaciones y aumento.</summary>
     [HttpGet,Permiso(Sigav.Models.Navegacion.AccionPermiso.Editar),ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
@@ -245,11 +264,15 @@ public class ContratosController(SigavNominaContext db,NominaService s,ILogger<C
     protected override string Titulo=>"Contratos";protected override string Descripcion=>"Relaciona empleado, empresa, salario, afiliaciones y datos de pago. Los contratos con novedades conservan su información histórica.";
     protected override string[] Columnas=>["Colaborador","Cargo","Vigencia","Salario","Estado"];
     protected override IQueryable<NmContrato> Consulta(string? q,string? tipo)=>Db.Contratos.AsNoTracking().Include(x=>x.Empresa).Include(x=>x.Empleado).Include(x=>x.Cargo).Include(x=>x.CentroCosto).Where(x=>q==null||x.Numero.Contains(q)||x.Empleado.Nombres.Contains(q)||x.Empleado.Apellidos.Contains(q)||x.Empleado.Identificacion.Contains(q));
-    protected override FilaNm Fila(NmContrato x)=>new(x.Id,[x.Numero,x.Empleado.NombreCompleto,x.Cargo.Nombre,x.CentroCosto.Nombre,x.Inicio.ToString("dd/MM/yyyy"),x.Fin?.ToString("dd/MM/yyyy")??"",x.Salario.ToString("N0"),!x.Activo?"Inactivo":x.Fin<DateOnly.FromDateTime(DateTime.Today)?"Vencido":"Activo",VariasEmpresas?x.Empresa.Nombre:""],x.Version,x.RetiroId!=null?"Liquidado":null);
+    private Dictionary<int,SalarioVigente> salarios=[];
+    protected override async Task PrepararFilas(List<NmContrato> registros)=>salarios=await Db.SalariosVigentesAsync(registros.Select(c=>c.Id).ToArray());
+    private string[] DetalleSalario(int id)=>salarios.GetValueOrDefault(id) is {} s&&s.Salario!=s.Anterior?[s.Anterior.ToString("N0"),s.Desde.ToString("dd/MM/yyyy")]:["",""];
+    protected override FilaNm Fila(NmContrato x)=>new(x.Id,[x.Numero,x.Empleado.NombreCompleto,x.Cargo.Nombre,x.CentroCosto.Nombre,x.Inicio.ToString("dd/MM/yyyy"),x.Fin?.ToString("dd/MM/yyyy")??"",(salarios.GetValueOrDefault(x.Id)?.Salario??x.Salario).ToString("N0"),!x.Activo?"Inactivo":x.Fin<DateOnly.FromDateTime(DateTime.Today)?"Vencido":"Activo",VariasEmpresas?x.Empresa.Nombre:"",..DetalleSalario(x.Id)],x.Version,x.RetiroId!=null?"Liquidado":null);
     private bool? variasEmpresas;private bool VariasEmpresas=>variasEmpresas??=Db.Contratos.Select(c=>c.EmpresaId).Distinct().Count()>1;
+    private async Task<string?> AvisoSalario(int id)=>id>0&&(await Db.SalariosVigentesAsync([id])).GetValueOrDefault(id) is {} s?$"Este es el salario original del contrato. El salario vigente es $ {s.Salario:N0} desde el {s.Desde:dd/MM/yyyy} y es el que usa la nómina: cambiar este valor no lo modifica. Para subirlo usa «Registrar aumento» en el listado de contratos.":null;
     protected override async Task<List<CampoNm>> Campos(NmContrato x)=>[
         await Empresas(),new("EmpleadoId","Empleado","select",(await Db.Empleados.AsNoTracking().OrderBy(e=>e.Apellidos).ToListAsync()).Select(e=>new OpcionNm(e.Id.ToString(),e.Identificacion+" · "+e.NombreCompleto+(e.Activo?"":" (inactivo)"))).ToList()),
         Campo("Numero","Número de contrato"),await Catalogo("TipoContratoId","Tipo de contrato","tipos-contrato"),await Catalogo("VinculacionId","Tipo de vinculación","vinculaciones"),await Catalogo("CargoId","Cargo","cargos"),await Catalogo("CentroCostoId","Centro de costo","centros-costo"),await Catalogo("CentroTrabajoId","Centro de trabajo","centros-trabajo"),await Catalogo("UnidadId","Unidad funcional","unidades"),await Municipio("MunicipioId","Municipio de trabajo"),await Catalogo("GrupoId","Grupo de nómina","grupos"),
-        Campo("Inicio","Fecha de inicio","date"),Campo("Fin","Fecha de terminación","date"),Campo("Salario","Salario básico","decimal"),Campo("HorasMes","Horas pactadas por mes","decimal"),Elegir("TipoSalario","Tipo de salario",["Ordinario","Integral"]),Elegir("Periodicidad","Periodicidad",CatalogoNomina.Periodicidades),
+        Campo("Inicio","Fecha de inicio","date"),Campo("Fin","Fecha de terminación","date"),Campo("Salario","Salario básico","decimal") with{Aviso=await AvisoSalario(x.Id)},Campo("HorasMes","Horas pactadas por mes","decimal"),Elegir("TipoSalario","Tipo de salario",["Ordinario","Integral"]),Elegir("Periodicidad","Periodicidad",CatalogoNomina.Periodicidades),
         await Catalogo("EpsId","EPS","eps"),await Catalogo("PensionId","Fondo de pensiones","pensiones"),await Catalogo("CesantiasId","Fondo de cesantías","cesantias"),await Catalogo("ArlId","ARL","arl"),await Catalogo("CajaId","Caja de compensación","cajas"),await Catalogo("BancoId","Banco","bancos"),await Catalogo("MedioPagoId","Medio de pago","medios-pago"),Elegir("TipoCuenta","Tipo de cuenta",["Ahorros","Corriente"]),Campo("Cuenta","Cuenta bancaria"),Campo("Observaciones","Observaciones","textarea"),Campo("Activo","Contrato activo","checkbox")];
 }

@@ -23,7 +23,7 @@ public class SalariosController(SigavSeguridadContext db,NavegacionService nav,T
  }
  [HttpPost,Permiso(AccionPermiso.Editar)]public async Task<IActionResult> Sincronizar()
  {
-  try{var resultado=await salarios.Sincronizar();TempData["Mensaje"]=$"Consulta terminada: {resultado.Actualizados} salarios actualizados, {resultado.ConSalario} colaboradores con salario, {resultado.SinCoincidencia} sin coincidencia en nómina y {resultado.DatosPorRevisar} datos por revisar. Se conservaron {resultado.ConservadosManuales} registros manuales.";}
+  try{var resultado=await salarios.Sincronizar();TempData["Mensaje"]=$"Consulta terminada: {resultado.Actualizados} salarios actualizados, {resultado.ConSalario} colaboradores con salario, {resultado.SinCoincidencia} sin coincidencia en nómina y {resultado.DatosPorRevisar} datos por revisar. Se conservaron {resultado.ConservadosManuales} registros hechos en SIGAV.";}
   catch(Exception ex)when(Controlado(ex)){Error(ex);TempData["Error"]=ViewData["Error"];}
   return RedirectToAction(nameof(Index));
  }

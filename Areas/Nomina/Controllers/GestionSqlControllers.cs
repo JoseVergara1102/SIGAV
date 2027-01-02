@@ -102,13 +102,14 @@ public class ComprobantesController(NominaSp sql,EnvioComprobanteService envios,
         ViewData["Estado"]=estado;ViewData["Buscar"]=buscar;
         return View(await Sql.Ejecutar("usp_Nm_ComprobantesMes",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Mes",SqlDbType.Date,corte==default?null:corte.ToDateTime(TimeOnly.MinValue)),NominaSp.P("@Estado",SqlDbType.NVarChar,string.IsNullOrEmpty(estado)?null:estado,20),NominaSp.P("@Buscar",SqlDbType.NVarChar,buscar,100)));
     }
-    /// <summary>Documento soporte en XML de un colaborador, o de todo el mes en un ZIP. No lo transmite a la DIAN.</summary>
-    [HttpPost,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> Xml(int empresaId,DateOnly mes,int? contratoId)
+    /// <summary>Documento soporte en XML de un colaborador, o de los elegidos o todo el mes en un ZIP. No lo transmite a la DIAN.</summary>
+    [HttpPost,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> Xml(int empresaId,DateOnly mes,int? contratoId,int[]? contratos=null)
     {
         if(!ModelState.IsValid)return BadRequest();
         try
         {
-            var filas=(await Sql.Ejecutar("usp_Nm_PrepararNominaElectronica",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),Fecha("@Mes",mes),NominaSp.P("@ContratoId",SqlDbType.Int,contratoId))).Tables[0].Rows.Cast<DataRow>().ToList();
+            var filas=new List<DataRow>();
+            foreach(var c in contratoId==null&&contratos?.Length>0?contratos.Distinct().Select(x=>(int?)x):[contratoId])filas.AddRange((await Sql.Ejecutar("usp_Nm_PrepararNominaElectronica",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),Fecha("@Mes",mes),NominaSp.P("@ContratoId",SqlDbType.Int,c))).Tables[0].Rows.Cast<DataRow>());
             static byte[] Contenido(DataRow r)=>Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"+(r["XmlFirmado"] as string??(string)r["Xml"]));
             static string Nombre(DataRow r)=>$"{r["Numero"]}-{r["Identificacion"]}.xml";
             if(contratoId!=null){Response.Headers["X-Documento"]=(string)filas[0]["Numero"];if(filas[0]["XmlFirmado"] is string)Response.Headers["X-Firmado"]="1";return File(Contenido(filas[0]),"application/xml",Nombre(filas[0]));}
@@ -163,14 +164,16 @@ public class ComprobantesController(NominaSp sql,EnvioComprobanteService envios,
         catch(ReglaNominaException){return NotFound();}
     }
     /// <summary>Un solo comprobante por contrato con todas las quincenas del mes de esa liquidación.</summary>
-    [HttpGet]public async Task<IActionResult> Mes(int liquidacionId,int? empleadoLiquidacionId,bool soloContrato=false)
+    [HttpGet]public async Task<IActionResult> Mes(int liquidacionId,int? empleadoLiquidacionId,bool soloContrato=false,string? seleccion=null)
     {
+        var elegidos=(seleccion??"").Split(',',StringSplitOptions.RemoveEmptyEntries).Select(x=>int.TryParse(x,out var n)?n:0).ToHashSet();
         try
         {
             var d=await Leer(liquidacionId,empleadoLiquidacionId,true);var c=d.Tables[0].Rows.Cast<DataRow>().ToList();
             // Desde el listado se abre un contrato; la persona puede tener otro en el mismo mes.
             var hojas=ComprobantePago.Nomina(d,true);if(soloContrato&&hojas.Where(h=>h.Id==empleadoLiquidacionId).ToList() is {Count:1} una)hojas=una;
-            return View("VisorComprobantes",new VisorComprobantes(hojas.Count==1?"Comprobante final del mes":"Comprobantes del mes",$"{ComprobantePago.Rango(c.Min(r=>(DateTime)r["Desde"]),c.Max(r=>(DateTime)r["Hasta"]))} · {string.Join(" y ",c.Select(r=>$"{r["Periodo"]} {((string)r["Estado"]).ToLower()}"))}",hojas,Url.Action("Index",new{mes=c.Max(r=>(DateTime)r["Hasta"]).ToString("yyyy-MM")})!,Url.Action("Exportar",new{liquidacionId,empleadoLiquidacionId,delMes=true})));
+            if(elegidos.Count>0){hojas=hojas.Where(h=>elegidos.Contains(h.Id)).ToList();if(hojas.Count==0)return NotFound();}
+            return View("VisorComprobantes",new VisorComprobantes(hojas.Count==1?"Comprobante final del mes":"Comprobantes del mes",$"{ComprobantePago.Rango(c.Min(r=>(DateTime)r["Desde"]),c.Max(r=>(DateTime)r["Hasta"]))} · {string.Join(" y ",c.Select(r=>$"{r["Periodo"]} {((string)r["Estado"]).ToLower()}"))}",hojas,Url.Action("Index",new{mes=c.Max(r=>(DateTime)r["Hasta"]).ToString("yyyy-MM")})!,elegidos.Count>0?null:Url.Action("Exportar",new{liquidacionId,empleadoLiquidacionId,delMes=true})));
         }
         catch(ReglaNominaException){return NotFound();}
     }

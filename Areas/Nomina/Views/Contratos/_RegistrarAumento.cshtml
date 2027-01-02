@@ -1,0 +1,18 @@
+@model ContratoFechasVista
+@using System.Data
+@{var c=Model.Datos.Tables[0].Rows[0];var id=(int)c["Id"];var historia=Model.Datos.Tables[1].Rows.Cast<DataRow>().ToList();var guardado=Model.Mensaje!=null;var hayFechados=historia.Count>1;
+string Dia(object v)=>((DateTime)v).ToString("dd/MM/yyyy");string Enviado(string campo,string propio)=>!guardado&&Context.Request.HasFormContentType?Context.Request.Form[campo].ToString():propio;
+var ayuda=(string)c["Periodicidad"] switch{"Quincenal"=>"Debe ser el día 1 o el 16, cuando empieza la quincena.","Mensual"=>"Debe ser el día 1 del mes.",_=>"Debe ser el inicio de un periodo de nómina."};}
+<div class="modal-header"><div><h2 class="modal-title fs-5" id="fichaRapidaTitulo">Registrar aumento</h2><p class="ficha-subtitulo">@c["Colaborador"] · contrato @c["Numero"] · salario vigente @Sigav.Models.FichaRapida.Cop((decimal)c["Salario"])</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<div class="modal-body" data-ficha-recargar="@(guardado?"true":null)"><partial name="_AvisoVentana" model="Model"/>
+@if(!(bool)c["Activo"]){<div class="alert alert-warning">El contrato está inactivo: aquí solo se consulta su historial.</div>}
+else if(!guardado){<form asp-action="Aumento" asp-route-id="@id" method="post" id="form-aumento" data-ficha-form>
+<div class="row g-3"><div class="col-sm-6"><label class="form-label" for="a-salario">Nuevo salario mensual</label><input class="form-control" type="number" id="a-salario" name="salario" min="1" step="1" inputmode="numeric" required value="@Enviado("salario","")"/></div>
+<div class="col-sm-6"><label class="form-label" for="a-desde">Rige desde</label><input class="form-control" type="date" id="a-desde" name="desde" min="2027-01-01" required value="@Enviado("desde",((DateTime)c["Propuesta"]).ToString("yyyy-MM-dd"))" aria-describedby="a-ayuda"/><div class="form-text" id="a-ayuda">@ayuda</div></div>
+<div class="col-12"><label class="form-label" for="a-motivo">Motivo o soporte (opcional)</label><input class="form-control" id="a-motivo" name="motivo" maxlength="500" value="@Enviado("motivo","")"/></div></div>
+@if(hayFechados){<div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="a-reemplazar" name="reemplazar" value="true"/><label class="form-check-label" for="a-reemplazar">Reemplazar el salario que ya exista desde esa misma fecha</label></div>}
+</form>}
+<h3 class="fs-6 mt-4">Historial de salarios</h3>
+<div class="table-responsive"><table class="table align-middle pago-tabla" data-listado="manual"><thead><tr><th>Desde</th><th>Salario</th><th>Soporte</th></tr></thead><tbody>
+@foreach(var h in historia){<tr><td class="text-nowrap">@Dia(h["Desde"])</td><td class="text-nowrap"><strong>@Sigav.Models.FichaRapida.Cop((decimal)h["Salario"])</strong>@if((bool)h["Vigente"]){<small class="nm-cell-subtitle">Vigente</small>}</td><td class="small">@h["Fuente"]</td></tr>}</tbody></table></div></div>
+<div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>@if((bool)c["Activo"]&&!guardado){<button type="submit" form="form-aumento" class="btn btn-primary">Registrar aumento</button>}</div>

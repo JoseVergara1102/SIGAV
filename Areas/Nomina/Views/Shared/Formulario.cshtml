@@ -33,8 +33,9 @@
             }else if(campo.Tipo=="textarea"){
                 <textarea class="form-control" id="nm-@campo.Nombre" name="@campo.Nombre" rows="3" maxlength="@longitud" required="@Model.Obligatorio(campo.Nombre)">@valor</textarea>
             }else{
-                <input class="form-control" type="@(campo.Tipo=="decimal"?"number":campo.Tipo)" inputmode="@(campo.Tipo=="decimal"?"decimal":null)" step="@(campo.Tipo=="decimal"?campo.Nombre is "Salario" or "Valor" or "SalarioMinimo" or "AuxilioTransporte" or "Uvt"?"1":"0.0001":campo.Tipo=="number"?"1":null)" id="nm-@campo.Nombre" name="@campo.Nombre" value="@valor" maxlength="@longitud" required="@Model.Obligatorio(campo.Nombre)"/>
+                <input class="form-control" type="@(campo.Tipo=="decimal"?"number":campo.Tipo)" inputmode="@(campo.Tipo=="decimal"?"decimal":null)" step="@(campo.Tipo=="decimal"?campo.Nombre is "Salario" or "Valor" or "SalarioMinimo" or "AuxilioTransporte" or "Uvt"?"1":"0.0001":campo.Tipo=="number"?"1":null)" id="nm-@campo.Nombre" name="@campo.Nombre" value="@valor" maxlength="@longitud" required="@Model.Obligatorio(campo.Nombre)" aria-describedby="@(campo.Aviso==null?null:"aviso-"+campo.Nombre)"/>
             }
+            @if(campo.Aviso!=null){<div class="alert alert-warning small mt-2 mb-0" id="aviso-@campo.Nombre">@campo.Aviso</div>}
         }
         </div>
     }

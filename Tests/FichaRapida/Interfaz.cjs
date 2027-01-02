@@ -45,6 +45,29 @@ async function recorrer(name, route) {
     check(await until("return !!document.querySelector('main [data-ficha]')&&!window.anterior?.isConnected;"), `La búsqueda actualiza el listado de ${name}`);
     await sleep(600); await clic('main [data-ficha]'); check(await until(abierta), `El resumen del ${name} abre después de buscar`);
   }
+  if (name === 'contrato') {
+    // Solo abre la ventana de aumento: no registra nada.
+    await go(route); await ev("document.querySelector('main [data-ficha*=\"/Aumento/\"]').click();");
+    check(await until("const f=document.getElementById('form-aumento');return !!f&&!!f.desde.value&&/-(01|16)$/.test(f.desde.value)&&!f.checkValidity()&&document.querySelectorAll('#fichaRapidaModal tbody tr').length>0;"), 'La ventana de aumento propone el inicio de un periodo y exige el salario');
+    check(await ev("const b=document.querySelector('#fichaRapidaModal .modal-body');return b.scrollWidth<=b.clientWidth+1;"), 'La ventana de aumento cabe a lo ancho'); await sleep(400); await foto('aumento');
+  }
+  if (name === 'contrato') {
+    await send('Page.navigate', { url: base + '/Nomina/SalarioMinimo' });
+    check(await until("const f=document.getElementById('m-minimo')?.form;return !!f&&f.checkValidity()&&f.auxilio.value>0&&document.documentElement.scrollWidth<=innerWidth+1;"), 'El salario mínimo y el subsidio se muestran cargados y caben en la pantalla'); await foto('salario-minimo');
+  }
+  if (name === 'colaborador') {
+    // Comprobantes: las casillas sirven aunque la nómina esté sin aprobar. El XML se intercepta: generarlo asigna consecutivos.
+    await send('Page.navigate', { url: base + '/Nomina/Comprobantes?mes=2026-12' });
+    check(await until("return document.readyState==='complete'&&document.querySelectorAll('[data-cp-elegir]').length>2&&!document.querySelector('.cp-marca input:disabled');"), 'Las casillas de comprobantes están habilitadas');
+    await sleep(500); await clic('[data-cp-elegir]');
+    check(await ev("const t=document.querySelector('[data-cp-todos]');return document.querySelector('[data-cp-imprimir-mes] span').textContent==='Imprimir seleccionados (1)'&&document.querySelector('[data-cp-xml-texto]').textContent==='XML seleccionados (1)'&&t.indeterminate;"), 'Marcar a una persona cambia imprimir y XML');
+    check(await ev("const m=[...document.querySelectorAll('[data-cp-elegir]:checked')].filter(c=>c.dataset.enviable==='true').length;return document.querySelector('[data-cp-enviar-varios]').disabled===(m===0);"), 'El correo solo se habilita para quien se le puede enviar');
+    check(await ev("const real=window.fetch;let cuerpo='';window.fetch=(u,o)=>{cuerpo=String(o.body);return Promise.reject(new Error('Interceptado'));};document.querySelector('[data-cp-xml-texto]').closest('form').requestSubmit();await new Promise(r=>setTimeout(r,200));window.fetch=real;return cuerpo.includes('contratos='+document.querySelector('[data-cp-elegir]:checked').closest('tr').dataset.cpFila)&&cuerpo.split('contratos=').length===2;"), 'El XML pide solo a la persona marcada');
+    check(await ev("const h=await(await fetch(document.querySelector('[data-cp-imprimir-mes]').href)).text();return new DOMParser().parseFromString(h,'text/html').querySelectorAll('.cp-hoja').length===1;"), 'Imprimir seleccionados abre solo el comprobante marcado');
+    await ev("scrollTo(0,0);"); await clic('[data-cp-todos]');
+    check(await ev("const c=[...document.querySelectorAll('[data-cp-elegir]')],hojas=c.filter(x=>x.dataset.hoja).length,h=await(await fetch(document.querySelector('[data-cp-imprimir-mes]').href)).text();return c.every(x=>x.checked)&&new DOMParser().parseFromString(h,'text/html').querySelectorAll('.cp-hoja').length===hojas;"), 'La casilla general marca a todos y se imprimen todos');
+    await clic('[data-cp-todos]'); check(await ev("return !document.querySelector('[data-cp-elegir]:checked')&&document.querySelector('[data-cp-imprimir-mes] span').textContent==='Imprimir todos';"), 'Desmarcar la casilla general restaura los botones');
+  }
   check(errors.length === 0, `Sin errores de JavaScript en ${route}` + (errors.length ? ': ' + errors[0] : ''));
   socket.close(); await fetch(cdp + '/json/close/' + page.id); return failures;
 }

@@ -70,14 +70,16 @@ async function simulador({ ev, check, vista, clic, ir }) {
   await vista(1440, 900); await ir('/Nomina/Retiro');
   const elegir = n => ev(`const f=document.querySelector('[data-nm-retiro]'),s=f.elements.contratoId;s.selectedIndex=${n};s.dispatchEvent(new Event('change',{bubbles:true}))`);
   await elegir(1); await ev("const f=document.querySelector('[data-nm-retiro]');f.elements.retiro.value='2026-12-29';f.elements.causa.value='SinJustaCausa'");
+  await check("return !document.querySelector('[data-nm-retiro]').checkValidity()&&!document.querySelector('[data-nm-retiro]').elements.dias.validity.valid", 'El simulador exige decidir si incluye los días laborados');
+  await ev("document.querySelector('[data-nm-retiro]').elements.dias.value='no'");
   await clic('[data-nm-retiro] button.btn-primary');
   await check("return document.querySelectorAll('#nm-retiro tbody tr').length>=4&&!document.querySelector('.live-search-error')", 'El simulador de retiro muestra el cálculo');
-  await check("const f=document.querySelector('[data-nm-retiro]').elements;return f.retiro.value==='2026-12-29'&&f.causa.value==='SinJustaCausa'&&f.desdePrima.value==='2026-07-01'", 'El simulador conserva lo elegido y propone las bases');
+  await check("const f=document.querySelector('[data-nm-retiro]').elements;return f.retiro.value==='2026-12-29'&&f.causa.value==='SinJustaCausa'&&f.dias.value==='no'&&f.desdePrima.value==='2026-07-01'", 'El simulador conserva lo elegido y propone las bases');
   await elegir(2); await check("const f=document.querySelector('[data-nm-retiro]').elements;return ['variable','diasVacaciones','desdePrima','desdeCesantias'].every(n=>f[n].value==='')", 'Cambiar de persona no arrastra las bases de la anterior');
   await clic('[data-nm-retiro] button.btn-primary'); await check("return new URL(location.href).searchParams.get('diasVacaciones')===''&&document.querySelectorAll('#nm-retiro tbody tr').length>=4", 'La segunda persona se calcula con sus propias bases');
   await ir('/Nomina/Retiro?contratoId=' + await ev("return document.querySelector('[data-nm-retiro]').elements.contratoId.options[1].value") + '&retiro=2001-01-01&causa=Voluntario'); await check("return document.querySelector('main').textContent.includes('dentro de la vigencia')&&document.querySelector('[data-nm-retiro]').elements.retiro.value==='2001-01-01'", 'Una fecha inválida explica el motivo y conserva los datos');
   // La búsqueda automática abre la respuesta aunque el formulario haya cambiado.
-  await ir('/Nomina/Retiro'); await ev("const f=document.querySelector('[data-nm-retiro]');f.dataset.liveSearch='on';f.elements.contratoId.selectedIndex=1;f.elements.retiro.value='2026-12-29';f.elements.causa.value='Voluntario';f.requestSubmit()");
+  await ir('/Nomina/Retiro'); await ev("const f=document.querySelector('[data-nm-retiro]');f.dataset.liveSearch='on';f.elements.contratoId.selectedIndex=1;f.elements.retiro.value='2026-12-29';f.elements.causa.value='Voluntario';f.elements.dias.value='no';f.requestSubmit()");
   await check("return document.querySelectorAll('#nm-retiro tbody tr').length>=4", 'La búsqueda automática no descarta un resultado válido');
 }
 Promise.all([pestana(escritorio), pestana(pequenas), pestana(simulador), pestana(periodos)]).then(f => process.exit(f.some(n => n) ? 1 : 0)).catch(e => { console.error('FALLA: ' + e.message); process.exit(1); });

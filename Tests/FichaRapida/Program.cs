@@ -49,6 +49,21 @@ try
  }
  var cuentaLarga=(await db.Database.SqlQueryRaw<string>("SELECT TOP(1) CONCAT(Id,'|',LTRIM(RTRIM(Cuenta))) Value FROM dbo.NmContrato WHERE LEN(LTRIM(RTRIM(Cuenta)))>6").ToListAsync()).FirstOrDefault()?.Split('|');
  if(cuentaLarga!=null){var t=await admin.GetStringAsync("/Nomina/Contratos/Resumen/"+cuentaLarga[0]);Check(!t.Contains(cuentaLarga[1])&&WebUtility.HtmlDecode(t).Contains("•••• "+cuentaLarga[1][^4..]),"La cuenta bancaria solo muestra sus últimos cuatro dígitos");}
+ // Salario vigente: la lista, el formulario y el reporte deben mostrar el fechado, no solo el original del contrato.
+ string Cifras(string t)=>System.Text.RegularExpressions.Regex.Replace(WebUtility.HtmlDecode(t),@"(?<=\d)[.,\s\u00a0](?=\d{3})","");
+ var fechados=await db.Database.SqlQueryRaw<string>("SELECT CONCAT(c.Id,'|',c.Numero,'|',CONVERT(bigint,s.Salario),'|',CONVERT(bigint,c.Salario),'|',CONVERT(char(10),s.Desde,23)) Value FROM dbo.NmContrato c CROSS APPLY(SELECT TOP(1) * FROM dbo.NmSalarioVigencia v WHERE v.ContratoId=c.Id AND v.Desde<=CONVERT(date,GETDATE()) ORDER BY v.Desde DESC)s WHERE c.Activo=1 AND s.Salario<>c.Salario AND (SELECT COUNT(*) FROM dbo.NmSalarioVigencia n WHERE n.ContratoId=c.Id)=1").ToListAsync();
+ if(fechados.Count>0)
+ {
+  var errados=new ConcurrentBag<string>();var csv=(await admin.GetStringAsync("/Nomina/Reportes/Exportar?conjunto=contratos")).Split("\r\n");
+  await Parallel.ForEachAsync(fechados,new ParallelOptions{MaxDegreeOfParallelism=4},async(d,_)=>{var p=d.Split('|');
+   var lista=Cifras(await admin.GetStringAsync("/Nomina/Contratos?q="+Uri.EscapeDataString(p[1])));if(!lista.Contains($"$ {p[2]}</strong>")||!lista.Contains("Antes $ "+p[3]))errados.Add("lista "+p[1]);
+   if(!Cifras(await admin.GetStringAsync("/Nomina/Contratos/Editar/"+p[0])).Contains("El salario vigente es $ "+p[2]))errados.Add("formulario "+p[1]);
+   if(!csv.Any(l=>l.Contains($"\"{p[1]}\"")&&l.Contains($"\"{p[2]}.")&&l.EndsWith($"\"{p[4]}\";\"{p[3]}.0000\"")))errados.Add("reporte "+p[1]);});
+  Check(errados.IsEmpty,$"Lista, formulario y reporte muestran el salario vigente de {fechados.Count} contratos"+(errados.IsEmpty?"":" · fallan "+string.Join(", ",errados.Take(6))));
+  var sinFecha=await db.Database.SqlQueryRaw<int>("SELECT TOP(1) Id Value FROM dbo.NmContrato c WHERE NOT EXISTS(SELECT 1 FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id)").ToListAsync();
+  if(sinFecha.Count>0)Check(!(await admin.GetStringAsync("/Nomina/Contratos/Editar/"+sinFecha[0])).Contains("aviso-Salario"),"Sin salario fechado no aparece el aviso");
+  Check(!(await admin.GetStringAsync("/Nomina/Contratos/Registrar")).Contains("aviso-Salario"),"Un contrato nuevo no muestra el aviso");
+ }
  if(chrome!=null)
  {
   async Task<int> Navegador(string guion){var node=new ProcessStartInfo("node",$"{guion} {chrome} {url}"){WorkingDirectory=root,UseShellExecute=false};node.Environment["SIGAV_COOKIES"]=sesion;using var p=Process.Start(node)!;await p.WaitForExitAsync();return p.ExitCode;}

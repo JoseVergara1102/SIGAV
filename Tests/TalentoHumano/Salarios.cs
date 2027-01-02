@@ -41,6 +41,9 @@ public partial class EscenarioTh
    Check(resultado.ConservadosManuales>=1&&(await scopedDb.Set<ThSalario>().AsNoTracking().SingleAsync(s=>s.EmpleadoId==EmpA)).SalarioBase==1850000.50m,"La sincronización conserva el valor manual de SIGAV");
    Check(await scopedDb.Set<ThSalario>().AnyAsync(s=>s.EmpleadoId==EmpB&&s.SalarioBase==2500000&&s.Origen=="NOMINA_EXTERNA"),"Carga el sueldo básico del colaborador coincidente");
    Check((await servicio.AplicarNomina(datos)).Actualizados==0,"Repetir la sincronización no duplica cambios salariales");
+   await scopedDb.Set<ThSalario>().Where(s=>s.EmpleadoId==EmpB).ExecuteUpdateAsync(s=>s.SetProperty(x=>x.Origen,"Nómina SIGAV"));scopedDb.ChangeTracker.Clear();
+   await servicio.AplicarNomina([new SalarioNomina("CC",DocB,1000000,Hoy,4)]);Check((await scopedDb.Set<ThSalario>().AsNoTracking().SingleAsync(s=>s.EmpleadoId==EmpB)).SalarioBase==2500000,"La sincronización externa conserva un aumento registrado en SIGAV");
+   await scopedDb.Set<ThSalario>().Where(s=>s.EmpleadoId==EmpB).ExecuteUpdateAsync(s=>s.SetProperty(x=>x.Origen,"NOMINA_EXTERNA"));scopedDb.ChangeTracker.Clear();
    await servicio.AplicarNomina([new SalarioNomina("CE",DocB,7000000,Hoy,3)]);
    Check((await scopedDb.Set<ThSalario>().AsNoTracking().SingleAsync(s=>s.EmpleadoId==EmpB)).SalarioBase==2500000,"El cruce verifica tipo y número de identificación");
    Check(!await scopedDb.Auditoria.AnyAsync(r=>(r.Entidad==nameof(ThSalario)||r.Entidad==nameof(ThCambioSalario))&&((r.Despues??"").Contains("1850000")||(r.Despues??"").Contains("2500000"))),"La auditoría general no expone valores salariales");

@@ -59,6 +59,7 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.TalentoHumano.EnvioCertificadoService>();
         services.AddScoped<Sigav.Services.TalentoHumano.ComunicacionesTalentoService>();
         services.AddHostedService<Sigav.Services.TalentoHumano.ComunicacionesTalentoWorker>();
+        services.AddHostedService<Sigav.Services.Nomina.AumentosTalentoWorker>();
         services.AddScoped<Sigav.Services.TalentoHumano.IPdfCertificado,Sigav.Services.TalentoHumano.PdfCertificadoService>();
         services.AddScoped<Sigav.Services.TalentoHumano.ITransporteCorreoTalento,Sigav.Services.TalentoHumano.TransporteCorreoTalento>();
         services.AddScoped<Sigav.Services.TalentoHumano.PdfInstitucionalFilter>();

@@ -7,14 +7,27 @@
     const panel = () => document.querySelector('[data-cp-mes]');
     const ventana = () => document.getElementById('cp-confirmar');
     const token = () => panel().querySelector('[name=__RequestVerificationToken]').value;
-    const casillas = () => [...panel().querySelectorAll('[data-cp-elegir]:not(:disabled)')];
+    const casillas = () => [...panel().querySelectorAll('[data-cp-elegir]')];
+    const marcadas = () => casillas().filter(c => c.checked);
+    // El correo solo sale para quien tiene correo y nómina aprobada; imprimir y XML aceptan a cualquiera.
+    const enviables = () => marcadas().filter(c => c.dataset.enviable === 'true');
 
     function contar() {
-        const p = panel(), boton = p?.querySelector('[data-cp-enviar-varios]');
-        if (!boton) return;
-        const todas = casillas(), n = todas.filter(c => c.checked).length, maestra = p.querySelector('[data-cp-todos]');
-        boton.disabled = n === 0;
-        boton.querySelector('[data-cp-enviar-texto]').textContent = n ? `Enviar seleccionados (${n})` : 'Enviar seleccionados';
+        const p = panel(); if (!p) return;
+        const todas = casillas(), n = marcadas().length, maestra = p.querySelector('[data-cp-todos]'), boton = p.querySelector('[data-cp-enviar-varios]');
+        if (boton) {
+            const m = enviables().length; boton.disabled = m === 0;
+            boton.querySelector('[data-cp-enviar-texto]').textContent = m ? `Enviar seleccionados (${m})` : 'Enviar seleccionados';
+        }
+        const imprimir = p.querySelector('[data-cp-imprimir-mes]'), xml = p.querySelector('[data-cp-xml-texto]');
+        if (imprimir) {
+            imprimir.dataset.base ??= imprimir.getAttribute('href');
+            const hojas = marcadas().map(c => c.dataset.hoja).filter(Boolean);
+            imprimir.href = hojas.length ? imprimir.dataset.base + '&seleccion=' + hojas.join(',') : imprimir.dataset.base;
+            imprimir.querySelector('span').textContent = n ? `Imprimir seleccionados (${hojas.length})` : 'Imprimir todos';
+            imprimir.classList.toggle('disabled', n > 0 && !hojas.length);
+        }
+        if (xml) xml.textContent = n ? `XML seleccionados (${n})` : 'XML del mes';
         if (maestra) { maestra.checked = n > 0 && n === todas.length; maestra.indeterminate = n > 0 && n < todas.length; }
     }
     function avisar(texto, error) {
@@ -77,7 +90,7 @@
     document.addEventListener('click', e => {
         const uno = e.target.closest('[data-cp-enviar]');
         if (uno) { if (uno.getAttribute('aria-disabled') === 'true') avisar(`${uno.closest('tr').dataset.nombre}: ${uno.dataset.consejo.toLowerCase()}.`, true); else confirmar([uno.closest('tr')]); }
-        if (e.target.closest('[data-cp-enviar-varios]')) confirmar(casillas().filter(c => c.checked).map(c => c.closest('tr')));
+        if (e.target.closest('[data-cp-enviar-varios]')) confirmar(enviables().map(c => c.closest('tr')));
         if (e.target.closest('[data-cp-confirmar]')) enviarCola();
         const cerrar = e.target.closest('[data-cp-cerrar]');
         if (cerrar && enviando) { cancelar = true; cerrar.disabled = true; cerrar.textContent = 'Deteniendo…'; }
@@ -88,6 +101,7 @@
         e.preventDefault();
         const boton = e.submitter ?? form.querySelector('button'), datos = new URLSearchParams(new FormData(form));
         if (boton.name) datos.set(boton.name, boton.value);
+        else marcadas().forEach(c => datos.append('contratos', c.closest('tr').dataset.cpFila));
         boton.disabled = true;
         try {
             const r = await fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json, */*' }, body: datos });
@@ -101,6 +115,8 @@
         } catch (error) { avisar(error.message, true); }
         finally { boton.disabled = false; }
     }, true);
+    // Al volver atrás el navegador puede restaurar las marcas.
+    window.addEventListener('pageshow', contar);
     window.addEventListener('beforeunload', e => { if (enviando) e.preventDefault(); });
     contar();
 })();

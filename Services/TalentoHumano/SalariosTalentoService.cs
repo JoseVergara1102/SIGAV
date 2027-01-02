@@ -55,7 +55,8 @@ public class SalariosTalentoService(SigavSeguridadContext db,NavegacionService n
   foreach(var empleado in empleados)
   {
    if(!actuales.TryGetValue(empleado.Id,out var actual)){actual=new(){EmpleadoId=empleado.Id,Actualizado=RelojTh.Ahora,ActualizadoPorId=nav.UsuarioId};actuales.Add(empleado.Id,actual);db.Set<ThSalario>().Add(actual);}
-   if(actual.Origen=="Manual"){manuales++;continue;}
+   // Lo registrado en SIGAV, a mano o como aumento, es más reciente que el origen externo.
+   if(actual.Origen is "Manual" or "Nómina SIGAV"){manuales++;continue;}
    if(!grupos.TryGetValue(Clave(empleado.TipoIdentificacion.codigo,empleado.NumeroIdentificacion),out var candidatos)){sinCoincidencia++;continue;}
    if(candidatos.Count!=1){porRevisar++;continue;}
    var fuente=candidatos[0];
