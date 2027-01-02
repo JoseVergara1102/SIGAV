@@ -1,0 +1,4 @@
+@model ComprobantePago
+@{Layout=null;}
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><title>Comprobante @Model.Numero</title><link rel="stylesheet" href="~/css/reportes.css"/><style>th,td{border:0}.cp-columnas tr{background:none!important} @Html.Raw(ViewData["Estilos"]) body{margin:0;font-family:"Segoe UI",Arial,sans-serif}.cp-papel{box-sizing:border-box}.cp-papel *{box-sizing:border-box}</style></head>
+<body><div class="cp-visor es-unico"><article class="cp-hoja"><partial name="~/Areas/Nomina/Views/Shared/_ComprobantePago.cshtml" model="Model"/></article></div></body></html>

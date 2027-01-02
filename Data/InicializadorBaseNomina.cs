@@ -82,7 +82,7 @@ AND NOT EXISTS(SELECT 1 FROM dbo.NavPermisos p WHERE p.RolId=r.idRol AND p.Modul
         // GO delimita los lotes CREATE OR ALTER; no se envía como una sentencia a SQL Server.
         await using var conexionSp=new Microsoft.Data.SqlClient.SqlConnection(nomina.Database.GetConnectionString());await conexionSp.OpenAsync();
         await using var transaccionSp=await conexionSp.BeginTransactionAsync();
-        foreach(var archivo in new[]{"NominaOrganizacion.sql","NominaProcesos.sql","NominaPrivada2027.sql","NominaSalarioMinimo.sql","NominaLiquidacion.sql","NominaMensual.sql","NominaGestion.sql","NominaTalento.sql","NominaConceptosOrigen.sql","NominaOrigenRemoto.sql","NominaAutomatizacion.sql","NominaValidacion.sql","NominaContratoFechas.sql","NominaAfiliacionesOrigen.sql","NominaDatosPersonales.sql","NominaOperacion.sql","NominaEliminacion.sql"})
+        foreach(var archivo in new[]{"NominaOrganizacion.sql","NominaProcesos.sql","NominaPrivada2027.sql","NominaSalarioMinimo.sql","NominaLiquidacion.sql","NominaMensual.sql","NominaGestion.sql","NominaTalento.sql","NominaConceptosOrigen.sql","NominaOrigenRemoto.sql","NominaAutomatizacion.sql","NominaValidacion.sql","NominaContratoFechas.sql","NominaAfiliacionesOrigen.sql","NominaDatosPersonales.sql","NominaOperacion.sql","NominaElectronica.sql","NominaCaptura.sql","NominaEliminacion.sql"})
         {
             var ruta=Path.Combine(root,"Database",archivo);
             foreach(var lote in Regex.Split(await File.ReadAllTextAsync(ruta),@"^\s*GO\s*$",RegexOptions.Multiline|RegexOptions.IgnoreCase).Where(l=>!string.IsNullOrWhiteSpace(l)))

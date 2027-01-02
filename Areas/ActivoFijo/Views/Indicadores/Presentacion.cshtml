@@ -1,6 +1,6 @@
 @model TableroIndicadoresVista
 @{Layout=null;var r=Model.Reporte!;var total=Model.Indicadores.Count+3;var n=1;var delMes=Model.Indicadores.Select(i=>i.En(Model.Mes)).Where(d=>d?.Cumple!=null).ToList();}
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Indicadores de @Model.Area · @Model.NombreMes @Model.Anio</title><link rel="stylesheet" href="~/css/indicadores-sistemas.css" asp-append-version="true"/></head>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Indicadores de @Model.Area · @Model.NombreMes @Model.Anio</title><partial name="_IconoSesion"/><link rel="stylesheet" href="~/css/indicadores-sistemas.css" asp-append-version="true"/></head>
 <body class="ti-presentacion" data-ti-presentacion>
 <main>
 <section class="ti-diapositiva ti-portada" data-ti-hoja>@if(!string.IsNullOrEmpty(r.Institucion.Logo)){<img src="@Url.Content(r.Institucion.Logo)" alt="Logo de @r.Institucion.Nombre"/>}<p>@r.Institucion.Nombre</p><h1>Indicadores de @Model.Area</h1><h2>@Model.NombreMes de @Model.Anio</h2>@if(!string.IsNullOrWhiteSpace(r.Institucion.Lema)){<p class="ti-nota">@r.Institucion.Lema</p>}</section>

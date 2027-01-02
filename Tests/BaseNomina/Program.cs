@@ -67,7 +67,7 @@ try
     {
         var ruta="/Nomina/"+a.Controlador;var response=await client.GetAsync(ruta);var html=await response.Content.ReadAsStringAsync();
         Check(response.StatusCode==HttpStatusCode.OK,"Vista disponible: "+a.Nombre+(response.StatusCode==HttpStatusCode.OK?"":" "+html[..Math.Min(700,html.Length)]));
-        if(a.Codigo is not("reportes" or "guia" or "produccion" or "comprobantes" or "talento" or "empresas" or "origen-importado" or "condiciones" or "historial" or "retiro" or "aportes" or "comparativos" or "horas-extras"))Check((await client.GetAsync(ruta+"/Registrar")).StatusCode==HttpStatusCode.OK,"Formulario de creación: "+a.Nombre);
+        if(a.Codigo is not("reportes" or "guia" or "produccion" or "comprobantes" or "talento" or "empresas" or "origen-importado" or "condiciones" or "historial" or "retiro" or "aportes" or "comparativos" or "horas-extras" or "captura"))Check((await client.GetAsync(ruta+"/Registrar")).StatusCode==HttpStatusCode.OK,"Formulario de creación: "+a.Nombre);
     }
     var inicio=await client.GetStringAsync("/Nomina/Panel");Check(CatalogoNomina.Accesos.All(a=>WebUtility.HtmlDecode(inicio).Contains(a.Nombre)),"Inicio presenta los módulos base y de preparación");
     var archivoOrigen=await client.GetStringAsync("/Nomina/OrigenImportado?tabla=contratos");

@@ -15,8 +15,8 @@ BEGIN
  CONVERT(bit,CASE WHEN EXISTS(SELECT 1 FROM dbo.NmReglaCalculo r WHERE r.EmpresaId=p.EmpresaId AND r.Activa=1 AND r.Metodo LIKE N'%202[67]' AND r.Desde<=p.Inicio AND (r.Hasta IS NULL OR r.Hasta>=p.Fin)) THEN 1 ELSE 0 END) RequiereLegal,
  CONVERT(bit,CASE WHEN EXISTS(SELECT 1 FROM dbo.NmPerfilLegalEmpresa q WHERE q.EmpresaId=p.EmpresaId AND q.Exonerado1141 IS NOT NULL) AND EXISTS(SELECT 1 FROM dbo.NmParametroAnual a WHERE a.Anio=YEAR(p.Inicio) AND a.Uvt>0) THEN 1 ELSE 0 END) ConfigLegal,
  (SELECT COUNT(*) FROM dbo.NmDatoLegalPeriodo d JOIN dbo.NmBasePeriodo b ON b.PeriodoId=d.PeriodoId AND b.ContratoId=d.ContratoId AND b.Version=d.BaseVersion WHERE d.PeriodoId=p.Id) RevisionesLegales,
- (SELECT COUNT(*) FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=p.EmpresaId AND c.Periodicidad=p.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0) AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND e.Activo=1 AND c.Inicio<=p.Fin AND (c.Fin IS NULL OR c.Fin>=p.Inicio)) Contratos,
- (SELECT COUNT(*) FROM dbo.NmBasePeriodo b JOIN dbo.NmContrato c ON c.Id=b.ContratoId JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE b.PeriodoId=p.Id AND c.EmpresaId=p.EmpresaId AND c.Periodicidad=p.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0) AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND e.Activo=1 AND c.Inicio<=p.Fin AND (c.Fin IS NULL OR c.Fin>=p.Inicio)) Bases,
+ (SELECT COUNT(*) FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=p.EmpresaId AND c.Periodicidad=p.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0) AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND (e.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Inicio<=p.Fin AND (c.Fin IS NULL OR c.Fin>=p.Inicio)) Contratos,
+ (SELECT COUNT(*) FROM dbo.NmBasePeriodo b JOIN dbo.NmContrato c ON c.Id=b.ContratoId JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE b.PeriodoId=p.Id AND c.EmpresaId=p.EmpresaId AND c.Periodicidad=p.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(p.GrupoId,0) AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND (e.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Inicio<=p.Fin AND (c.Fin IS NULL OR c.Fin>=p.Inicio)) Bases,
  (SELECT COUNT(*) FROM dbo.NmNovedad n WHERE n.PeriodoId=p.Id) Novedades,
  (SELECT COUNT(*) FROM dbo.NmReglaCalculo r JOIN dbo.NmConcepto c ON c.Id=r.ConceptoId AND c.Activo=1 WHERE r.EmpresaId=p.EmpresaId AND r.Activa=1 AND r.Desde<=p.Inicio AND (r.Hasta IS NULL OR r.Hasta>=p.Fin) AND r.Metodo=N'Salario') ReglasSalario,
  (SELECT COUNT(*) FROM dbo.NmNovedad n WHERE n.PeriodoId=p.Id AND NOT EXISTS(SELECT 1 FROM dbo.NmReglaCalculo r JOIN dbo.NmConcepto c ON c.Id=r.ConceptoId AND c.Activo=1 WHERE r.EmpresaId=p.EmpresaId AND r.Activa=1 AND r.Desde<=p.Inicio AND (r.Hasta IS NULL OR r.Hasta>=p.Fin) AND r.ConceptoId=n.ConceptoId AND r.Metodo IN(N'Novedad',N'Horas'))) NovedadesSinRegla
@@ -29,11 +29,11 @@ BEGIN
  SUM(CASE WHEN p.EstadoLiquidacion IN(N'Aprobada',N'Cerrada') THEN e.Neto ELSE 0 END) NetoAprobado
  FROM #Periodos p JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=p.LiquidacionId GROUP BY e.EmpleadoId ORDER BY Nombre,e.EmpleadoId;
  SELECT d.Codigo,d.Nombre,d.Naturaleza,SUM(d.Valor) Valor FROM #Periodos p JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=p.LiquidacionId JOIN dbo.NmLiquidacionLinea d ON d.LiquidacionEmpleadoId=e.Id GROUP BY d.Codigo,d.Nombre,d.Naturaleza ORDER BY d.Naturaleza,d.Codigo;
- ;WITH Grupos AS(SELECT DISTINCT c.Periodicidad,c.GrupoId FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND e.Activo=1 AND c.Inicio<@Hasta AND (c.Fin IS NULL OR c.Fin>=@Desde)),
+ ;WITH Grupos AS(SELECT DISTINCT c.Periodicidad,c.GrupoId FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND (e.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Inicio<@Hasta AND (c.Fin IS NULL OR c.Fin>=@Desde)),
  Ventanas AS(SELECT g.Periodicidad,g.GrupoId,CASE WHEN s.n=2 THEN DATEADD(day,15,@Desde) ELSE @Desde END Inicio,CASE WHEN g.Periodicidad=N'Quincenal' AND s.n=1 THEN DATEADD(day,14,@Desde) ELSE EOMONTH(@Desde) END Fin FROM Grupos g CROSS JOIN(VALUES(1),(2))s(n) WHERE g.Periodicidad=N'Quincenal' OR (g.Periodicidad=N'Mensual' AND s.n=1))
  SELECT COUNT(*) ContratosActivos,COUNT(DISTINCT c.EmpleadoId) Colaboradores,
- (SELECT COUNT(*) FROM Ventanas v WHERE EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND e.Activo=1 AND c.Periodicidad=v.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(v.GrupoId,0) AND c.Inicio<=v.Fin AND (c.Fin IS NULL OR c.Fin>=v.Inicio)) AND NOT EXISTS(SELECT 1 FROM #Periodos p WHERE p.Periodicidad=v.Periodicidad AND ISNULL(p.GrupoId,0)=ISNULL(v.GrupoId,0) AND p.Inicio<=v.Inicio AND p.Fin>=v.Fin)) PeriodosSinCrear
- FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND e.Activo=1 AND c.Inicio<@Hasta AND (c.Fin IS NULL OR c.Fin>=@Desde);
+ (SELECT COUNT(*) FROM Ventanas v WHERE EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND (e.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Periodicidad=v.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(v.GrupoId,0) AND c.Inicio<=v.Fin AND (c.Fin IS NULL OR c.Fin>=v.Inicio)) AND NOT EXISTS(SELECT 1 FROM #Periodos p WHERE p.Periodicidad=v.Periodicidad AND ISNULL(p.GrupoId,0)=ISNULL(v.GrupoId,0) AND p.Inicio<=v.Inicio AND p.Fin>=v.Fin)) PeriodosSinCrear
+ FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND (e.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Inicio<@Hasta AND (c.Fin IS NULL OR c.Fin>=@Desde);
  -- Provisiones y aportes por persona para las pestañas de la liquidación.
  SELECT e.Nombre Empleado,e.Contrato,d.Codigo,MAX(d.Nombre) Nombre,d.Naturaleza,SUM(d.Valor) Valor FROM #Periodos p JOIN dbo.NmLiquidacionEmpleado e ON e.LiquidacionId=p.LiquidacionId JOIN dbo.NmLiquidacionLinea d ON d.LiquidacionEmpleadoId=e.Id WHERE d.Naturaleza IN(N'Aporte',N'Provision') GROUP BY e.Nombre,e.Contrato,d.Codigo,d.Naturaleza;
 END;
@@ -54,7 +54,7 @@ BEGIN
  OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=p.Inicio ORDER BY s.Desde DESC)s
  CROSS APPLY(SELECT CASE WHEN c.Inicio>p.Inicio THEN c.Inicio ELSE p.Inicio END Inicio,CASE WHEN c.Fin<p.Fin THEN c.Fin ELSE p.Fin END Fin)vig
  CROSS APPLY(SELECT CASE WHEN DATEDIFF(month,vig.Inicio,vig.Fin)*30+CASE WHEN DAY(vig.Fin)=DAY(EOMONTH(vig.Fin)) OR DAY(vig.Fin)>30 THEN 30 ELSE DAY(vig.Fin) END-CASE WHEN DAY(vig.Inicio)>30 THEN 30 ELSE DAY(vig.Inicio) END+1>31 THEN 31 ELSE DATEDIFF(month,vig.Inicio,vig.Fin)*30+CASE WHEN DAY(vig.Fin)=DAY(EOMONTH(vig.Fin)) OR DAY(vig.Fin)>30 THEN 30 ELSE DAY(vig.Fin) END-CASE WHEN DAY(vig.Inicio)>30 THEN 30 ELSE DAY(vig.Inicio) END+1 END Dias)d
- WHERE p.Id=@PeriodoId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND e.Activo=1 AND c.Inicio<=p.Fin AND (c.Fin IS NULL OR c.Fin>=p.Inicio)
+ WHERE p.Id=@PeriodoId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND (e.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Inicio<=p.Fin AND (c.Fin IS NULL OR c.Fin>=p.Inicio)
  ORDER BY e.Apellidos,e.Nombres,c.Numero;
 END;
 GO
@@ -92,14 +92,14 @@ BEGIN
  BEGIN TRAN;EXEC dbo.usp_Nm_Bloqueo;
  DECLARE @InicioMes date=DATEFROMPARTS(@Anio,@Mes,1),@FinMes date=EOMONTH(DATEFROMPARTS(@Anio,@Mes,1));
  IF NOT EXISTS(SELECT 1 FROM dbo.vw_Nm_Empresa WHERE Id=@EmpresaId AND Activa=1) THROW 51003,N'La empresa debe estar activa y tener sus datos institucionales completos.',1;
- SELECT DISTINCT c.Periodicidad,c.GrupoId INTO #Grupos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND e.Activo=1 AND c.Inicio<=@FinMes AND (c.Fin IS NULL OR c.Fin>=@InicioMes);
+ SELECT DISTINCT c.Periodicidad,c.GrupoId INTO #Grupos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND (e.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Inicio<=@FinMes AND (c.Fin IS NULL OR c.Fin>=@InicioMes);
  IF NOT EXISTS(SELECT 1 FROM #Grupos) THROW 51003,N'No hay contratos activos para este mes.',1;
  IF EXISTS(SELECT 1 FROM #Grupos WHERE Periodicidad NOT IN(N'Mensual',N'Quincenal')) THROW 51003,N'Prepara manualmente el calendario de las periodicidades diferentes de mensual o quincenal.',1;
  IF ISNULL(@Parte,9) NOT IN(0,1,2) THROW 51003,N'Selecciona el mes completo o una de sus quincenas.',1;
  -- Parte 1 o 2 limita a esa quincena; los contratos mensuales solo entran con el mes completo.
  SELECT ROW_NUMBER() OVER(ORDER BY v.Inicio,g.Periodicidad,g.GrupoId) Orden,g.GrupoId,g.Periodicidad,v.Inicio,v.Fin,x.Contratos INTO #Plan FROM #Grupos g CROSS JOIN(VALUES(1),(2))s(n)
  CROSS APPLY(SELECT CASE WHEN s.n=2 THEN DATEADD(day,15,@InicioMes) ELSE @InicioMes END Inicio,CASE WHEN g.Periodicidad=N'Quincenal' AND s.n=1 THEN DATEADD(day,14,@InicioMes) ELSE @FinMes END Fin)v
- CROSS APPLY(SELECT COUNT(*) Contratos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND e.Activo=1 AND c.Periodicidad=g.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(g.GrupoId,0) AND c.Inicio<=v.Fin AND (c.Fin IS NULL OR c.Fin>=v.Inicio))x
+ CROSS APPLY(SELECT COUNT(*) Contratos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE c.EmpresaId=@EmpresaId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND (e.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Periodicidad=g.Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(g.GrupoId,0) AND c.Inicio<=v.Fin AND (c.Fin IS NULL OR c.Fin>=v.Inicio))x
  WHERE (g.Periodicidad=N'Quincenal' OR s.n=1) AND (@Parte=0 OR (g.Periodicidad=N'Quincenal' AND s.n=@Parte)) AND x.Contratos>0;
  IF NOT EXISTS(SELECT 1 FROM #Plan) THROW 51003,N'No hay contratos quincenales para esa parte del mes.',1;
  IF @Simular=1

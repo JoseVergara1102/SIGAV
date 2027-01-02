@@ -1,6 +1,6 @@
 @model CertificadoImpresion
 @{Layout=null;var c=Model.Certificado;}
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>@c.Titulo · @c.Numero</title><link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" /></head><body>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>@c.Titulo · @c.Numero</title><partial name="_IconoSesion"/><link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" /></head><body>
 <div class="report-tools"><span>Documento @c.Numero</span><button type="button" data-print>Imprimir / Guardar como PDF</button><a href="javascript:history.back()">Volver</a></div>
 <article class="report-sheet"><partial name="~/Views/Shared/Reportes/_Cabecera.cshtml" model="Model.Institucion" /><section class="report-title"><h2>@c.Titulo</h2><p>@c.Numero · Fecha de emisión: @RelojTh.Fecha(c.Fecha)</p></section>
 <p class="report-paragraph">@(string.IsNullOrWhiteSpace(c.Destinatario)?"A quien corresponda":c.Destinatario)</p>

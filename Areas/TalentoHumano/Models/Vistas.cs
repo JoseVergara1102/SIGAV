@@ -133,4 +133,6 @@ public class ReporteInstitucional
  public DateTimeOffset Fecha {get;set;} public string Usuario {get;set;}="";
  public List<string> Columnas {get;set;}=[];public List<List<string>> Filas {get;set;}=[];
  public List<string> Parrafos {get;set;}=[];public string? Nota {get;set;}
+ /// <summary>Columnas que Excel debe poder sumar, por posición, y celdas (fila, columna) que se marcan con color.</summary>
+ public HashSet<int> Numericas {get;set;}=[];public HashSet<(int Fila,int Columna)> Resaltadas {get;set;}=[];
 }

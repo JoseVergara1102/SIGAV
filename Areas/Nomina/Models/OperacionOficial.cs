@@ -8,6 +8,8 @@ public class PrestacionEntrada
     public int? ContratoId{get;set;}public string? Causa{get;set;}public decimal? Variable{get;set;}public decimal? DiasVacaciones{get;set;}
     public DateOnly? DesdePrima{get;set;}public DateOnly? DesdeCesantias{get;set;}
     public string Soporte{get;set;}="";public Guid Solicitud{get;set;}
+    /// <summary>En un retiro es obligatorio responder si la liquidación paga también los días laborados.</summary>
+    public bool? IncluyeDias{get;set;}
 }
 
 /// <summary>Datos de la liquidación rápida; lo que llega vacío usa la propuesta calculada.</summary>
@@ -17,6 +19,8 @@ public class RetiroRapidoEntrada
     public DateOnly? DesdePrima{get;set;}public DateOnly? DesdeCesantias{get;set;}
     /// <summary>«sin» calcula con promedio variable en cero; cualquier otro valor usa el promedio.</summary>
     public string? Extras{get;set;}public bool SinExtras=>Extras=="sin";
+    /// <summary>«si» paga también los días laborados; «no» los deja para la nómina. Vacío: todavía no se ha respondido.</summary>
+    public string? Dias{get;set;}public bool? IncluyeDias=>Dias switch{"si"=>true,"no"=>false,_=>null};
 }
 /// <summary>Ventanas flotantes del contrato: fechas, periodos de vacaciones y liquidación.</summary>
 public record ContratoFechasVista(System.Data.DataSet Datos,string? Mensaje=null,string? Error=null,int? Editar=null,RetiroRapidoEntrada? Retiro=null,System.Data.DataSet? Calculo=null);

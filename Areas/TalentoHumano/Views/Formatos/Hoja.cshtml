@@ -1,7 +1,7 @@
 @model ReporteInstitucional
 @{Layout=null;var hoja=(HojaFormato)ViewData["Hoja"]!;var f=hoja.Formato;var registro=ViewData["Registro"] as int?;var puedeCrear=ViewData["PuedeCrear"] is true;var editable=ViewData["Editable"] is true;}
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>@Model.Titulo</title><link rel="stylesheet" href="~/css/formatos-hoja.css" asp-append-version="true"/>
+<html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>@Model.Titulo</title><partial name="_IconoSesion"/><link rel="stylesheet" href="~/css/formatos-hoja.css" asp-append-version="true"/>
 <style>@@page{size:@f.Papel;margin:@f.Margen}</style></head>
 <body class="hf-vista"><div class="hf-herramientas report-tools"><span>@f.Codigo · @f.Nombre@(registro.HasValue?" · TH-"+registro.Value.ToString("D6"):" · En blanco")</span>
 <button type="button" class="hf-principal" data-imprimir>Imprimir</button><button type="button" data-print>Descargar PDF</button>

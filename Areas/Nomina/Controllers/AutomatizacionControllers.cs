@@ -129,10 +129,10 @@ public class HistorialController(NominaSp sql,ILogger<HistorialController> logge
 [Modulo("nom.retiro")]
 public class RetiroController(NominaSp sql,ILogger<RetiroController> logger):AutomatizacionController(sql,logger)
 {
-    [HttpGet]public async Task<IActionResult> Index(int? contratoId,DateOnly? retiro,string? causa,decimal? variable,decimal? diasVacaciones,DateOnly? desdePrima,DateOnly? desdeCesantias)
+    [HttpGet]public async Task<IActionResult> Index(int? contratoId,DateOnly? retiro,string? causa,decimal? variable,decimal? diasVacaciones,DateOnly? desdePrima,DateOnly? desdeCesantias,string? dias)
     {
         if(ModelState.IsValid&&contratoId.HasValue)
-            try{return View(await Sql.Ejecutar("usp_Nm_SimularRetiro",NominaSp.P("@ContratoId",SqlDbType.Int,contratoId),Fecha("@Retiro",retiro),NominaSp.P("@Causa",SqlDbType.NVarChar,causa,30),NominaSp.P("@Variable",SqlDbType.Decimal,variable),NominaSp.P("@DiasVacaciones",SqlDbType.Decimal,diasVacaciones),Fecha("@DesdePrima",desdePrima),Fecha("@DesdeCesantias",desdeCesantias)));}
+            try{return View(await Sql.Ejecutar("usp_Nm_SimularRetiro",NominaSp.P("@ContratoId",SqlDbType.Int,contratoId),Fecha("@Retiro",retiro),NominaSp.P("@Causa",SqlDbType.NVarChar,causa,30),NominaSp.P("@Variable",SqlDbType.Decimal,variable),NominaSp.P("@DiasVacaciones",SqlDbType.Decimal,diasVacaciones),Fecha("@DesdePrima",desdePrima),Fecha("@DesdeCesantias",desdeCesantias),NominaSp.P("@IncluyeDias",SqlDbType.Bit,dias=="si")));}
             catch(ReglaNominaException ex){ModelState.AddModelError("",ex.Message);}
         return View(await Sql.Ejecutar("usp_Nm_SimularRetiro"));
     }

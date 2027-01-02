@@ -81,6 +81,8 @@ public static class ConfiguracionSeguridad
         services.AddScoped<Sigav.Services.Contabilidad.RadianService>();
         services.AddScoped<Sigav.Services.Nomina.NominaService>();
         services.AddScoped<Sigav.Services.Nomina.NominaSp>();
+        services.AddScoped<Sigav.Services.Nomina.EnvioComprobanteService>();
+        services.AddScoped<Sigav.Services.Nomina.FirmaNominaService>();
         services.AddScoped<Sigav.Services.Nomina.ImportacionOrigenService>();
         services.AddScoped<Sigav.Services.Nomina.IntegracionTalentoService>();
         services.AddScoped<Sigav.Services.Nomina.PreparacionNominaService>();

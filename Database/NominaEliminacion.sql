@@ -38,6 +38,7 @@ BEGIN
   BEGIN
    IF EXISTS(SELECT 1 FROM dbo.NmAbonoObligacion a JOIN dbo.NmCuotaPeriodo q ON q.Id=a.CuotaId WHERE q.PeriodoId=@Id) THROW 51007,N'El periodo tiene cuotas de préstamos con abonos registrados y debe conservarse.',1;
    SET @Antes=JSON_MODIFY(@Antes,'$.Novedades',JSON_QUERY((SELECT * FROM dbo.NmNovedad WHERE PeriodoId=@Id FOR JSON PATH)));
+   SET @Antes=JSON_MODIFY(@Antes,'$.ValoresManuales',JSON_QUERY((SELECT * FROM dbo.NmValorManual WHERE PeriodoId=@Id FOR JSON PATH)));
    SET @Antes=JSON_MODIFY(@Antes,'$.Bases',JSON_QUERY((SELECT * FROM dbo.NmBasePeriodo WHERE PeriodoId=@Id FOR JSON PATH)));
    SET @Antes=JSON_MODIFY(@Antes,'$.DatosLegales',JSON_QUERY((SELECT * FROM dbo.NmDatoLegalPeriodo WHERE PeriodoId=@Id FOR JSON PATH)));
    SET @Antes=JSON_MODIFY(@Antes,'$.Cuotas',JSON_QUERY((SELECT * FROM dbo.NmCuotaPeriodo WHERE PeriodoId=@Id FOR JSON PATH)));
@@ -50,7 +51,7 @@ BEGIN
   IF @Entidad=N'NmPeriodo'
   BEGIN
    DELETE l FROM dbo.NmLiquidacion l JOIN @Lq q ON q.Id=l.Id;
-   DELETE dbo.NmCuotaPeriodo WHERE PeriodoId=@Id;DELETE dbo.NmNovedad WHERE PeriodoId=@Id;DELETE dbo.NmDatoLegalPeriodo WHERE PeriodoId=@Id;DELETE dbo.NmBasePeriodo WHERE PeriodoId=@Id;
+   DELETE dbo.NmCuotaPeriodo WHERE PeriodoId=@Id;DELETE dbo.NmValorManual WHERE PeriodoId=@Id;DELETE dbo.NmNovedad WHERE PeriodoId=@Id;DELETE dbo.NmDatoLegalPeriodo WHERE PeriodoId=@Id;DELETE dbo.NmBasePeriodo WHERE PeriodoId=@Id;
   END;
  END;
  -- Sin decisión, las horas extras salen de la nómina abierta; si ya está calculada, el cambio llega al recalcular.
@@ -109,6 +110,7 @@ BEGIN
   BEGIN
    EXEC dbo.usp_Nm_RestaurarContrato @UsuarioId,@Id,N'Eliminación de la liquidación del contrato';
    SET @Antes=JSON_MODIFY(@Antes,'$.Empleados',JSON_QUERY((SELECT e.*,JSON_QUERY((SELECT l.* FROM dbo.NmPrestacionLinea l WHERE l.PrestacionEmpleadoId=e.Id FOR JSON PATH)) Lineas FROM dbo.NmPrestacionEmpleado e WHERE e.PrestacionId=@Id FOR JSON PATH)));
+   SET @Antes=JSON_MODIFY(@Antes,'$.DiasLaborados',JSON_QUERY((SELECT * FROM dbo.NmPrestacionDias WHERE PrestacionId=@Id FOR JSON PATH)));DELETE dbo.NmPrestacionDias WHERE PrestacionId=@Id;
    DELETE l FROM dbo.NmPrestacionLinea l JOIN dbo.NmPrestacionEmpleado e ON e.Id=l.PrestacionEmpleadoId WHERE e.PrestacionId=@Id;DELETE dbo.NmPrestacionEmpleado WHERE PrestacionId=@Id;
   END
   ELSE BEGIN SET @Antes=JSON_MODIFY(@Antes,'$.Personas',JSON_QUERY((SELECT * FROM dbo.NmPagoDetalle WHERE PagoId=@Id FOR JSON PATH)));DELETE dbo.NmPagoDetalle WHERE PagoId=@Id;END;
@@ -118,7 +120,7 @@ BEGIN
  -- Cualquier otro uso impide borrar: se informa cuál es. La configuración propia del contrato y del concepto se retira con ellos.
  SELECT @Sql=STRING_AGG(CONVERT(nvarchar(max),N'SELECT N'''+x.Nombre+N''' Uso FROM dbo.'+QUOTENAME(x.Tabla)+N' WHERE '+QUOTENAME(x.Columna)+N'=@I'),N' UNION ')
  FROM(SELECT OBJECT_NAME(k.parent_object_id) Tabla,c.name Columna,CASE OBJECT_NAME(k.parent_object_id) WHEN N'NmContrato' THEN N'contratos' WHEN N'NmEmpleado' THEN N'colaboradores' WHEN N'NmPeriodo' THEN N'periodos' WHEN N'NmNovedad' THEN N'novedades' WHEN N'NmBasePeriodo' THEN N'días y bases de periodos' WHEN N'NmDatoLegalPeriodo' THEN N'revisiones legales'
-   WHEN N'NmLiquidacionEmpleado' THEN N'liquidaciones' WHEN N'NmLiquidacionLinea' THEN N'liquidaciones' WHEN N'NmReglaCalculo' THEN N'reglas de cálculo' WHEN N'NmObligacion' THEN N'préstamos y obligaciones' WHEN N'NmMovimientoSaldo' THEN N'movimientos de saldo' WHEN N'NmSolicitudVacacion' THEN N'solicitudes de vacaciones' WHEN N'NmAusencia' THEN N'ausencias' WHEN N'NmContratoConcepto' THEN N'conceptos de contratos' WHEN N'NmMapaContable' THEN N'mapas contables' WHEN N'NmMapaContableCentro' THEN N'cuentas por centro' WHEN N'NmPrestacion' THEN N'prestaciones y retiros' WHEN N'NmPrestacionEmpleado' THEN N'prestaciones y retiros' WHEN N'NmPrestacionLinea' THEN N'prestaciones y retiros' WHEN N'NmPago' THEN N'pagos' WHEN N'NmPagoDetalle' THEN N'pagos' ELSE N'otros registros' END Nombre
+   WHEN N'NmLiquidacionEmpleado' THEN N'liquidaciones' WHEN N'NmLiquidacionLinea' THEN N'liquidaciones' WHEN N'NmReglaCalculo' THEN N'reglas de cálculo' WHEN N'NmObligacion' THEN N'préstamos y obligaciones' WHEN N'NmMovimientoSaldo' THEN N'movimientos de saldo' WHEN N'NmSolicitudVacacion' THEN N'solicitudes de vacaciones' WHEN N'NmAusencia' THEN N'ausencias' WHEN N'NmContratoConcepto' THEN N'conceptos de contratos' WHEN N'NmMapaContable' THEN N'mapas contables' WHEN N'NmMapaContableCentro' THEN N'cuentas por centro' WHEN N'NmPrestacion' THEN N'prestaciones y retiros' WHEN N'NmPrestacionEmpleado' THEN N'prestaciones y retiros' WHEN N'NmPrestacionLinea' THEN N'prestaciones y retiros' WHEN N'NmPrestacionDias' THEN N'prestaciones y retiros' WHEN N'NmValorManual' THEN N'valores cambiados en Captura de novedades' WHEN N'NmPago' THEN N'pagos' WHEN N'NmPagoDetalle' THEN N'pagos' ELSE N'otros registros' END Nombre
   FROM sys.foreign_key_columns k JOIN sys.columns c ON c.object_id=k.parent_object_id AND c.column_id=k.parent_column_id
   WHERE k.referenced_object_id=OBJECT_ID(@Tabla) AND NOT(@Entidad=N'NmPeriodo' AND OBJECTPROPERTY(k.constraint_object_id,N'CnstIsDeleteCascade')=1) AND NOT(@Entidad=N'NmContrato' AND OBJECT_NAME(k.parent_object_id) IN(N'NmCondicionContrato',N'NmSalarioVigencia',N'NmContratoConcepto',N'NmContratoFechas',N'NmPeriodoVacacional')) AND NOT(@Entidad=N'NmConcepto' AND OBJECT_NAME(k.parent_object_id) IN(N'NmConceptoBase',N'NmConceptoOrigen')) AND NOT(@Entidad=N'NmMapaContable' AND OBJECT_NAME(k.parent_object_id)=N'NmMapaContableCentro'))x;
  IF @Sql IS NOT NULL

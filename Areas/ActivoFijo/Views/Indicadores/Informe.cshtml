@@ -1,6 +1,6 @@
 @model TableroIndicadoresVista
 @{Layout=null;var r=Model.Reporte!;var p=Model.Presentacion(Model.Mes);}
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Tablero de indicadores · @Model.NombreMes @Model.Anio</title><link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true"/></head>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Tablero de indicadores · @Model.NombreMes @Model.Anio</title><partial name="_IconoSesion"/><link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true"/></head>
 <body class="landscape ti-informe"><div class="report-tools"><span>Vista de impresión</span><button type="button" data-print>Descargar PDF</button><a asp-action="Index" asp-route-anio="@Model.Anio" asp-route-mes="@Model.Mes" asp-route-origen="@(Model.SoloLectura?Model.Area:null)">Volver</a></div>
 <article class="report-sheet"><partial name="~/Views/Shared/Reportes/_Cabecera.cshtml" model="r.Institucion"/>
 <div class="report-title"><h2>Tablero de indicadores · @Model.Proceso</h2><p>@Model.Formato · Área: @Model.Area · @Model.NombreMes de @Model.Anio</p></div>

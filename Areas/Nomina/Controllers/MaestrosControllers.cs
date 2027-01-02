@@ -211,7 +211,9 @@ public class ContratosController(SigavNominaContext db,NominaService s,ILogger<C
         if(c["RetiroId"] is int)return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Retiro:x));
         x.Fecha??=fin<hoy?fin:hoy;x.Causa??=fin.HasValue&&fin<=hoy?"Vencimiento":"Voluntario";
         if(!(bool)c["Activo"])return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Error:"El contrato está inactivo: ya no se puede liquidar.",Retiro:x));
-        try{return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Retiro:x,Calculo:await sql.Ejecutar("usp_Nm_SimularRetiro",NominaSp.P("@ContratoId",System.Data.SqlDbType.Int,id),Fecha("@Retiro",x.Fecha),NominaSp.P("@Causa",System.Data.SqlDbType.NVarChar,x.Causa,30),NominaSp.P("@Variable",System.Data.SqlDbType.Decimal,x.SinExtras?0m:x.Variable),NominaSp.P("@DiasVacaciones",System.Data.SqlDbType.Decimal,x.DiasVacaciones),Fecha("@DesdePrima",x.DesdePrima),Fecha("@DesdeCesantias",x.DesdeCesantias))));}
+        // Sin respuesta sobre los días laborados no se calcula: cambia lo que recibe la persona.
+        if(x.IncluyeDias==null)return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Retiro:x));
+        try{return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Retiro:x,Calculo:await sql.Ejecutar("usp_Nm_SimularRetiro",NominaSp.P("@ContratoId",System.Data.SqlDbType.Int,id),Fecha("@Retiro",x.Fecha),NominaSp.P("@Causa",System.Data.SqlDbType.NVarChar,x.Causa,30),NominaSp.P("@Variable",System.Data.SqlDbType.Decimal,x.SinExtras?0m:x.Variable),NominaSp.P("@DiasVacaciones",System.Data.SqlDbType.Decimal,x.DiasVacaciones),Fecha("@DesdePrima",x.DesdePrima),Fecha("@DesdeCesantias",x.DesdeCesantias),NominaSp.P("@IncluyeDias",System.Data.SqlDbType.Bit,x.IncluyeDias),NominaSp.P("@SinExtras",System.Data.SqlDbType.Bit,x.SinExtras))));}
         catch(ReglaNominaException ex){return PartialView("_LiquidarContrato",new ContratoFechasVista(datos,Error:ex.Message,Retiro:x));}
     }
     /// <summary>Deshace la liquidación definitiva: el contrato vuelve a quedar activo, con la fecha final que tenía.</summary>

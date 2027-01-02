@@ -157,6 +157,19 @@ public class LiquidacionesController(NominaSp sql,SigavNominaContext db,ILogger<
         return File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(string.Join("\r\n",lineas))).ToArray(),"text/csv; charset=utf-8",$"Nomina-{anio:D4}-{mes:D2}.csv");
     }
     /// <summary>Ventana flotante con lo devengado y descontado a una persona en un periodo.</summary>
+    /// <summary>Nómina en Excel para validarla: una fila por persona (horizontal) o una por persona y concepto (vertical).</summary>
+    [HttpGet,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> Archivo(string formato,int? liquidacionId,int? empresaId,int? anio,int? mes,[FromServices]Sigav.Services.TalentoHumano.TalentoHumanoService reportero,[FromServices]Sigav.Services.TalentoHumano.ExcelThService excel)
+    {
+        if(!ModelState.IsValid)return BadRequest();
+        try
+        {
+            var d=await Sql.Ejecutar("usp_Nm_ArchivoNomina",NominaSp.P("@Formato",SqlDbType.NVarChar,formato,20),NominaSp.P("@LiquidacionId",SqlDbType.Int,liquidacionId),NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,anio),NominaSp.P("@Mes",SqlDbType.Int,mes));
+            var c=d.Tables[0].Rows[0];var reporte=await reportero.Reporte("Nómina "+c["Periodos"],$"{(DateTime)c["Inicio"]:dd/MM/yyyy} al {(DateTime)c["Fin"]:dd/MM/yyyy} · {c["Estado"]} · {c["Personas"]} colaboradores · neto $ {((decimal)c["Neto"]).ToString("N0",CultureInfo.GetCultureInfo("es-CO"))}{((int)c["Manuales"]>0?" · en amarillo, los valores cambiados a mano":"")}");
+            ArchivoNomina.Llenar(reporte,d.Tables[1]);
+            return File(await excel.Crear(reporte),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",$"nomina-{formato.ToLowerInvariant()}-{(liquidacionId.HasValue?c["Periodos"]:$"{anio:D4}{mes:D2}")}.xlsx");
+        }
+        catch(Exception ex)when(ex is ReglaNominaException or Sigav.Services.TalentoHumano.ReglaThException){TempData["Error"]=ex.Message;return liquidacionId.HasValue?RedirectToAction(nameof(Detalle),new{id=liquidacionId}):RedirectToAction(nameof(Index),new{empresaId,mes=anio.HasValue?$"{anio:D4}-{mes:D2}":null});}
+    }
     [HttpGet]public Task<IActionResult> Empleado(int id)=>Pago(NominaSp.P("@Id",SqlDbType.Int,id));
     /// <summary>Ventana flotante con todos los periodos del mes de una persona.</summary>
     [HttpGet]public async Task<IActionResult> EmpleadoMes(int empleadoId,int empresaId,int anio,int mes)=>await Pago(NominaSp.P("@EmpleadoId",SqlDbType.Int,empleadoId),NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Anio",SqlDbType.Int,anio),NominaSp.P("@Mes",SqlDbType.Int,mes));

@@ -15,7 +15,7 @@ public static class InicializadorNominaMensual
         await using var cn=new SqlConnection(configurada.ConnectionString);await cn.OpenAsync();
         await using(var verificar=cn.CreateCommand()){verificar.CommandText="SELECT CONVERT(nvarchar(128),SERVERPROPERTY('ServerName'));";if(Convert.ToString(await verificar.ExecuteScalarAsync())!.Contains("SRVCCVC",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("El origen externo permanece exclusivamente de lectura.");}
         await using var tx=(SqlTransaction)await cn.BeginTransactionAsync();
-        foreach(var archivo in new[]{"NominaPrivada2027.sql","NominaSalarioMinimo.sql","NominaProcesos.sql","NominaLiquidacion.sql","NominaMensual.sql","NominaGestion.sql","NominaAutomatizacion.sql","NominaValidacion.sql","NominaContratoFechas.sql","NominaOperacion.sql","NominaEliminacion.sql"})
+        foreach(var archivo in new[]{"NominaPrivada2027.sql","NominaSalarioMinimo.sql","NominaProcesos.sql","NominaLiquidacion.sql","NominaMensual.sql","NominaGestion.sql","NominaAutomatizacion.sql","NominaValidacion.sql","NominaContratoFechas.sql","NominaOperacion.sql","NominaElectronica.sql","NominaCaptura.sql","NominaEliminacion.sql"})
         foreach(var lote in Regex.Split(await File.ReadAllTextAsync(Path.Combine(root,"Database",archivo)),@"^\s*GO\s*$",RegexOptions.Multiline|RegexOptions.IgnoreCase).Where(l=>!string.IsNullOrWhiteSpace(l)))
         {await using var cmd=new SqlCommand(lote,cn,tx){CommandTimeout=120};await cmd.ExecuteNonQueryAsync();}
         await tx.CommitAsync();

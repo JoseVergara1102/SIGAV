@@ -124,7 +124,7 @@ AS
 BEGIN
  SET NOCOUNT ON;EXEC dbo.usp_Nm_ExigirAcceso @UsuarioId,N'nom.ausencias';
  SELECT TOP(500) a.Id,a.Tipo,a.Inicio,a.Fin,DATEDIFF(day,a.Inicio,a.Fin)+1 Dias,a.DiasPrevios,a.Soporte,a.Estado,a.Motivo,a.Version,c.Numero,e.Nombres+N' '+e.Apellidos Colaborador FROM dbo.NmAusencia a JOIN dbo.NmContrato c ON c.Id=a.ContratoId JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE @Desde IS NULL OR a.Fin>=@Desde ORDER BY a.Inicio DESC,a.Id DESC;
- SELECT c.Id,c.Numero,e.Nombres+N' '+e.Apellidos Empleado FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE (c.Activo=1 OR (c.RetiroId IS NOT NULL AND c.Fin>=DATEADD(month,-3,GETDATE()))) AND e.Activo=1 ORDER BY e.Apellidos,e.Nombres;
+ SELECT c.Id,c.Numero,e.Nombres+N' '+e.Apellidos Empleado FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE (c.Activo=1 OR (c.RetiroId IS NOT NULL AND c.Fin>=DATEADD(month,-3,GETDATE()))) AND (e.Activo=1 OR c.RetiroId IS NOT NULL) ORDER BY e.Apellidos,e.Nombres;
  SELECT f.Clave,f.Tipo,f.Motivo,f.Inicio,f.Fin,DATEDIFF(day,f.Inicio,f.Fin)+1 Dias,f.Horas,f.Estado,f.Situacion,c.Numero,e.Nombres+N' '+e.Apellidos Colaborador,(SELECT STRING_AGG(p.Codigo,N', ') FROM dbo.NmAusenciaPeriodo a JOIN dbo.NmPeriodo p ON p.Id=a.PeriodoId WHERE a.ContratoId=f.ContratoId AND a.Clave=f.Clave) Periodos FROM dbo.fn_Nm_Ausencias(ISNULL(@Desde,DATEADD(month,-3,GETDATE())),DATEADD(year,1,GETDATE())) f JOIN dbo.NmContrato c ON c.Id=f.ContratoId AND (c.Activo=1 OR (c.RetiroId IS NOT NULL AND c.Fin>=DATEADD(month,-3,GETDATE()))) JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId WHERE f.Origen=N'Talento Humano' ORDER BY f.Inicio DESC;
  SELECT m.Id,m.Nombre,m.Activo,t.Tipo FROM dbo.ThMotivoAusencia m LEFT JOIN dbo.NmMotivoAusencia t ON t.MotivoId=m.Id ORDER BY CASE WHEN t.Tipo IS NULL THEN 0 ELSE 1 END,m.Nombre;
 END;
@@ -140,7 +140,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM dbo.NmAusencia WHERE Solicitud=@Solicitud) THROW 51006,N'Clave utilizada en otra ausencia.',1;
  IF @Inicio IS NULL OR @Fin IS NULL OR @Fin<@Inicio OR DATEDIFF(day,@Inicio,@Fin)>730 OR ISNULL(LTRIM(RTRIM(@Soporte)),N'')=N'' OR @DiasPrevios IS NULL OR @DiasPrevios NOT BETWEEN 0 AND 720 OR ISNULL(@Tipo,N'') NOT IN(N'IncapacidadGeneral',N'AccidenteTrabajo',N'EnfermedadLaboral',N'MaternidadPaternidad',N'Luto',N'LicenciaRemunerada',N'LicenciaNoRemunerada',N'Suspension') THROW 51003,N'Registra tipo, fechas, días de prórroga y soporte válidos.',1;
  IF @DiasPrevios>0 AND @Tipo<>N'IncapacidadGeneral' THROW 51003,N'Los días de prórroga solo corresponden a incapacidades de origen general.',1;
- IF NOT EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 WHERE c.Id=@ContratoId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND @Inicio>=c.Inicio AND (c.Fin IS NULL OR @Fin<=c.Fin)) THROW 51003,N'La ausencia debe pertenecer a un contrato activo y quedar dentro de su vigencia.',1;
+ IF NOT EXISTS(SELECT 1 FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND (e.Activo=1 OR c.RetiroId IS NOT NULL) WHERE c.Id=@ContratoId AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND @Inicio>=c.Inicio AND (c.Fin IS NULL OR @Fin<=c.Fin)) THROW 51003,N'La ausencia debe pertenecer a un contrato activo y quedar dentro de su vigencia.',1;
  IF EXISTS(SELECT 1 FROM dbo.NmAusencia WHERE ContratoId=@ContratoId AND Estado=N'Registrada' AND Inicio<=@Fin AND Fin>=@Inicio) OR EXISTS(SELECT 1 FROM dbo.NmSolicitudVacacion WHERE ContratoId=@ContratoId AND Estado=N'Aprobada' AND Inicio<=@Fin AND Fin>=@Inicio) THROW 51008,N'Las fechas se cruzan con otra ausencia o con vacaciones aprobadas del contrato.',1;
  IF EXISTS(SELECT 1 FROM dbo.NmLiquidacionEmpleado e JOIN dbo.NmLiquidacion l ON l.Id=e.LiquidacionId AND l.Estado=N'Cerrada' JOIN dbo.NmPeriodo p ON p.Id=l.PeriodoId WHERE e.ContratoId=@ContratoId AND p.Inicio<=@Fin AND p.Fin>=@Inicio) THROW 51007,N'La ausencia toca un periodo cerrado. Reabre ese periodo o registra una novedad de ajuste en el periodo abierto.',1;
  INSERT dbo.NmAusencia(ContratoId,Tipo,Inicio,Fin,DiasPrevios,Soporte,Estado,UsuarioId,Solicitud) VALUES(@ContratoId,@Tipo,@Inicio,@Fin,@DiasPrevios,LTRIM(RTRIM(@Soporte)),N'Registrada',@UsuarioId,@Solicitud);SET @Id=CONVERT(int,SCOPE_IDENTITY());
@@ -281,7 +281,7 @@ BEGIN
  INSERT #Prop(ContratoId,EmpleadoId,Factor,Integral,Salario,HorasMes,VigIni,VigFin,Dias,CotizaPension,RiesgoArl,AltoRiesgo,PrevSueldo,DiasFuturos)
  SELECT c.Id,c.EmpleadoId,CASE WHEN c.TipoSalario=N'Integral' THEN 0.7 ELSE 1 END,CASE WHEN c.TipoSalario=N'Integral' THEN 1 ELSE 0 END,COALESCE(s.Salario,c.Salario),dbo.fn_Nm_HorasMes(c.HorasMes,@Inicio),v.Ini,v.Fin,dbo.fn_Nm_Dias30(v.Ini,v.Fin),k.CotizaPension,k.RiesgoArl,k.AltoRiesgo,dbo.fn_Nm_DiasPreviosMes(c.Id,@PeriodoId),
  dbo.fn_Nm_Dias30(CASE WHEN c.Inicio>@Fin THEN c.Inicio ELSE DATEADD(day,1,@Fin) END,CASE WHEN c.Fin<@FinMes THEN c.Fin ELSE @FinMes END)
- FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND e.Activo=1 JOIN dbo.vw_Nm_CondicionContrato k ON k.ContratoId=c.Id
+ FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId AND (e.Activo=1 OR c.RetiroId IS NOT NULL) JOIN dbo.vw_Nm_CondicionContrato k ON k.ContratoId=c.Id
  OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=c.Id AND s.Desde<=@Inicio ORDER BY s.Desde DESC)s
  CROSS APPLY(SELECT CASE WHEN c.Inicio>@Inicio THEN c.Inicio ELSE @Inicio END Ini,CASE WHEN c.Fin<@Fin THEN c.Fin ELSE @Fin END Fin)v
  WHERE c.EmpresaId=@Empresa AND (c.Activo=1 OR c.RetiroId IS NOT NULL) AND c.Periodicidad=@Periodicidad AND ISNULL(c.GrupoId,0)=ISNULL(@Grupo,0) AND c.Inicio<=@Fin AND (c.Fin IS NULL OR c.Fin>=@Inicio) AND (@Solo IS NULL OR c.EmpleadoId=@Solo);
@@ -319,17 +319,21 @@ BEGIN
   SELECT p.ContratoId,c.Id ConceptoId,dbo.fn_Nm_ValorDias(p.Salario,p.PrevSueldo,p.DiasSalario,1,30) Valor FROM #Prop p JOIN dbo.NmConcepto c ON c.Codigo=N'DV01'
   UNION ALL SELECT n.ContratoId,n.ConceptoId,CASE WHEN r.Metodo=N'Horas' THEN ROUND(p.Salario*n.Cantidad*r.Factor/(p.HorasMes*r.Divisor),0) ELSE ROUND(n.Valor,0) END FROM dbo.NmNovedad n JOIN #Prop p ON p.ContratoId=n.ContratoId JOIN dbo.NmConcepto c ON c.Id=n.ConceptoId AND c.Naturaleza=N'Devengo' OUTER APPLY(SELECT TOP(1) * FROM dbo.NmReglaCalculo r WHERE r.EmpresaId=@Empresa AND r.ConceptoId=n.ConceptoId AND r.Activa=1 AND r.Desde<=@Inicio AND (r.Hasta IS NULL OR r.Hasta>=@Fin))r WHERE n.PeriodoId=@PeriodoId AND n.Referencia NOT LIKE N'AUTO-%'
   UNION ALL SELECT n.ContratoId,c.Id,n.Valor FROM #Nov n JOIN dbo.NmConcepto c ON c.Codigo=n.Codigo AND c.Naturaleza=N'Devengo')v GROUP BY v.ContratoId,v.ConceptoId;
+ -- Un ingreso cambiado en Captura de novedades reemplaza al de la fórmula: las bases, los aportes y los descuentos parten del valor corregido.
+ SELECT m.ContratoId,m.ConceptoId,m.Valor,c.Codigo INTO #Man FROM dbo.NmValorManual m JOIN #Prop p ON p.ContratoId=m.ContratoId JOIN dbo.NmConcepto c ON c.Id=m.ConceptoId AND c.Naturaleza=N'Devengo' WHERE m.PeriodoId=@PeriodoId;
+ DELETE v FROM #Val v JOIN #Man m ON m.ContratoId=v.ContratoId AND m.ConceptoId=v.ConceptoId AND m.Codigo<>N'DV03';
+ INSERT #Val(ContratoId,ConceptoId,Valor) SELECT ContratoId,ConceptoId,Valor FROM #Man WHERE Codigo<>N'DV03';
  UPDATE p SET Dev=s.Dev,Ibc=ROUND(s.Ibc*p.Factor,0),Paraf=ROUND(s.Paraf*p.Factor,0),Prest=CASE WHEN p.Integral=1 THEN 0 ELSE ROUND(s.Prest,0) END,Vac=ROUND(s.Vac,0),Arl=ROUND(s.Arl*p.Factor,0),NoSalarial=s.Dev-s.Ibc
  FROM #Prop p CROSS APPLY(SELECT ISNULL(SUM(CASE WHEN c.Codigo NOT IN(N'DV03',N'DV17') THEN v.Valor END),0) Dev,ISNULL(SUM(v.Valor*b.Ibc/100),0) Ibc,ISNULL(SUM(v.Valor*b.Parafiscal/100),0) Paraf,ISNULL(SUM(v.Valor*b.Prestaciones/100),0) Prest,ISNULL(SUM(v.Valor*b.Vacaciones/100),0) Vac,ISNULL(SUM(v.Valor*b.Arl/100),0) Arl FROM #Val v JOIN dbo.NmConcepto c ON c.Id=v.ConceptoId LEFT JOIN dbo.NmConceptoBase b ON b.ConceptoId=v.ConceptoId WHERE v.ContratoId=p.ContratoId)s;
 
  -- Periodos anteriores del mes, tal como quedaron guardados.
  UPDATE p SET PrevIbc=s.Ibc,PrevParaf=s.Paraf,PrevDias=s.Dias,PrevDev=s.Dev,PrevTransporte=s.Transporte,PrevSolidaridad=s.Solidaridad FROM #Prop p CROSS APPLY(
   SELECT ISNULL(SUM(y.Ibc),0) Ibc,ISNULL(SUM(y.Paraf),0) Paraf,ISNULL(SUM(y.Dias),0) Dias,ISNULL(SUM(y.Dev),0) Dev,ISNULL(SUM(y.Transporte),0) Transporte,ISNULL(SUM(y.Solidaridad),0) Solidaridad FROM(
-  SELECT b.IBC Ibc,d.BaseParafiscal Paraf,d.DiasTransporte Dias,dbo.fn_Nm_ValorDias(ISNULL(sv.Salario,p.Salario),dbo.fn_Nm_DiasPreviosMes(p.ContratoId,q.Id),b.DiasSalario,1,30)+ISNULL(nv.Dev,0) Dev,COALESCE(lq.Transporte,dbo.fn_Nm_AuxilioTransporte2027(d.DiasTransporte,d.DevengoMensual-dbo.fn_Nm_PrestacionesPagadasMes(p.ContratoId,@FinMes),@Minimo,@Auxilio)) Transporte,nv.Solidaridad
+  SELECT b.IBC Ibc,d.BaseParafiscal Paraf,d.DiasTransporte Dias,dbo.fn_Nm_ValorDias(ISNULL(sv.Salario,p.Salario),dbo.fn_Nm_DiasPreviosMes(p.ContratoId,q.Id),b.DiasSalario,1,30)+ISNULL(nv.Dev,0)+ISNULL(lq.Cambio,0) Dev,COALESCE(lq.Transporte,dbo.fn_Nm_AuxilioTransporte2027(d.DiasTransporte,d.DevengoMensual-dbo.fn_Nm_PrestacionesPagadasMes(p.ContratoId,@FinMes),@Minimo,@Auxilio)) Transporte,nv.Solidaridad
   FROM dbo.NmPeriodo q JOIN dbo.NmBasePeriodo b ON b.PeriodoId=q.Id AND b.ContratoId=p.ContratoId LEFT JOIN dbo.NmDatoLegalPeriodo d ON d.PeriodoId=q.Id AND d.ContratoId=p.ContratoId
   OUTER APPLY(SELECT TOP(1) Salario FROM dbo.NmSalarioVigencia s WHERE s.ContratoId=p.ContratoId AND s.Desde<=q.Inicio ORDER BY s.Desde DESC)sv
   OUTER APPLY(SELECT SUM(w.Dev) Dev,SUM(w.Solidaridad) Solidaridad FROM(SELECT CASE WHEN c.Naturaleza=N'Devengo' AND c.Codigo NOT IN(N'DV03',N'DV17') THEN CASE WHEN r.Metodo=N'Horas' THEN ROUND(ISNULL(sv.Salario,p.Salario)*n.Cantidad*r.Factor/(p.HorasMes*r.Divisor),0) ELSE ROUND(n.Valor,0) END ELSE 0 END Dev,CASE WHEN c.Codigo=N'DX05' THEN n.Valor ELSE 0 END Solidaridad FROM dbo.NmNovedad n JOIN dbo.NmConcepto c ON c.Id=n.ConceptoId OUTER APPLY(SELECT TOP(1) * FROM dbo.NmReglaCalculo r WHERE r.EmpresaId=@Empresa AND r.ConceptoId=n.ConceptoId AND r.Activa=1 AND r.Desde<=q.Inicio AND (r.Hasta IS NULL OR r.Hasta>=q.Fin))r WHERE n.PeriodoId=q.Id AND n.ContratoId=p.ContratoId)w)nv
-  OUTER APPLY(SELECT SUM(li.Valor) Transporte FROM dbo.NmLiquidacion l JOIN dbo.NmLiquidacionEmpleado le ON le.LiquidacionId=l.Id AND le.ContratoId=p.ContratoId JOIN dbo.NmLiquidacionLinea li ON li.LiquidacionEmpleadoId=le.Id AND li.Codigo=N'DV03' WHERE l.PeriodoId=q.Id AND l.Estado NOT IN(N'Reversada',N'Sustituida'))lq
+  OUTER APPLY(SELECT SUM(CASE WHEN li.Codigo=N'DV03' THEN ISNULL(li.ValorCalculado,li.Valor+li.Pagado) END) Transporte,SUM(CASE WHEN li.Codigo NOT IN(N'DV03',N'DV17') THEN li.Valor+li.Pagado-li.ValorCalculado END) Cambio FROM dbo.NmLiquidacion l JOIN dbo.NmLiquidacionEmpleado le ON le.LiquidacionId=l.Id AND le.ContratoId=p.ContratoId JOIN dbo.NmLiquidacionLinea li ON li.LiquidacionEmpleadoId=le.Id AND li.Naturaleza=N'Devengo' WHERE l.PeriodoId=q.Id AND l.Estado NOT IN(N'Reversada',N'Sustituida'))lq
   WHERE q.EmpresaId=@Empresa AND q.Inicio>=@InicioMes AND q.Inicio<@Inicio)y)s;
 
  -- IBC: nunca menos del mínimo proporcional a los días cotizados ni más de 25 mínimos en el mes.
@@ -340,6 +344,7 @@ BEGIN
  UPDATE p SET IbcMes=CASE WHEN m.Ibc>25*@Minimo THEN 25*@Minimo ELSE m.Ibc END,DevMes=m.Dev,ParafMes=m.Paraf,Avisos+=CASE WHEN m.Real>25*@Minimo THEN N'Entre sus contratos supera el tope de 25 mínimos: distribuye el IBC. ' ELSE N'' END FROM #Prop p JOIN Mes m ON m.EmpleadoId=p.EmpleadoId;
  UPDATE p SET DiasTransporte=CASE WHEN p.Integral=1 OR EXISTS(SELECT 1 FROM #Nov f WHERE f.ContratoId=p.ContratoId AND f.Codigo=N'DV17') OR EXISTS(SELECT 1 FROM dbo.NmContratoConcepto k JOIN dbo.NmConcepto c ON c.Id=k.ConceptoId WHERE k.ContratoId=p.ContratoId AND k.Activo=0 AND c.Codigo=N'DV03') OR EXISTS(SELECT 1 FROM dbo.NmNovedad n JOIN dbo.NmConcepto c ON c.Id=n.ConceptoId WHERE n.PeriodoId=@PeriodoId AND n.ContratoId=p.ContratoId AND c.Codigo IN(N'DV03',N'DV17')) THEN 0 WHEN p.PrevDias+p.DiasSalario>30 THEN 30-p.PrevDias ELSE p.DiasSalario END FROM #Prop p;
  UPDATE #Prop SET Transporte=dbo.fn_Nm_AuxilioTransporte2027(PrevDias+DiasTransporte,DevMes-dbo.fn_Nm_PrestacionesPagadasMes(ContratoId,@Inicio),@Minimo,@Auxilio)-PrevTransporte;
+ UPDATE p SET Transporte=m.Valor FROM #Prop p JOIN #Man m ON m.ContratoId=p.ContratoId AND m.Codigo=N'DV03';
  UPDATE #Prop SET Prest=CASE WHEN Integral=1 THEN 0 WHEN Prest+Transporte<0 THEN 0 ELSE Prest+Transporte END;
  -- Solidaridad: tabla vigente solo hasta marzo de 2027.
  IF @Fin<'20270401'
@@ -451,8 +456,15 @@ BEGIN
  SELECT Orden,Control,COUNT(*) Casos,SUM(CASE WHEN ABS(Registrado-Esperado)>101 THEN 1 ELSE 0 END) Diferencias,SUM(Registrado) Registrado,SUM(Esperado) Esperado,SUM(Registrado-Esperado) Diferencia FROM Filas GROUP BY Orden,Control ORDER BY Orden;
 END;
 GO
+-- Días laborados agrupados por concepto, como se leen en la liquidación del contrato: ingresos primero y descuentos al final.
+CREATE OR ALTER FUNCTION dbo.fn_Nm_LineasDias(@Detalle nvarchar(max)) RETURNS TABLE AS RETURN
+ SELECT CASE WHEN x.Naturaleza=N'Devengo' THEN 0 ELSE 40 END Orden,x.ConceptoId,x.Codigo,MAX(x.Nombre) Concepto,x.Naturaleza,CONVERT(decimal(18,2),CASE WHEN MAX(x.Metodo)=N'Salario' OR MAX(x.Metodo) LIKE N'AuxilioTransporte%' THEN MAX(x.Base) WHEN MAX(x.Metodo)=N'Horas' THEN ROUND(MAX(x.Base),0) ELSE SUM(x.Base) END) Base,
+  CONVERT(decimal(9,2),CASE WHEN MAX(x.Metodo)=N'Salario' OR MAX(x.Metodo) LIKE N'AuxilioTransporte%' OR x.Codigo IN(N'DV21',N'DV25',N'DV50',N'DV51',N'DV52',N'DV53',N'DV54',N'DV55',N'DV59',N'DV71') THEN SUM(x.Cantidad) ELSE 0 END) Dias,
+  CONVERT(nvarchar(300),CASE WHEN MAX(x.Metodo)=N'Salario' THEN N'Salario / 30 × días laborados' WHEN MAX(x.Metodo) LIKE N'AuxilioTransporte%' THEN N'Auxilio / 30 × días laborados' WHEN MAX(x.Metodo)=N'Horas' THEN CONCAT(FORMAT(SUM(x.Cantidad),N'0.##',N'es-CO'),N' horas') WHEN x.Codigo IN(N'DX02',N'DX03') THEN N'Sobre la base de cotización de los días laborados' WHEN x.Naturaleza=N'Deduccion' THEN N'Descuento del periodo' ELSE N'Novedad del periodo' END) Formula,SUM(x.Valor) Valor
+ FROM OPENJSON(@Detalle) WITH(ConceptoId int,Codigo nvarchar(30),Nombre nvarchar(150),Naturaleza nvarchar(20),Metodo nvarchar(40),Base decimal(18,4),Cantidad decimal(18,4),Valor decimal(18,2))x GROUP BY x.ConceptoId,x.Codigo,x.Naturaleza HAVING SUM(x.Valor)<>0;
+GO
 -- Simulación de liquidación de contrato: no guarda ni paga.
-CREATE OR ALTER PROCEDURE dbo.usp_Nm_SimularRetiro @UsuarioId int,@ContratoId int=NULL,@Retiro date=NULL,@Causa nvarchar(30)=NULL,@Variable decimal(18,2)=NULL,@DiasVacaciones decimal(9,2)=NULL,@DesdePrima date=NULL,@DesdeCesantias date=NULL,@EnTabla bit=0
+CREATE OR ALTER PROCEDURE dbo.usp_Nm_SimularRetiro @UsuarioId int,@ContratoId int=NULL,@Retiro date=NULL,@Causa nvarchar(30)=NULL,@Variable decimal(18,2)=NULL,@DiasVacaciones decimal(9,2)=NULL,@DesdePrima date=NULL,@DesdeCesantias date=NULL,@EnTabla bit=0,@IncluyeDias bit=NULL,@SinExtras bit=0
 AS
 BEGIN
  SET NOCOUNT ON;SET @Variable=ROUND(@Variable,0);EXEC dbo.usp_Nm_ExigirAcceso @UsuarioId,N'nom.retiro';
@@ -534,8 +546,12 @@ BEGIN
   INSERT #RetiroCab(Salario,Variable,Transporte,DesdePrima,DesdeCesantias,DiasTotal,Avisos) VALUES(@Salario,@Variable,@Transporte,@DesdePrima,@DesdeCesantias,@DiasTotal,@Avisos);
   INSERT #RetiroLin(Orden,Concepto,Base,Dias,Formula,Valor) SELECT Orden,Concepto,Base,Dias,Formula,Valor FROM #LineasRetiro;RETURN;
  END;
- SELECT c.Id,c.Numero,e.Nombres+N' '+e.Apellidos Colaborador,e.Identificacion,g.Nombre Cargo,m.Nombre Empresa,m.Nit,c.Inicio,c.Fin,@Retiro Retiro,@Causa Causa,@Salario Salario,@Variable Variable,@Transporte Transporte,@DiasVacaciones DiasVacaciones,@DesdePrima DesdePrima,@DesdeCesantias DesdeCesantias,@DiasTotal DiasTotal,@Avisos+N'Suma aparte el sueldo pendiente y descuenta obligaciones, aportes y retención. ' Avisos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId JOIN dbo.NmCatalogo g ON g.Id=c.CargoId JOIN dbo.vw_Nm_Empresa m ON m.Id=c.EmpresaId WHERE c.Id=@ContratoId;
- SELECT * FROM #LineasRetiro WHERE Valor>0 ORDER BY Orden;
+ -- Con los días laborados la liquidación también paga el sueldo pendiente y descuenta salud y pensión.
+ DECLARE @Dias nvarchar(max),@AvisoDias nvarchar(1000);
+ IF @IncluyeDias=1 EXEC dbo.usp_Nm_DiasLaborados @UsuarioId,@ContratoId,@Retiro,@SinExtras,@Dias OUTPUT,@AvisoDias OUTPUT;
+ SET @Avisos+=CASE WHEN @IncluyeDias=1 THEN @AvisoDias+N'Registra aparte las obligaciones y los descuentos autorizados. ' WHEN @IncluyeDias=0 THEN N'Los días laborados no están aquí: los paga la nómina de ese periodo, con su auxilio de transporte y sus descuentos de salud y pensión. ' ELSE N'Suma aparte el sueldo pendiente y descuenta obligaciones, aportes y retención. ' END;
+ SELECT c.Id,c.Numero,e.Nombres+N' '+e.Apellidos Colaborador,e.Identificacion,g.Nombre Cargo,m.Nombre Empresa,m.Nit,c.Inicio,c.Fin,@Retiro Retiro,@Causa Causa,@Salario Salario,@Variable Variable,@Transporte Transporte,@DiasVacaciones DiasVacaciones,@DesdePrima DesdePrima,@DesdeCesantias DesdeCesantias,@DiasTotal DiasTotal,@Avisos Avisos FROM dbo.NmContrato c JOIN dbo.NmEmpleado e ON e.Id=c.EmpleadoId JOIN dbo.NmCatalogo g ON g.Id=c.CargoId JOIN dbo.vw_Nm_Empresa m ON m.Id=c.EmpresaId WHERE c.Id=@ContratoId;
+ SELECT * FROM(SELECT Orden,Concepto,Base,Dias,Formula,Valor,CONVERT(nvarchar(20),N'Devengo') Naturaleza,Concepto Clave FROM #LineasRetiro WHERE Valor>0 UNION ALL SELECT Orden,Concepto,Base,Dias,Formula,Valor,Naturaleza,Codigo FROM dbo.fn_Nm_LineasDias(@Dias))x ORDER BY Orden,Clave;
 END;
 GO
 GRANT EXECUTE ON dbo.usp_Nm_ConsultarCondiciones TO NmEjecutorProcesos;

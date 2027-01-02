@@ -25,7 +25,7 @@ public static class MenuModulos
   [
    new("preparacion","Preparación de nómina","sliders-horizontal","Empresa y datos de referencia","empresas","catalogos","parametros","conceptos"),
    new("personas","Personas y contratos","users-round","Vinculación y condiciones laborales","empleados","contratos","talento"),
-   new("operacion","Operación","calendar-days","Calendario y captura de novedades","periodos","ausencias","novedades","horas-extras"),
+   new("operacion","Operación","calendar-days","Calendario y captura de novedades","periodos","ausencias","captura","novedades","horas-extras"),
    new("liquidacion","Liquidación","calculator","Reglas, bases y resultados versionados","condiciones","reglas","bases","liquidaciones"),
    new("saldos","Obligaciones y saldos","wallet","Cuotas, movimientos y solicitudes","obligaciones","saldos","vacaciones","prestaciones","retiro"),
    new("salidas","Salidas y conciliación","file-text","Comprobantes, pagos, aportes y contabilidad","comprobantes","pagos","aportes","contabilidad"),

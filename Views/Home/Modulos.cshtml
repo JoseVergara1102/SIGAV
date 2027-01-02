@@ -1,5 +1,5 @@
 ﻿@model Sigav.Models.SeleccionModuloModelo
-@{ViewData["Title"]="Seleccionar módulo";ViewData["SelectorModulos"]=true;ViewData["TituloPestana"]=Model.Institucion.Nombre;
+@{ViewData["Title"]="Seleccionar módulo";ViewData["SelectorModulos"]=true;ViewData["TituloPestana"]=Model.Institucion.Nombre;ViewData["LogoIcono"]=Model.Institucion.Logo;
  // Filas completas siempre que sea posible: hasta 4 en una fila, 8 en 4 × 2, 6 o 9 en columnas de 3.
  var columnas=Model.Modulos.Count switch{<=1=>1,2=>2,3 or 5 or 6 or 9=>3,_=>4};
  var cultura=System.Globalization.CultureInfo.GetCultureInfo("es-CO");var ahora=DateTime.Now;

@@ -92,26 +92,85 @@ public class ContabilidadController(NominaSp sql,ILogger<ContabilidadController>
 }
 
 [Modulo("nom.comprobantes")]
-public class ComprobantesController(NominaSp sql,ILogger<ComprobantesController> logger):GestionSqlController(sql,logger)
+public class ComprobantesController(NominaSp sql,EnvioComprobanteService envios,FirmaNominaService firma,ILogger<ComprobantesController> logger):GestionSqlController(sql,logger)
 {
-    [HttpGet]public Task<IActionResult> Index()=>Listar("Comprobantes",plantilla:"~/Areas/Nomina/Views/Comprobantes/Index.cshtml");
+    /// <summary>Colaboradores con resultados en el mes; sin mes, abre el último calculado.</summary>
+    [HttpGet]public async Task<IActionResult> Index(int? empresaId,string? mes,string? estado,string? buscar)
+    {
+        DateOnly corte=default;
+        if(!ModelState.IsValid||!string.IsNullOrEmpty(mes)&&(!DateOnly.TryParseExact(mes+"-01","yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out corte)||corte.Year is <2000 or >2100))return BadRequest("Revisa el periodo de consulta.");
+        ViewData["Estado"]=estado;ViewData["Buscar"]=buscar;
+        return View(await Sql.Ejecutar("usp_Nm_ComprobantesMes",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),NominaSp.P("@Mes",SqlDbType.Date,corte==default?null:corte.ToDateTime(TimeOnly.MinValue)),NominaSp.P("@Estado",SqlDbType.NVarChar,string.IsNullOrEmpty(estado)?null:estado,20),NominaSp.P("@Buscar",SqlDbType.NVarChar,buscar,100)));
+    }
+    /// <summary>Documento soporte en XML de un colaborador, o de todo el mes en un ZIP. No lo transmite a la DIAN.</summary>
+    [HttpPost,Permiso(AccionPermiso.Exportar)]public async Task<IActionResult> Xml(int empresaId,DateOnly mes,int? contratoId)
+    {
+        if(!ModelState.IsValid)return BadRequest();
+        try
+        {
+            var filas=(await Sql.Ejecutar("usp_Nm_PrepararNominaElectronica",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId),Fecha("@Mes",mes),NominaSp.P("@ContratoId",SqlDbType.Int,contratoId))).Tables[0].Rows.Cast<DataRow>().ToList();
+            static byte[] Contenido(DataRow r)=>Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"+(r["XmlFirmado"] as string??(string)r["Xml"]));
+            static string Nombre(DataRow r)=>$"{r["Numero"]}-{r["Identificacion"]}.xml";
+            if(contratoId!=null){Response.Headers["X-Documento"]=(string)filas[0]["Numero"];if(filas[0]["XmlFirmado"] is string)Response.Headers["X-Firmado"]="1";return File(Contenido(filas[0]),"application/xml",Nombre(filas[0]));}
+            using var destino=new MemoryStream();
+            using(var zip=new System.IO.Compression.ZipArchive(destino,System.IO.Compression.ZipArchiveMode.Create,true))foreach(var r in filas){await using var entrada=zip.CreateEntry(Nombre(r)).Open();await entrada.WriteAsync(Contenido(r));}
+            return File(destino.ToArray(),"application/zip",$"nomina-electronica-{mes:yyyy-MM}.zip");
+        }
+        catch(ReglaNominaException ex)
+        {
+            if(Request.Headers.Accept.ToString().Contains("application/json"))return BadRequest(new{mensaje=ex.Message});
+            TempData["Error"]=ex.Message;return RedirectToAction(nameof(Index),new{empresaId,mes=mes.ToString("yyyy-MM")});
+        }
+    }
+    /// <summary>Envía un comprobante. La pantalla llama una vez por colaborador para mostrar el avance.</summary>
+    [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Enviar(int empresaId,DateOnly mes,int contratoId,Guid solicitud)
+    {
+        if(!ModelState.IsValid)return BadRequest(new{mensaje="Recarga la página antes de enviar."});
+        try{return Json(new{correo=await envios.Enviar(ControllerContext,empresaId,mes,contratoId,solicitud,HttpContext.RequestAborted)});}
+        catch(Exception ex)when(ex is ReglaNominaException or Sigav.Services.TalentoHumano.ReglaThException){return BadRequest(new{mensaje=ex.Message});}
+    }
+    [HttpGet]public async Task<IActionResult> Configuracion(int? empresaId)=>ModelState.IsValid&&await Sql.Ejecutar("usp_Nm_ConsultarNominaElectronica",NominaSp.P("@EmpresaId",SqlDbType.Int,empresaId)) is {} d&&d.Tables[0].Rows.Count>0?View(d):NotFound();
+    [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Configuracion(ConfiguracionComprobantes x)=>Guardar(x.EmpresaId,async()=>{await Sql.Ejecutar("usp_Nm_GuardarNominaElectronica",NominaSp.P("@EmpresaId",SqlDbType.Int,x.EmpresaId),NominaSp.P("@Version",SqlDbType.Binary,x.Version,8),NominaSp.P("@Prefijo",SqlDbType.NVarChar,x.Prefijo,10),NominaSp.P("@Siguiente",SqlDbType.Int,x.Siguiente),NominaSp.P("@Ambiente",SqlDbType.NVarChar,x.Ambiente,1),NominaSp.P("@MunicipioId",SqlDbType.Int,x.MunicipioId),NominaSp.P("@ExigeAprobada",SqlDbType.NVarChar,x.ExigeAprobada,1),NominaSp.P("@Asunto",SqlDbType.NVarChar,x.Asunto,150),NominaSp.P("@Mensaje",SqlDbType.NVarChar,x.Mensaje,2000),NominaSp.P("@MetodoPago",SqlDbType.NVarChar,x.MetodoPago,3));return "Configuración guardada.";});
+    [HttpPost,Permiso(AccionPermiso.Editar),RequestSizeLimit(1_000_000)]public Task<IActionResult> Firma(FirmaComprobantes x)=>Guardar(x.EmpresaId,async()=>{await firma.Configurar(x);return "Software y certificado guardados.";});
+    /// <summary>Agrega CUNE, código QR y firma a los XML del mes. No los transmite.</summary>
+    [HttpPost,Permiso(AccionPermiso.Aprobar)]public async Task<IActionResult> Firmar(int empresaId,DateOnly mes)
+    {
+        if(!ModelState.IsValid)return BadRequest();
+        try{var n=await firma.FirmarMes(empresaId,mes);TempData["Mensaje"]=n==0?"Los XML del mes ya estaban firmados.":n==1?"Se firmó un XML. No se ha enviado a la DIAN.":$"Se firmaron {n} XML. No se han enviado a la DIAN.";}
+        catch(ReglaNominaException ex){TempData["Error"]=ex.Message;}
+        return RedirectToAction(nameof(Index),new{empresaId,mes=mes.ToString("yyyy-MM")});
+    }
+    [HttpPost,Permiso(AccionPermiso.Editar)]public Task<IActionResult> Conceptos(int empresaId,int[] id,string?[] etiqueta)=>Guardar(empresaId,async()=>
+    {
+        if(id.Length==0||id.Length!=etiqueta.Length)throw new ReglaNominaException("Recarga la página antes de guardar la clasificación.");
+        var n=(int)(await Sql.Ejecutar("usp_Nm_GuardarConceptosElectronicos",NominaSp.P("@Conceptos",SqlDbType.NVarChar,NominaSp.Json(id.Zip(etiqueta,(i,e)=>new{Id=i,Etiqueta=e??""})),-1))).Tables[0].Rows[0]["Cambios"];
+        return n==0?"La clasificación no tenía cambios.":n==1?"Se cambió la clasificación de un concepto.":$"Se cambió la clasificación de {n} conceptos.";
+    });
+    private async Task<IActionResult> Guardar(int empresaId,Func<Task<string>> accion)
+    {
+        if(!ModelState.IsValid)TempData["Error"]="Revisa los campos. No se guardó ningún cambio.";
+        else try{TempData["Mensaje"]=await accion();}catch(ReglaNominaException ex){TempData["Error"]=ex.Message;}
+        return RedirectToAction(nameof(Configuracion),new{empresaId});
+    }
     private Task<DataSet> Leer(int liquidacionId,int? empleadoLiquidacionId,bool delMes)=>Sql.Ejecutar("usp_Nm_Comprobante",NominaSp.P("@LiquidacionId",SqlDbType.Int,liquidacionId),NominaSp.P("@EmpleadoLiquidacionId",SqlDbType.Int,empleadoLiquidacionId),NominaSp.P("@DelMes",SqlDbType.Bit,delMes));
     [HttpGet]public async Task<IActionResult> Detalle(int liquidacionId,int? empleadoLiquidacionId)
     {
         try
         {
             var d=await Leer(liquidacionId,empleadoLiquidacionId,false);var c=d.Tables[0].Rows[0];
-            return View("VisorComprobantes",new VisorComprobantes("Comprobantes de nómina",$"Periodo {c["Periodo"]} · {ComprobantePago.Rango((DateTime)c["Desde"],(DateTime)c["Hasta"])} · {c["Estado"]}",ComprobantePago.Nomina(d),Url.Action("Index")!,Url.Action("Exportar",new{liquidacionId,empleadoLiquidacionId}),(string)c["Estado"] is "Reversada" or "Sustituida"?null:Url.Action("Mes",new{liquidacionId,empleadoLiquidacionId})));
+            return View("VisorComprobantes",new VisorComprobantes("Comprobantes de nómina",$"Periodo {c["Periodo"]} · {ComprobantePago.Rango((DateTime)c["Desde"],(DateTime)c["Hasta"])} · {c["Estado"]}",ComprobantePago.Nomina(d),Url.Action("Index",new{mes=((DateTime)c["Hasta"]).ToString("yyyy-MM")})!,Url.Action("Exportar",new{liquidacionId,empleadoLiquidacionId}),(string)c["Estado"] is "Reversada" or "Sustituida"?null:Url.Action("Mes",new{liquidacionId,empleadoLiquidacionId})));
         }
         catch(ReglaNominaException){return NotFound();}
     }
     /// <summary>Un solo comprobante por contrato con todas las quincenas del mes de esa liquidación.</summary>
-    [HttpGet]public async Task<IActionResult> Mes(int liquidacionId,int? empleadoLiquidacionId)
+    [HttpGet]public async Task<IActionResult> Mes(int liquidacionId,int? empleadoLiquidacionId,bool soloContrato=false)
     {
         try
         {
             var d=await Leer(liquidacionId,empleadoLiquidacionId,true);var c=d.Tables[0].Rows.Cast<DataRow>().ToList();
-            return View("VisorComprobantes",new VisorComprobantes("Comprobantes del mes",$"{ComprobantePago.Rango(c.Min(r=>(DateTime)r["Desde"]),c.Max(r=>(DateTime)r["Hasta"]))} · {string.Join(" y ",c.Select(r=>$"{r["Periodo"]} {((string)r["Estado"]).ToLower()}"))}",ComprobantePago.Nomina(d,true),Url.Action("Index")!,Url.Action("Exportar",new{liquidacionId,empleadoLiquidacionId,delMes=true})));
+            // Desde el listado se abre un contrato; la persona puede tener otro en el mismo mes.
+            var hojas=ComprobantePago.Nomina(d,true);if(soloContrato&&hojas.Where(h=>h.Id==empleadoLiquidacionId).ToList() is {Count:1} una)hojas=una;
+            return View("VisorComprobantes",new VisorComprobantes(hojas.Count==1?"Comprobante final del mes":"Comprobantes del mes",$"{ComprobantePago.Rango(c.Min(r=>(DateTime)r["Desde"]),c.Max(r=>(DateTime)r["Hasta"]))} · {string.Join(" y ",c.Select(r=>$"{r["Periodo"]} {((string)r["Estado"]).ToLower()}"))}",hojas,Url.Action("Index",new{mes=c.Max(r=>(DateTime)r["Hasta"]).ToString("yyyy-MM")})!,Url.Action("Exportar",new{liquidacionId,empleadoLiquidacionId,delMes=true})));
         }
         catch(ReglaNominaException){return NotFound();}
     }

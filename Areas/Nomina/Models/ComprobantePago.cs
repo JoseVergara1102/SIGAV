@@ -33,18 +33,22 @@ public record ComprobantePago(int Id,string Titulo,string Numero,string Estado,s
     public static List<ComprobantePago> Nomina(DataSet d,bool delMes=false)
     {
         var cabeceras=d.Tables[0].Rows.Cast<DataRow>().ToDictionary(r=>(int)r["Id"]);var lineas=d.Tables[2].Rows.Cast<DataRow>().ToLookup(l=>(int)l["LiquidacionEmpleadoId"]);var datos=d.Tables[3].Rows.Cast<DataRow>().ToDictionary(r=>(int)r["Id"]);
+        var prestaciones=(d.Tables.Count>4?d.Tables[4].Rows.Cast<DataRow>():[]).ToLookup(r=>(int)r["ContratoId"]);
         DataRow Cabecera(DataRow e)=>cabeceras[(int)datos[(int)e["Id"]]["LiquidacionId"]];
         return d.Tables[1].Rows.Cast<DataRow>().GroupBy(e=>delMes?(int)datos[(int)e["Id"]]["ContratoId"]:(int)e["Id"]).Select(g=>
         {
             var partes=g.OrderBy(e=>(DateTime)Cabecera(e)["Desde"]).ToList();var e=partes[^1];var id=(int)e["Id"];var x=datos[id];var c=Cabecera(e);var inicio=(DateTime)Cabecera(partes[0])["Desde"];
+            // Prestaciones aprobadas en el mes: el comprobante final reúne todo lo que recibe el colaborador.
+            var extras=delMes?prestaciones[g.Key].ToList():[];decimal Extra(string n)=>extras.Where(l=>(string)l["Naturaleza"]==n).Sum(l=>(decimal)l["Valor"]);var netoExtra=Extra("Devengo")-Extra("Deduccion");
             decimal S(string campo)=>partes.Sum(p=>(decimal)p[campo]);
             var suyas=partes.SelectMany(p=>lineas[(int)p["Id"]]).ToList();var cotizado=Cotizado(suyas);
-            List<LineaComprobante> De(string n)=>suyas.Where(l=>(string)l["Naturaleza"]==n).GroupBy(l=>((string)l["Codigo"],(string)l["Nombre"])).Where(k=>k.Sum(l=>(decimal)l["Valor"])!=0).OrderBy(k=>k.Key.Item1).Select(k=>{var (cantidad,detalle)=Medida(k.ToList(),cotizado);return new LineaComprobante(k.Key.Item1,k.Key.Item2,cantidad,detalle,k.Sum(l=>(decimal)l["Valor"]));}).ToList();
-            var estado=partes.Select(p=>(string)Cabecera(p)["Estado"]).FirstOrDefault(s=>s is not("Aprobada" or "Cerrada"))??(string)c["Estado"];var pagado=partes.All(p=>Pagado(datos[(int)p["Id"]]));
+            List<LineaComprobante> De(string n)=>suyas.Where(l=>(string)l["Naturaleza"]==n).GroupBy(l=>((string)l["Codigo"],(string)l["Nombre"])).Where(k=>k.Sum(l=>(decimal)l["Valor"])!=0).OrderBy(k=>k.Key.Item1).Select(k=>{var (cantidad,detalle)=Medida(k.ToList(),cotizado);return new LineaComprobante(k.Key.Item1,k.Key.Item2,cantidad,detalle,k.Sum(l=>(decimal)l["Valor"]));}).Concat(extras.Where(l=>(string)l["Naturaleza"]==n).Select(l=>new LineaComprobante("",(string)l["Concepto"],(decimal)l["Dias"]>0?Dias((decimal)l["Dias"]):"",(decimal)l["Dias"]>0?"Base "+Dinero(l["Base"]):"",(decimal)l["Valor"]))).ToList();
+            var estado=partes.Select(p=>(string)Cabecera(p)["Estado"]).FirstOrDefault(s=>s is not("Aprobada" or "Cerrada"))??(string)c["Estado"];var pagado=partes.All(p=>Pagado(datos[(int)p["Id"]]))&&extras.All(l=>(bool)l["Pagada"]);
             var pago=partes.Count==1?EstadoPago(x,(DateTime)c["Pago"]):string.Join(" · ",partes.Select(p=>{var y=datos[(int)p["Id"]];return $"{Dinero(p["Neto"])} {(Pagado(y)?"pagados el "+Dia((DateTime)y["PagoFecha"]):"con pago el "+Dia((DateTime)Cabecera(p)["Pago"]))}";}));
+            if(netoExtra!=0)pago+=$" · {Dinero(netoExtra)} de prestaciones";
             return new ComprobantePago(id,delMes?"Comprobante de pago del mes":"Comprobante de pago de nómina",delMes?$"{c["Hasta"]:yyyyMM}-{id}":$"{c["Periodo"]}-{id}",estado,Rango(inicio,(DateTime)c["Hasta"]),(string)e["Nombre"],Documento(x,e),
                 Reunir(("Cargo",x["Cargo"]),("Centro de costo",x["CentroCosto"]),("Contrato",e["Contrato"]),("Salario mensual",Dinero(e["Salario"])),("Días pagados",Cifra(S("DiasSalario"))),("Base de cotización",Dinero(partes.Sum(p=>(decimal)datos[(int)p["Id"]]["IBC"]))),("EPS",x["Eps"]),("Pensión",x["Pension"]),("Consignación",Cuenta(x))),
-                De("Devengo"),De("Deduccion"),S("Devengos"),S("Deducciones"),S("Neto"),pagado?"Neto pagado":"Neto a pagar",pago,EmpresaDocumento.Leer(c));
+                De("Devengo"),De("Deduccion"),S("Devengos")+Extra("Devengo"),S("Deducciones")+Extra("Deduccion"),S("Neto")+netoExtra,pagado?"Neto pagado":"Neto a pagar",pago,EmpresaDocumento.Leer(c));
         }).OrderBy(h=>h.Nombre,StringComparer.Create(Es,true)).ToList();
     }
     public static List<ComprobantePago> Prestacion(DataSet d)
@@ -54,7 +58,7 @@ public record ComprobantePago(int Id,string Titulo,string Numero,string Estado,s
         return d.Tables[1].Rows.Cast<DataRow>().Select(e=>
         {
             var suyas=lineas[(int)e["Id"]].Where(l=>(decimal)l["Valor"]!=0).ToList();
-            List<LineaComprobante> De(bool descuento)=>suyas.Where(l=>(string)l["Naturaleza"]=="Deduccion"==descuento).Select(l=>new LineaComprobante("",(string)l["Concepto"],descuento?"":Dias((decimal)l["Dias"]),descuento?"":"Base "+Dinero(l["Base"]),(decimal)l["Valor"])).ToList();
+            List<LineaComprobante> De(bool descuento)=>suyas.Where(l=>(string)l["Naturaleza"]=="Deduccion"==descuento).Select(l=>new LineaComprobante("",(string)l["Concepto"],descuento?"":(decimal)l["Dias"]>0?Dias((decimal)l["Dias"]):(int)l["Orden"]==0?(string)l["Formula"]:"",descuento||(decimal)l["Base"]==0?"":"Base "+Dinero(l["Base"]),(decimal)l["Valor"])).ToList();
             var causa=CatalogoNomina.CausasRetiro.FirstOrDefault(k=>k.Valor==c["Causa"] as string)?.Texto;
             return new ComprobantePago((int)e["Id"],titulo,$"PR{id}-{e["Id"]}",(string)c["Estado"],tipo=="Retiro"?"Retiro el "+Dia(corte):e["Desde"] is DateTime desde?Rango(desde,corte):"Corte "+Dia(corte),(string)e["Nombre"],Documento(e,e),
                 Reunir(("Cargo",e["Cargo"]),("Contrato",e["Contrato"]),("Ingreso",Dia((DateTime)e["Ingreso"])),("Fecha de retiro",tipo=="Retiro"?Dia(corte):null),("Causa",tipo=="Retiro"?causa:null),("Salario mensual",Dinero(e["Salario"])),("Promedio variable",(decimal)e["Variable"]!=0?Dinero(e["Variable"]):null),("Auxilio de transporte",(decimal)e["Transporte"]!=0?Dinero(e["Transporte"]):null),tipo=="Cesantias"?("Fondo de cesantías",e["Fondo"]):("Consignación",Cuenta(e))),
@@ -104,3 +108,5 @@ public record ComprobantePago(int Id,string Titulo,string Numero,string Estado,s
 }
 /// <summary>Visor de una o varias hojas listas para imprimir o guardar en PDF.</summary>
 public record VisorComprobantes(string Titulo,string Subtitulo,List<ComprobantePago> Hojas,string Volver,string? Exportar,string? Mes=null);
+public record ConfiguracionComprobantes(int EmpresaId,byte[] Version,string Prefijo,int Siguiente,string Ambiente,int MunicipioId,string ExigeAprobada,string MetodoPago,string Asunto,string Mensaje);
+public record FirmaComprobantes(int EmpresaId,string SoftwareId,string? Pin,IFormFile? Archivo,string? Clave);

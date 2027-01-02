@@ -14,6 +14,7 @@
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="sigav-user" content="@User.FindFirstValue(ClaimTypes.NameIdentifier)" />
     <title>@ViewData["Title"] · @(ViewData["TituloPestana"]??entorno?.Institucion.Nombre??"SIGAV")</title>
+    @{var logoIcono=(ViewData["LogoIcono"] as string)??entorno?.Institucion.Logo;}<partial name="_IconoEmpresa" model="@(logoIcono??"")"/>
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />

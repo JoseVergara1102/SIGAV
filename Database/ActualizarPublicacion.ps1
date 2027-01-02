@@ -67,6 +67,8 @@ SELECT @Archivo;
         'NominaAfiliacionesOrigen.sql',
         'NominaDatosPersonales.sql',
         'NominaOperacion.sql',
+        'NominaElectronica.sql',
+        'NominaCaptura.sql',
         'NominaEliminacion.sql',
         'NominaTurnos.sql',
         'ActualizarControlDiarioBackups.sql',
