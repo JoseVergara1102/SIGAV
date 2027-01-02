@@ -86,6 +86,8 @@ public class CertificadoEntrada
  [StringLength(150)] public string CargoFirmante {get;set;}="";
  public int? CargoFirmanteId {get;set;}
  public int? SolicitudId {get;set;}
+ public string? Aviso {get;set;}
+ public bool? IncluirSalario {get;set;}
 }
 public class CertificadoImpresion
 {

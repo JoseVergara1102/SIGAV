@@ -80,6 +80,31 @@ try{
  var doc=new ThDocumento{EmpleadoId=solicitud.EmpleadoId,Titulo="Certificado de prueba",Categoria="Laboral",NombreOriginal="prueba.pdf",ClaveArchivo=Guid.NewGuid().ToString("N")+".pdf",TipoContenido="application/pdf",Sha256=new string('A',64),Longitud=100,SubidoPorId=talento.idCliente,Fecha=RelojTh.Ahora,Estado=EstadoDocumento.Aprobado};db.ThDocumentos.Add(doc);await db.SaveChangesAsync();
  var controlador=new DocumentosController(db,thSesion.Nav,thSesion.Th,sp.GetRequiredService<ArchivoThService>(),NullLogger<DocumentosController>.Instance){ControllerContext=new ControllerContext(new ActionContext(thSesion.Http,new RouteData(),new ControllerActionDescriptor{ControllerName="Documentos",ActionName="ResponderSolicitud"})),TempData=new TempDataDictionary(thSesion.Http,sp.GetRequiredService<ITempDataProvider>())};
  await controlador.ResponderSolicitud(solicitud.Id,doc.Id,"Tu certificado está disponible.",Convert.ToBase64String(solicitud.Version));
+ async Task<List<DocumentoEntregado>> Ver((TicketsService Tickets,NavegacionService Nav,TalentoHumanoService Th,NotificacionesService Avisos,DefaultHttpContext Http) s,int ticket){var d=await s.Tickets.Detalle(ticket);return await s.Tickets.Entregados(d.Ticket,d.Adjuntos);}
+ Check((await Ver(usuario,idTh)).Any(d=>d.Tipo=="documento"&&d.Id==doc.Id)&&(await usuario.Tickets.DocumentoEntregado(idTh,doc.Id)).Id==doc.Id,"El solicitante descarga en el ticket el documento con que respondieron");
+ var certificado=new ThCertificado{EmpleadoId=solicitud.EmpleadoId,Numero="CERT-INT-"+Guid.NewGuid().ToString("N")[..12],Tipo="Certificado laboral",Titulo="Certificado laboral",Contenido="Contenido",Firmante="Firmante",CargoFirmante="Cargo",InstitucionJson="{}",Fecha=RelojTh.Ahora,EmitidoPorId=talento.idCliente,SolicitudId=solicitud.Id};db.ThCertificados.Add(certificado);await db.SaveChangesAsync();
+ Check((await Ver(usuario,idTh)).Any(d=>d.Tipo=="certificado"&&d.Id==certificado.Id)&&(await usuario.Tickets.CertificadoEntregado(idTh,certificado.Id)).Id==certificado.Id,"El solicitante descarga en el ticket el certificado emitido");
+ await Rechaza(()=>Sesion(ajeno).Tickets.CertificadoEntregado(idTh,certificado.Id),"Otra persona no descarga el certificado");await Rechaza(()=>usuario.Tickets.CertificadoEntregado(idSis,certificado.Id),"El certificado solo se abre desde su propio ticket");
+ certificado.Anulado=true;await db.SaveChangesAsync();Check(!(await Ver(usuario,idTh)).Any(d=>d.Tipo=="certificado"),"Un certificado anulado deja de ofrecerse");
+ // Archivos entregados después de resolver. Se guardan en disco: se retiran al terminar.
+ IFormFile Archivo(string nombre,byte[] datos)=>new FormFile(new MemoryStream(datos),0,datos.Length,"archivos",nombre);
+ byte[] Word(bool macro=false){using var m=new MemoryStream();using(var z=new System.IO.Compression.ZipArchive(m,System.IO.Compression.ZipArchiveMode.Create,true)){z.CreateEntry("word/document.xml");if(macro)z.CreateEntry("word/vbaProject.bin");}return m.ToArray();}
+ var creados=new List<string>();
+ try
+ {
+  var mensajes=await db.TkMensajes.CountAsync(m=>m.TicketId==idTh);
+  await thSesion.Tickets.Adjuntar(idTh,[Archivo("carta.pdf","%PDF-1.4"u8.ToArray()),Archivo("formato.docx",Word())],false,ticketTh.Version);
+  creados.AddRange(await db.TkAdjuntos.Where(a=>a.TicketId==idTh).Select(a=>a.Clave).ToListAsync());
+  var entregados=(await Ver(usuario,idTh)).Where(d=>d.Tipo=="archivo").ToList();
+  Check(ticketTh.Estado==EstadosTicket.Resuelto&&entregados.Count==2&&await db.TkMensajes.CountAsync(m=>m.TicketId==idTh)==mensajes+1,"Quien atiende entrega archivos en un caso resuelto y el solicitante recibe el aviso");
+  foreach(var e in entregados)await usuario.Tickets.Archivo(idTh,e.Id);Console.WriteLine("OK: El solicitante descarga los archivos entregados, incluido Word");
+  await Rechaza(()=>usuario.Tickets.Adjuntar(idTh,[Archivo("otra.pdf","%PDF-1.4"u8.ToArray())],false,ticketTh.Version),"El solicitante no agrega archivos a un caso resuelto sin reabrirlo");
+  await Rechaza(()=>thSesion.Tickets.Adjuntar(idTh,[Archivo("macro.docx",Word(true))],false,ticketTh.Version),"No se reciben documentos con macros");
+  await Rechaza(()=>thSesion.Tickets.Adjuntar(idTh,[Archivo("falso.docx","%PDF-1.4"u8.ToArray())],false,ticketTh.Version),"El contenido debe corresponder a la extensión");
+  await thSesion.Tickets.Adjuntar(idTh,[Archivo("interno.pdf","%PDF-1.4"u8.ToArray())],true,ticketTh.Version);creados.AddRange(await db.TkAdjuntos.Where(a=>a.TicketId==idTh).Select(a=>a.Clave).ToListAsync());
+  Check(!(await Ver(usuario,idTh)).Any(d=>d.Nombre=="interno.pdf"),"Un archivo interno no se entrega al solicitante");
+ }
+ finally{foreach(var x in creados.Distinct())File.Delete(Path.Combine(env.ContentRootPath,"App_Data","Tickets","Adjuntos",x));}
  Check(solicitud.Estado=="Atendida"&&ticketTh.Estado==EstadosTicket.Resuelto,"Responder en Documentos resuelve el ticket dentro de la misma operación");
  Check((await usuario.Avisos.Pendientes()).Any(a=>a.Destino==$"/Tickets/Casos/Detalle/{idTh}"),"El colaborador recibe un aviso de la respuesta documental");
  Check(!(await thSesion.Tickets.AvisosArea()).Any(t=>t.Id==idTh),"Un caso resuelto deja de aparecer como pendiente del área");
@@ -91,6 +116,26 @@ try{
  await global.Tickets.Asignar(idVacaciones,areaSis.Id,catSis.Id,prioridad,null,tVac.Version);
  Check((await db.ThSolicitudes.SingleAsync(s=>s.TicketId==idVacaciones)).Estado=="Trasladada"&&tVac.DependenciaId==areaSis.DependenciaId,"Trasladar el caso actualiza su dependencia y lo retira de la gestión laboral pendiente");
  Check(await db.ThSolicitudes.CountAsync(s=>s.TicketId==idTh)==1,"El seguimiento y las respuestas no duplican la solicitud documental");
+
+ // Redacción de los certificados con la estructura de las cartas de Talento Humano.
+ var hoy=new DateOnly(2027,1,1);var persona=new ThEmpleado{Nombres="Ana María",Apellidos="Peña",NumeroIdentificacion="1003048119",TipoIdentificacion=new TipoIdentificacion{codigo="CC"},FechaIngreso=new(2024,2,1),Cargo=new ThCargo{Nombre="Auxiliar"},Activo=true};
+ var contrato=new ThContrato{Numero="C1",Tipo=TipoContrato.Indefinido,Inicio=new(2024,2,1)};
+ var borrador=RedaccionCertificado.Borrador("Certificado laboral",persona,contrato,null,"Montería",hoy);
+ Check(RedaccionCertificado.Certifica(borrador)&&borrador.Contains("ANA MARÍA PEÑA")&&borrador.Contains("1.003.048.119")&&borrador.Contains("TÉRMINO INDEFINIDO")&&borrador.Contains("Montería el 1 de enero de 2027")&&!borrador.Contains("[Completa"),"El certificado laboral sale completo con contrato, cargo, ciudad y fecha");
+ Check(RedaccionCertificado.Partes(borrador).Where(x=>x.Negrita).Select(x=>x.Texto).SequenceEqual(["ANA MARÍA PEÑA","1.003.048.119","TRABAJO A TÉRMINO INDEFINIDO","AUXILIAR"])&&string.Concat(RedaccionCertificado.Partes(borrador).Select(x=>x.Texto))==borrador,"Nombre, documento, contrato y cargo se destacan sin alterar el texto");
+ Check(!RedaccionCertificado.Borrador("Certificado laboral",persona,null,null,null,hoy).Contains("contrato")&&RedaccionCertificado.Aviso(persona,null,hoy)!=null,"Sin contrato registrado no se afirma uno y se avisa a quien firma");
+ contrato.Tipo=TipoContrato.Fijo;contrato.Fin=new(2026,5,15);Check(RedaccionCertificado.Aviso(persona,contrato,hoy)!.Contains("15 de mayo de 2026"),"Un contrato vencido que sigue activo se advierte");
+ persona.Activo=false;contrato.Fin=null;Check(RedaccionCertificado.Borrador("Certificado laboral",persona,contrato,null,null,hoy).Contains("[Completa aquí la fecha de retiro]"),"Una persona retirada sin fecha de retiro no se certifica incompleta");
+ Check(TiposCertificado.Todos.Where(x=>x is not "Certificado laboral" and not "Certificado de tiempo de servicio").All(x=>RedaccionCertificado.Borrador(x,persona,contrato,null,null,hoy).Contains("[Completa aquí")),"Los demás documentos señalan lo que falta por verificar");
+
+ persona.Activo=true;contrato.Tipo=TipoContrato.Indefinido;
+ Check(RedaccionCertificado.Borrador("Certificado laboral",persona,contrato,null,null,hoy,true,1750905).Contains("Que devenga un salario básico mensual de $ 1.750.905 (UN MILLÓN SETECIENTOS CINCUENTA MIL NOVECIENTOS CINCO PESOS M/CTE).")&&!RedaccionCertificado.Borrador("Certificado laboral",persona,contrato,null,null,hoy).Contains("salario"),"El salario aparece en cifras y letras solo cuando se elige incluirlo");
+ Check(RedaccionCertificado.Borrador("Certificado laboral",persona,contrato,null,null,hoy,true,null).Contains("[Completa aquí el valor"),"Sin salario registrado no se emite un valor vacío");
+ Check(new (long,string)[]{(1,"UN PESO"),(1000,"MIL PESOS"),(21000,"VEINTIÚN MIL PESOS"),(1000000,"UN MILLÓN DE PESOS"),(2100000,"DOS MILLONES CIEN MIL PESOS"),(31416231,"TREINTA Y UN MILLONES CUATROCIENTOS DIECISÉIS MIL DOSCIENTOS TREINTA Y UN PESOS"),(100000000,"CIEN MILLONES DE PESOS")}.All(x=>RedaccionCertificado.EnLetras(x.Item1)==x.Item2),"Los valores en letras se escriben correctamente");
+ var gestionTh=ActivatorUtilities.CreateInstance<GestionLaboralService>(sp,thSesion.Nav);
+ db.Add(new ThSalario{EmpleadoId=solicitud.EmpleadoId,SalarioBase=2100000,VigenteDesde=RelojTh.Hoy,Origen="Manual",ActualizadoPorId=talento.idCliente,Actualizado=RelojTh.Ahora});await db.SaveChangesAsync();
+ Check((await gestionTh.Borrador(solicitud.EmpleadoId,"Certificado laboral",null,true)).Contenido.Contains("DOS MILLONES CIEN MIL PESOS")&&!(await gestionTh.Borrador(solicitud.EmpleadoId,"Certificado laboral",null,false)).Contenido.Contains("2.100.000"),"Talento Humano elige si el certificado lleva el salario registrado");
+ var gestionSis=ActivatorUtilities.CreateInstance<GestionLaboralService>(sp,sisSesion.Nav);var negado=false;try{await gestionSis.Borrador(solicitud.EmpleadoId,"Certificado laboral",null,true);}catch(ReglaThException){negado=true;}Check(negado,"Sin permiso de salarios no se obtiene el salario");
 
  // Renderizar el formulario real para validar rutas, metadatos y protección del envío.
  var http=usuario.Http;http.Request.Scheme="http";http.Request.Host=new HostString("localhost");http.Request.Method="GET";http.SetEndpoint(new Endpoint(_=>Task.CompletedTask,new EndpointMetadataCollection(),"Formulario de prueba"));sp.GetRequiredService<IHttpContextAccessor>().HttpContext=http;

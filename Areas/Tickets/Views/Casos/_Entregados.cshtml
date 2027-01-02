@@ -1,0 +1,11 @@
+@model TicketDetalle
+@inject Sigav.Services.Tickets.TicketsService Entregas
+@{var t=Model.Ticket;var documentos=await Entregas.Entregados(t,Model.Adjuntos);}
+@if(documentos.Count>0){<section class="surface-card mb-3" aria-labelledby="documentos-entregados"><h2 id="documentos-entregados">Documentos entregados</h2><p class="text-muted">@(Model.EsSolicitante?"Estos son los documentos que te entregaron. Descárgalos aquí.":"El solicitante puede descargarlos desde este ticket.")</p>
+@foreach(var d in documentos){<article class="cal-linked-record"><div><strong>@d.Nombre</strong><p>@d.Detalle · @d.Fecha.ToOffset(TimeSpan.FromHours(-5)).ToString("dd/MM/yyyy HH:mm")</p></div><div class="d-flex flex-wrap gap-2">
+@switch(d.Tipo){
+case "certificado":<a asp-action="Certificado" asp-route-id="@t.Id" asp-route-certificadoId="@d.Id" asp-route-ver="true" target="_blank" rel="noopener" class="btn btn-outline-primary">Ver</a><a asp-action="Certificado" asp-route-id="@t.Id" asp-route-certificadoId="@d.Id" data-download class="btn btn-primary">Descargar PDF</a>break;
+case "documento":<a asp-action="Documento" asp-route-id="@t.Id" asp-route-documentoId="@d.Id" data-download class="btn btn-primary">Descargar</a>break;
+case "vacaciones":<a asp-area="TalentoHumano" asp-controller="Portal" asp-action="AvisoVacaciones" asp-route-id="@d.Id" target="_blank" rel="noopener" class="btn btn-primary">Ver / guardar PDF</a>break;
+default:<a asp-action="Archivo" asp-route-id="@t.Id" asp-route-adjuntoId="@d.Id" data-download class="btn btn-primary">Descargar</a>break;
+}</div></article>}</section>}

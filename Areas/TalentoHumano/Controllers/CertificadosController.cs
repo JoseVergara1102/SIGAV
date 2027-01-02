@@ -22,11 +22,12 @@ public class CertificadosController(SigavSeguridadContext db,NavegacionService n
   ModelState.Remove(nameof(x.Firmante));ModelState.Remove(nameof(x.CargoFirmante));
  }
  [HttpGet]public async Task<IActionResult> Index(int? empleadoId){ViewBag.EmpleadoId=empleadoId;ViewBag.Solicitudes=await Db.ThSolicitudes.AsNoTracking().Include(s=>s.Empleado).Where(s=>s.Estado=="Pendiente").OrderBy(s=>s.Fecha).Take(100).ToListAsync();return View(await Db.ThCertificados.AsNoTracking().Include(c=>c.Empleado).Where(c=>empleadoId==null||c.EmpleadoId==empleadoId).OrderByDescending(c=>c.Fecha).Take(500).ToListAsync());}
- [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(int? empleadoId,string tipo="Certificado laboral",int? solicitudId=null)
+ [HttpGet,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(int? empleadoId,string tipo="Certificado laboral",int? solicitudId=null,bool? salario=null)
  {
-  
-  if(solicitudId.HasValue){var s=await Db.ThSolicitudes.AsNoTracking().SingleOrDefaultAsync(s=>s.Id==solicitudId&&s.Estado=="Pendiente");if(s==null)return NotFound();empleadoId=s.EmpleadoId;tipo=TiposCertificado.Todos.Contains(s.Tipo)?s.Tipo:"Otro certificado o carta";}
-  try{var x=empleadoId.HasValue?await gestion.Borrador(empleadoId.Value,tipo,solicitudId):new CertificadoEntrada{Tipo=tipo};await Firmante(x);return View(x);}catch(ReglaThException ex){Error(ex);var x=new CertificadoEntrada();await Firmante(x);return View(x);}
+  if(solicitudId.HasValue){var s=await Db.ThSolicitudes.AsNoTracking().SingleOrDefaultAsync(s=>s.Id==solicitudId&&s.Estado=="Pendiente");if(s==null)return NotFound();ViewBag.DetalleSolicitud=s.Detalle;empleadoId=s.EmpleadoId;tipo=TiposCertificado.Todos.Contains(s.Tipo)?s.Tipo:"Otro certificado o carta";}
+  // El certificado laboral se prepara cuando quien emite responde si lleva el salario.
+  if(empleadoId>0&&tipo=="Certificado laboral"&&salario==null){ViewBag.PreguntarSalario=true;return View(new CertificadoEntrada{EmpleadoId=empleadoId.Value,Tipo=tipo,SolicitudId=solicitudId});}
+  try{var x=empleadoId.HasValue?await gestion.Borrador(empleadoId.Value,tipo,solicitudId,salario):new CertificadoEntrada{Tipo=tipo};await Firmante(x);return View(x);}catch(ReglaThException ex){Error(ex);var x=new CertificadoEntrada();await Firmante(x);return View(x);}
  }
  [HttpPost,Permiso(AccionPermiso.Crear)]public async Task<IActionResult> Registrar(CertificadoEntrada x)
  {

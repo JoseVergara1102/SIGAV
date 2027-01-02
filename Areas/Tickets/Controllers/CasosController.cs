@@ -65,6 +65,20 @@ public class CasosController(TicketsService tickets):Controller
         if(imagen&&a.Tipo is "image/png" or "image/jpeg")return PhysicalFile(ruta,a.Tipo);
         return PhysicalFile(ruta,"application/octet-stream",a.Nombre);
     }
+    /// <summary>Certificado o carta que Talento Humano emitió para este caso: PDF para guardar o vista para imprimir.</summary>
+    [HttpGet,AccesoSesion] public async Task<IActionResult> Certificado(int id,int certificadoId,[FromServices]Sigav.Services.TalentoHumano.IPdfCertificado pdf,bool ver=false)
+    {
+        var c=await tickets.CertificadoEntregado(id,certificadoId);Response.Headers.CacheControl="private, no-store";
+        if(!ver)try{return File(await pdf.Generar(ControllerContext,c,HttpContext.RequestAborted),"application/pdf",c.Numero+".pdf");}
+            // Sin generador de PDF en el servidor, la vista permite guardarlo desde el navegador.
+            catch(Sigav.Services.TalentoHumano.ReglaThException){}
+        return View("~/Areas/TalentoHumano/Views/Certificados/Imprimir.cshtml",Sigav.Services.TalentoHumano.GestionLaboralService.Impresion(c));
+    }
+    [HttpGet,AccesoSesion] public async Task<IActionResult> Documento(int id,int documentoId,[FromServices]Sigav.Services.TalentoHumano.ArchivoThService archivos)
+    {
+        var d=await tickets.DocumentoEntregado(id,documentoId);var ruta=archivos.Ruta(d);if(!System.IO.File.Exists(ruta))throw new TicketException(404,"El archivo no está disponible.");
+        Response.Headers.CacheControl="private, no-store";Response.Headers["X-Content-Type-Options"]="nosniff";return PhysicalFile(ruta,d.TipoContenido,d.NombreOriginal);
+    }
 }
 [Area("Tickets"),Modulo("tk.bandeja")]
 public class BandejaController(TicketsService tickets):Controller

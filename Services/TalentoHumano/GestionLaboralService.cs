@@ -91,21 +91,22 @@ public class GestionLaboralService(SigavSeguridadContext db,TalentoHumanoService
   if(a.DeNomina)throw new ReglaThException("Este abono viene de Nómina. Para retirarlo, reversa allá la liquidación que lo descontó.");
   a.Anulado=true;await db.SaveChangesAsync();await PrestamosNomina.Sincronizar(db,a.Prestamo.EmpleadoId,nav.UsuarioId);await tx.CommitAsync();
  }
- public async Task<CertificadoEntrada> Borrador(int empleadoId,string tipo,int? solicitudId=null)
+ public async Task<CertificadoEntrada> Borrador(int empleadoId,string tipo,int? solicitudId=null,bool? incluirSalario=null)
  {
   if(!TiposCertificado.Todos.Contains(tipo))tipo="Otro certificado o carta";
   var e=await db.ThEmpleados.AsNoTracking().Include(e=>e.TipoIdentificacion).Include(e=>e.Cargo).SingleOrDefaultAsync(e=>e.Id==empleadoId)??throw new ReglaThException("Colaborador no encontrado.");
-  var texto=$"Se hace constar que {e.NombreCompleto}, identificado(a) con {e.TipoIdentificacion.codigo} número {e.NumeroIdentificacion}, figura en los registros institucionales con el cargo {e.Cargo?.Nombre??"pendiente de asignación"} y fecha de ingreso {e.FechaIngreso:dd/MM/yyyy}.";
-  var c=await db.ThContratos.AsNoTracking().Where(c=>c.EmpleadoId==e.Id&&c.Estado!=EstadoContrato.Anulado).OrderByDescending(c=>c.Inicio).FirstOrDefaultAsync();
-  if(tipo=="Certificado laboral"&&c!=null)texto+=$"\n\nContrato registrado: {c.Tipo.Texto()}, número {c.Numero}, con fecha de inicio {c.Inicio:dd/MM/yyyy}"+(c.Fin.HasValue?$" y fecha final {c.Fin:dd/MM/yyyy}.":" sin fecha final registrada.");
-  if(tipo=="Certificado de vacaciones")
-  {
-   var v=await db.ThVacaciones.AsNoTracking().Where(v=>v.EmpleadoId==e.Id&&v.Estado==EstadoNovedad.Aprobada).OrderByDescending(v=>v.Inicio).FirstOrDefaultAsync();
-   if(v!=null)texto+=$"\n\nPeríodo de vacaciones aprobado: {v.Inicio:dd/MM/yyyy} a {v.Fin:dd/MM/yyyy}, por {v.DiasHabiles:0.##} días hábiles registrados. Reintegro: {v.Reintegro:dd/MM/yyyy}.";
-  }
-  if(tipo!="Certificado laboral"&&tipo!="Certificado de vacaciones")texto+="\n\n[Completa aquí la información que la institución va a certificar o recomendar, previa verificación.]";
-  texto+="\n\nSe expide a solicitud del interesado para los fines indicados.";
-  return new(){EmpleadoId=e.Id,Tipo=tipo,Titulo=tipo,Contenido=texto,SolicitudId=solicitudId};
+  // El contrato activo manda sobre uno finalizado más reciente.
+  var c=await db.ThContratos.AsNoTracking().Where(c=>c.EmpleadoId==e.Id&&c.Estado!=EstadoContrato.Anulado).OrderBy(c=>c.Estado).ThenByDescending(c=>c.Inicio).FirstOrDefaultAsync();
+  var v=tipo=="Certificado de vacaciones"?await db.ThVacaciones.AsNoTracking().Where(v=>v.EmpleadoId==e.Id&&v.Estado==EstadoNovedad.Aprobada).OrderByDescending(v=>v.Inicio).FirstOrDefaultAsync():null;
+  // El código del prestador empieza con el código DANE del municipio de la institución.
+  var prestador=await db.Instituciones.AsNoTracking().OrderBy(i=>i.Id).Select(i=>i.CodigoPrestador).FirstOrDefaultAsync();
+  var municipio=prestador?.Length>=5?prestador[..5]:"";
+  var ciudad=await db.Database.SqlQuery<string>($"SELECT Nombre Value FROM dbo.NmMunicipio WHERE Codigo={municipio}").FirstOrDefaultAsync();
+  // El certificado laboral lleva el salario solo si quien lo emite lo decide; el de ingresos siempre.
+  var conSalario=tipo=="Certificado de ingresos"||tipo=="Certificado laboral"&&incluirSalario==true;
+  if(conSalario&&!await nav.PuedeAsync("th.salarios"))throw new ReglaThException("Tu rol no puede consultar los salarios de los colaboradores. Emite el certificado sin salario o solicita el permiso.");
+  var salario=conSalario?await db.Set<ThSalario>().AsNoTracking().Where(s=>s.EmpleadoId==e.Id&&(s.VigenteDesde==null||s.VigenteDesde<=RelojTh.Hoy)).Select(s=>s.SalarioBase).SingleOrDefaultAsync():null;
+  return new(){EmpleadoId=e.Id,Tipo=tipo,Titulo=tipo,Contenido=RedaccionCertificado.Borrador(tipo,e,c,v,ciudad,RelojTh.Hoy,conSalario,salario),Aviso=RedaccionCertificado.Aviso(e,c,RelojTh.Hoy),IncluirSalario=incluirSalario,SolicitudId=solicitudId};
  }
  public async Task<ThCertificado> Emitir(CertificadoEntrada x)
  {
@@ -123,7 +124,7 @@ public class GestionLaboralService(SigavSeguridadContext db,TalentoHumanoService
   var certificado=new ThCertificado{EmpleadoId=x.EmpleadoId,Numero="CERT-"+RelojTh.Hoy.Year+"-"+Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),Tipo=x.Tipo,Titulo=x.Titulo.Trim(),Destinatario=x.Destinatario,Contenido=x.Contenido.Trim(),Firmante=x.Firmante.Trim(),CargoFirmante=x.CargoFirmante.Trim(),InstitucionJson=JsonSerializer.Serialize(institucion),Fecha=RelojTh.Ahora,EmitidoPorId=nav.UsuarioId,SolicitudId=x.SolicitudId};
   certificado.FirmaImagen=firmante.FirmaImagen?.ToArray();certificado.FirmaTipo=firmante.FirmaTipo;
   db.ThCertificados.Add(certificado);
-  if(solicitud!=null){solicitud.Estado="Atendida";solicitud.Respuesta="Documento emitido. Disponible en Mis certificados y cartas del portal.";}
+  if(solicitud!=null){solicitud.Estado="Atendida";solicitud.Respuesta=solicitud.TicketId==null?"Documento emitido. Disponible en Mis certificados y cartas del portal.":"Documento emitido. Descárgalo en este ticket, en «Documentos entregados», o en Mis certificados y cartas del portal.";}
   if(solicitud!=null)await Sigav.Services.Tickets.SincronizacionSolicitudTh.Responder(db,solicitud,nav.UsuarioId);
   await db.SaveChangesAsync();await tx.CommitAsync();return certificado;
  }
