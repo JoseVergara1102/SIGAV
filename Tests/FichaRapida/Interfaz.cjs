@@ -56,6 +56,21 @@ async function recorrer(name, route) {
     check(await until("const f=document.getElementById('m-minimo')?.form;return !!f&&f.checkValidity()&&f.auxilio.value>0&&document.documentElement.scrollWidth<=innerWidth+1;"), 'El salario mínimo y el subsidio se muestran cargados y caben en la pantalla'); await foto('salario-minimo');
   }
   if (name === 'colaborador') {
+    // Captura: «Recalcular» pide confirmar por encima de la ventana y envía una vez. El envío se intercepta para no tocar valores reales.
+    await send('Page.navigate', { url: base + '/Nomina/Captura?periodoId=264' });
+    await until("return document.readyState==='complete'&&document.querySelectorAll('#cp-personas tbody tr').length>0;"); await sleep(400);
+    if (await ev("const m=document.querySelector('#cp-personas .valor-manual-marca');m?.closest('tr').querySelector('[data-ficha]').setAttribute('data-prueba-captura','');return !!m;")) {
+      await clic('[data-prueba-captura]'); check(await until("return !!document.querySelector('#fichaRapidaModal.show #form-restaurar');"), 'La captura abre con Recalcular'); await sleep(500);
+      await ev("window.envios=[];window.addEventListener('submit',e=>{if(!e.defaultPrevented){e.preventDefault();window.envios.push(Object.fromEntries(new FormData(e.target)));}});");
+      await clic('[form="form-restaurar"]'); await until("return document.querySelector('#confirmModal').classList.contains('show');"); await sleep(500);
+      if (process.env.CAPTURA_PNG) require('fs').writeFileSync(process.env.CAPTURA_PNG, Buffer.from((await send('Page.captureScreenshot')).data, 'base64'));
+      check(await ev("const b=document.querySelector('#confirmAccept'),r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));"), 'La confirmación de Recalcular queda por encima de la captura');
+      await clic('#confirmModal [data-bs-dismiss]'); await sleep(600);
+      check(await ev("return window.envios.length===0&&document.querySelector('#fichaRapidaModal').classList.contains('show')&&!document.querySelector('#confirmModal').classList.contains('show');"), 'Cancelar no envía y conserva la captura');
+      await clic('[form="form-restaurar"]'); await until("return document.querySelector('#confirmModal').classList.contains('show');"); await sleep(500);
+      await clic('#confirmAccept'); await sleep(600);
+      check(await ev("return window.envios.length===1&&!!window.envios[0].version&&!!window.envios[0].contratoId&&window.envios[0].periodoId==='264';"), 'Recalcular envía una sola vez los datos de la persona');
+    }
     // Comprobantes: las casillas sirven aunque la nómina esté sin aprobar. El XML se intercepta: generarlo asigna consecutivos.
     await send('Page.navigate', { url: base + '/Nomina/Comprobantes?mes=2026-12' });
     check(await until("return document.readyState==='complete'&&document.querySelectorAll('[data-cp-elegir]').length>2&&!document.querySelector('.cp-marca input:disabled');"), 'Las casillas de comprobantes están habilitadas');
