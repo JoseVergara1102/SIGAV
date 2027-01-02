@@ -43,9 +43,11 @@ public class PermisoRol
 public class RegistroAuditoria
 {
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public string Titulo => Entidad switch { "ThEmpleado"=>"Colaboradores", "ThContrato"=>"Contratos", "ThDocumento"=>"Documentos", "ThVencimiento"=>"Vigencias", "ThAusencia"=>"Ausentismo", "ThTurno"=>"Turnos", "ThEvaluacion"=>"Evaluaciones", "ThAsignacionEvaluacion"=>"Participantes de evaluación", "ThRutaInduccion"=>"Inducción", "ThAsignacionInduccion"=>"Asignaciones de inducción", "ThCargo"=>"Cargos", "ThVacacion"=>"Vacaciones", "ThPrestamo"=>"Préstamos y libranzas", "ThAbonoPrestamo"=>"Abonos de préstamos", "ThCertificado"=>"Certificados y cartas", "ThCandidato"=>"Candidatos", "ThVacante"=>"Vacantes", "ThMovimientoCandidato"=>"Seguimiento de selección", "ThSolicitudDocumento"=>"Solicitudes de documentos", "ThMotivoAusencia"=>"Motivos de ausencia", "ThPasoInduccion"=>"Contenido de inducción", "ThPregunta"=>"Preguntas de evaluación", "ThEleccion"=>"Elecciones", "ThPostulacion"=>"Postulaciones", "ThParametros"=>"Configuración de alertas", "Votacion"=>"Participación interna", "Modulo"=>"Navegación", "PermisoRol"=>"Permisos de acceso", "TkRolArea"=>"Accesos de tickets por área", "TkPoliticaRol"=>"Política de tickets por rol", "Rol"=>"Roles", "TipoIdentificacion"=>"Tipos de identificación", "Institucion"=>"Información institucional", "Usuario"=>"Usuarios", "Cuenta"=>"Seguridad de la cuenta", _=>Entidad };
+    public string Titulo => DescripcionActividad.Titulo(Entidad);
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public string Evento => Operacion switch { "Added"=>"Registro creado", "Modified"=>"Registro actualizado", "Deleted"=>"Registro eliminado", "Instalacion"=>"Configuración inicial", "CambioClave"=>"Cambio de contraseña", "Participacion"=>"Participación registrada", _=>Operacion };
+    public string Evento => DescripcionActividad.Evento(Operacion);
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public string Frase => DescripcionActividad.Frase(this);
     public long Id { get; set; }
     public DateTimeOffset Fecha { get; set; }
     [StringLength(50)] public string Usuario { get; set; } = "Sistema";

@@ -39,7 +39,7 @@
 @if(modulos.Count==0){<div class="dashboard-empty"><partial name="_Icon" model='@("shield-check")' /><h3>Tu espacio está listo</h3><p>Las áreas aparecerán cuando se asignen a tu rol.</p></div>}
 </div><div class="experience-no-results" data-process-empty hidden><partial name="_Icon" model='@("search")' /><h3>No encontramos coincidencias</h3><p>Prueba otra palabra o consulta todas las áreas disponibles.</p><button type="button" class="btn btn-outline-secondary" data-process-reset>Mostrar todos los procesos</button></div></section>
 <section class="dashboard-panel"><div class="dashboard-section-heading"><div><span class="dashboard-overline">TRAZABILIDAD</span><h2>Tu actividad reciente</h2></div><span class="dashboard-symbol tone-neutral"><partial name="_Icon" model='@("history")' /></span></div><ol class="dashboard-timeline">
-@foreach(var a in Model.Actividad){<li><span class="dashboard-timeline-dot"></span><div><strong>@a.Titulo</strong><p>@a.Evento <span>· @a.Usuario</span></p></div><time datetime="@a.Fecha.ToString("o")">@a.Fecha.ToString("dd MMM · HH:mm",System.Globalization.CultureInfo.GetCultureInfo("es-CO"))</time></li>}
+@foreach(var a in Model.Actividad){<li><span class="dashboard-timeline-dot"></span><div><strong>@a.Frase</strong></div><time datetime="@a.Fecha.ToString("o")">@a.Fecha.ToString("dd MMM · HH:mm",System.Globalization.CultureInfo.GetCultureInfo("es-CO"))</time></li>}
 </ol>@if(Model.Actividad.Count==0){<div class="dashboard-empty compact"><p>La actividad de tus procesos aparecerá aquí.</p></div>}</section>
 </div>
 <aside class="dashboard-side-column">
